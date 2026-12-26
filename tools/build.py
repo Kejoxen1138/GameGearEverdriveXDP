@@ -10,6 +10,7 @@ import art
 import cart_asm
 import search_asm
 import loader_asm
+import cheat_asm
 import extra_asm
 import music
 
@@ -495,6 +496,8 @@ def build(src, dst):
     tables += cart_asm.tables(enc)
     tsym.update({'SEARCH_BANK': SPLASH_BANKS[1], 'SEARCH_ENTRY': search_asm.ORG, 'MUS_IRQ': MUS_IRQ})
     tsym.update(extra_asm.ENTRY)
+    tsym.update({'CHEAT_BANK': cheat_asm.BANK, 'CHEAT_MENU': cheat_asm.MENU,
+                 'CHEAT_PREPARE': cheat_asm.PREPARE, 'CHEAT_ARM': cheat_asm.ARM})
     # loading progress: the OS's RAM copy routine, rebuilt with a bar block per 8 KB bank
     lsym = {'PCNT': loader_asm.PCNT, 'BAR_FULL': 0x71c1}
     lcode, lsym = assemble(loader_asm.ROUTINE, loader_asm.RAM_ORG, lsym)
@@ -510,6 +513,21 @@ def build(src, dst):
     tcode, tsym = assemble(cart_asm.BANK13 + loader_asm.SETUP + tables, 0xc400, tsym)
     if 0xc400 + len(tcode) > 0xe000: raise SystemExit('bank 13 overflow')
     rom.put(foff(13, 0xc400), tcode)
+    # Only the four payload fetches inside ld_4 are replaced, not SD token/CRC reads.
+    start, end = lsym['ld_4'] - loader_asm.RAM_ORG, lsym['ld_wait'] - loader_asm.RAM_ORG
+    sites = [loader_asm.RAM_ORG + i for i in range(start, end - 2)
+             if lcode[i:i+3] == bytes.fromhex('ad 00 e0')]
+    assert len(sites) == 4, sites
+    csym = dict(tsym, LEFT=cheat_asm.LEFT, INDEX=cheat_asm.INDEX,
+                TABLE=cheat_asm.TABLE, ARM=cheat_asm.ARM, HELPER=cheat_asm.HELPER)
+    helper, _ = assemble(cheat_asm.RAM, cheat_asm.HELPER, csym)
+    assert len(helper) <= cheat_asm.TABLE - cheat_asm.HELPER, len(helper)
+    csym.update({'HELPER_LEN': len(helper), **{'PATCH_SITE%d' % i: a for i, a in enumerate(sites)}})
+    ccode, _ = assemble(cheat_asm.SRC + '\nhelper_data: .db ' + ','.join(map(str, helper)),
+                        cheat_asm.ORG, csym)
+    assert cheat_asm.ORG + len(ccode) <= 0x8000
+    rom.put(foff(cheat_asm.BANK, cheat_asm.ORG), ccode)
+    print('  cheat bank %d bytes; RAM helper %d bytes' % (len(ccode), len(helper)))
     scode, _ = assemble(search_asm.SRC + search_asm.tables(enc), search_asm.ORG, dict(tsym))
     if len(scode) > 0x800: raise SystemExit('search module too big: %d' % len(scode))
     rom.put(foff(SPLASH_BANKS[1], search_asm.ORG), scode)

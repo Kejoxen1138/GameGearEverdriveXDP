@@ -1,0 +1,583 @@
+"""Experimental ROM-cheat menu + checked flash-stream substitution for TED v1.
+
+Bank 4, mapped in MPR3 only while browsing/preparing. The normal RAM loader
+is unchanged; a selected, preflighted group substitutes four read sites in a
+separate RAM copy.  No SD writes. Hardware timing remains to be validated.
+"""
+ORG = 0x6100
+BANK = 4
+MENU = ORG
+PREPARE = ORG + 3
+HELPER = 0x2040
+TABLE = 0x2080
+LEFT = 0x20d0
+INDEX = 0x20d1
+ARM = 0x7400
+MAX_PATCHES = 16
+
+RAM = r'''
+cheat_read:
+    lda LEFT
+    beq cr_raw
+    phx
+    ldx INDEX
+    lda <$20
+    cmp TABLE+1,x
+    bne cr_pass
+    lda <$21
+    cmp TABLE+2,x
+    bne cr_pass
+    tma #$08
+    cmp TABLE,x
+    bne cr_pass
+    lda $e000
+    cmp TABLE+3,x
+    bne cr_keep
+    lda TABLE+4,x
+cr_keep:
+    pha
+    txa
+    clc
+    adc #5
+    sta INDEX
+    dec LEFT
+    pla
+    plx
+    rts
+cr_pass:
+    plx
+cr_raw:
+    lda $e000
+    rts
+'''
+
+# menu state in list/search scratch, not active theme/selection state.
+SRC = r'''
+    jmp cheat_menu
+    jmp cheat_prepare
+CSEC = $2060
+CLEFT = $2064
+CNUM = $2066
+CCUR = $2067
+CDRAW = $2068
+CROW = $2069
+CSLOT = $206a
+CPC = $206b
+CPI = $206c
+CSECTOR = $206d
+CSPC = $206f
+CLO = $2070
+CHI = $2071
+CEXPECT = $2072
+CLABEL = $2080
+
+cheat_menu:              ; returns A=0 to launch with selected overlay, 1 cancel
+    sei
+    jsr cm_norm
+    jcs cm_none
+    lda FLAGS
+    and #$02
+    jeq cm_none
+    jsr check_header
+    jcs cm_none
+    ldx #lo(SCR+16)
+    lda #hi(SCR+16)
+    jsr vram_r
+    lda $0002
+    cmp #$43             ; CHDB, bytes 32..35 of RGPOA.DAT
+    jne cm_none
+    lda $0003
+    cmp #$48
+    jne cm_none
+    lda $0002
+    cmp #$44
+    jne cm_none
+    lda $0003
+    cmp #$42
+    jne cm_none
+    lda $0002
+    sta T
+    lda $0003
+    sta T+1
+    lda $0002
+    sta T+2
+    lda $0003
+    sta T+3
+    lda $0002
+    sta CLEFT
+    lda $0003
+    sta CLEFT+1
+    cmp #$04             ; limit scan to 1023 game sectors
+    jcs cm_none
+    ora CLEFT
+    jeq cm_none
+    jsr lba_from_dat
+cm_scan:
+    jsr read_scr
+    jcs cm_none
+    ldx #lo(SCR)
+    lda #hi(SCR)
+    jsr vram_r
+    lda $0002
+    cmp #$43             ; CHT1
+    bne cm_next
+    lda $0003
+    cmp #$48
+    bne cm_next
+    lda $0002
+    cmp #$54
+    bne cm_next
+    lda $0003
+    cmp #$31
+    bne cm_next
+    lda $0002
+    cmp $3b68
+    bne cm_next
+    lda $0003
+    cmp $3b69
+    bne cm_next
+    lda $0002
+    cmp $3b6a
+    bne cm_next
+    lda $0003
+    cmp $3b6b
+    bne cm_next
+    lda $0002
+    beq cm_next
+    cmp #5
+    bcs cm_next
+    sta CNUM
+    lda $0003
+    lda $0002
+    lda $0003
+    clx
+cm_name:
+    lda $0002
+    jsr cm_eq
+    bne cm_next
+    cmp #0
+    jeq cm_found
+    inx
+    lda $0003
+    jsr cm_eq
+    bne cm_next
+    cmp #0
+    jeq cm_found
+    inx
+    cpx #52
+    bne cm_name
+    bra cm_next
+cm_next:
+    jsr lba_inc
+    lda CLEFT
+    bne cm_dec
+    dec CLEFT+1
+cm_dec:
+    dec CLEFT
+    lda CLEFT
+    ora CLEFT+1
+    jne cm_scan
+    jmp cm_none
+cm_eq:                   ; DB padded with zero; OS name buffer can have junk after nul
+    pha
+    lda CLABEL,x
+    jsr cm_upper
+    sta TMP
+    pla
+    cmp TMP
+    rts
+cm_norm:                 ; canonicalize OS SFN (8 padded chars + 3 extension) and LFN
+    clx
+    stz CROW             ; seen dot
+cn_copy:
+    lda NAMEBUF,x
+    beq cn_done
+    cmp #$2e
+    bne cn_nodot
+    inc CROW
+cn_nodot:
+    jsr cm_upper
+    sta CLABEL,x
+    inx
+    cpx #51
+    bcc cn_copy
+    lda NAMEBUF,x
+    bne cn_long
+cn_done:
+    stz CLABEL,x
+    cpx #11
+    bne cn_ok
+    lda CROW
+    bne cn_ok
+    clx
+cn_trim:
+    lda CLABEL,x
+    cmp #$20
+    beq cn_ext
+    inx
+    cpx #8
+    bne cn_trim
+cn_ext:
+    lda #$2e
+    sta CLABEL,x
+    lda NAMEBUF+8
+    sta CLABEL+1,x
+    lda NAMEBUF+9
+    sta CLABEL+2,x
+    lda NAMEBUF+10
+    sta CLABEL+3,x
+    stz CLABEL+4,x
+cn_ok:
+    clc
+    rts
+cn_long:
+    sec
+    rts
+cm_upper:
+    cmp #$61
+    bcc cu_end
+    cmp #$7b
+    bcs cu_end
+    and #$df
+cu_end:
+    rts
+cm_found:
+    stz CCUR
+    jsr $eda9
+    jsr panel_hide
+cm_redraw:
+    sei
+    lda #lo(ctitle)
+    sta T
+    lda #hi(ctitle)
+    sta T+1
+    ldx #1
+    ldy #2
+    lda #2
+    jsr cm_print
+    stz CDRAW
+cm_draw:
+    lda CDRAW
+    jsr cm_slot
+    ldy #0
+cm_label:
+    lda $0002
+    sta CLABEL,y
+    iny
+    lda $0003
+    sta CLABEL,y
+    iny
+    cpy #24
+    bne cm_label
+    stz CLABEL+24
+    lda #lo(CLABEL)
+    sta T
+    lda #hi(CLABEL)
+    sta T+1
+    lda CDRAW
+    asl a
+    clc
+    adc #6
+    tay
+    ldx #3
+    lda CDRAW
+    cmp CCUR
+    beq cm_active
+    lda #1
+    bra cm_show
+cm_active:
+    cla
+cm_show:
+    jsr cm_print
+    inc CDRAW
+    lda CDRAW
+    cmp CNUM
+    bne cm_draw
+    lda #lo(chint)
+    sta T
+    lda #hi(chint)
+    sta T+1
+    ldx #1
+    ldy #23
+    lda #1
+    jsr cm_print
+    lda <$f7
+    sta $0000
+    cli
+cm_keys:
+    jsr wait_key
+    bit #$01
+    jne cm_cancel
+    bit #$0a
+    bne cm_pick
+    bit #$10
+    bne cm_up
+    bit #$40
+    beq cm_keys
+    inc CCUR
+    lda CCUR
+    cmp CNUM
+    jcc cm_redraw
+    stz CCUR
+    jmp cm_redraw
+cm_up:
+    lda CCUR
+    bne cm_up1
+    lda CNUM
+    sta CCUR
+cm_up1:
+    dec CCUR
+    jmp cm_redraw
+cm_pick:
+    sei
+    lda CCUR
+    jsr cm_slot
+    ldx #12             ; skip label (24 bytes)
+cm_skip:
+    lda $0002
+    lda $0003
+    dex
+    bne cm_skip
+    lda $0002          ; patch count + reserved bytes (8 total)
+    sta CPC
+    beq cm_invalid
+    cmp #17
+    bcs cm_invalid
+    lda $0003
+    ldx #3
+cm_skip2:
+    lda $0002
+    lda $0003
+    dex
+    bne cm_skip2
+    tai $0002,TABLE,80
+    jsr verify_all
+    bcs cm_invalid
+    ldx #lo(ARM+1)
+    lda #hi(ARM+1)
+    jsr vram_w
+    tia TABLE,$0002,80
+    ldx #lo(ARM)
+    lda #hi(ARM)
+    jsr vram_w
+    lda CPC
+    sta $0002
+    lda #$a7
+    sta $0003
+    lda <$f7
+    sta $0000
+    cli
+    cla
+    rts
+cm_invalid:
+    lda #lo(cbad)
+    ldx #hi(cbad)
+    bra cm_message
+cm_none:
+    lda #lo(cnone)
+    ldx #hi(cnone)
+cm_message:
+    pha
+    phx
+    jsr $eda9
+    jsr panel_hide
+    plx
+    pla
+    sta T
+    stx T+1
+    ldx #1
+    ldy #8
+    lda #2
+    jsr cm_print
+    lda <$f7
+    sta $0000
+    cli
+    jsr wait_key
+cm_cancel:
+    lda #1
+    rts
+cm_print:
+    pha
+    lda #30
+    sta CNT
+    pla
+    jmp prt
+cm_slot:                 ; A = option 0..3, set read address to 64+112*A
+    tax
+    lda cslots,x
+    tax
+    lda #hi(SCR)
+    jmp vram_r
+cslots: .db 32,88,144,200
+ctitle: .db "SELECT CHEAT",0
+chint: .db "RUN/II: load  I: cancel",0
+cnone: .db "No cheats for this ROM",0
+cbad: .db "Patch rejected (ROM mismatch)",0
+
+verify_all:              ; validate every old byte from original SD file before arming
+    stz CPI
+    lda FS_BPC+1
+    sta CSPC
+    lda FS_BPC+2
+    lsr a
+    ror CSPC
+    lda CSPC
+    jeq va_bad
+va_loop:
+    ldx CPI
+    lda TABLE,x
+    sec
+    sbc #$40
+    jcc va_bad
+    cmp #$80
+    jcs va_bad
+    stz CSECTOR+1
+    asl a
+    rol CSECTOR+1
+    asl a
+    rol CSECTOR+1
+    asl a
+    rol CSECTOR+1
+    asl a
+    rol CSECTOR+1
+    sta CSECTOR
+    lda TABLE+2,x
+    cmp #$60
+    jcc va_bad
+    cmp #$80
+    jcs va_bad
+    sta CHI
+    and #$1f
+    lsr a
+    clc
+    adc CSECTOR
+    sta CSECTOR
+    bcc va_nc
+    inc CSECTOR+1
+va_nc:
+    lda TABLE+1,x
+    sta CLO
+    lda TABLE+3,x
+    sta CEXPECT
+    ldx #3
+va_copy:
+    lda FILECL,x
+    sta DCL,x
+    dex
+    bpl va_copy
+va_cluster:
+    lda CSECTOR+1
+    bne va_sub
+    lda CSECTOR
+    cmp CSPC
+    bcc va_in
+va_sub:
+    sec
+    lda CSECTOR
+    sbc CSPC
+    sta CSECTOR
+    lda CSECTOR+1
+    sbc #0
+    sta CSECTOR+1
+    jsr fat_next
+    bcs va_bad
+    bra va_cluster
+va_in:
+    ldx #3
+va_c2:
+    lda DCL,x
+    sta T,x
+    dex
+    bpl va_c2
+    jsr clus2lba
+    clc
+    lda LBA
+    adc CSECTOR
+    sta LBA
+    bcc va_rd
+    inc LBA+1
+    bne va_rd
+    inc LBA+2
+    bne va_rd
+    inc LBA+3
+va_rd:
+    jsr read_scr
+    bcs va_bad
+    lda CHI
+    and #1
+    lsr a
+    lda CLO
+    ror a
+    tax
+    lda #hi(SCR)
+    jsr vram_r
+    lda CLO
+    and #1
+    bne va_hi
+    lda $0002
+    bra va_cmp
+va_hi:
+    lda $0003
+va_cmp:
+    cmp CEXPECT
+    bne va_bad
+    lda CPI
+    clc
+    adc #5
+    sta CPI
+    dec CPC
+    jne va_loop
+    ; restore count from byte size
+    lda CPI
+    ldx #0
+va_cnt:
+    inx
+    sec
+    sbc #5
+    bne va_cnt
+    stx CPC
+    clc
+    rts
+va_bad:
+    sec
+    rts
+
+cheat_prepare:          ; called only before flash programming, after normal copy to RAM
+    ldx #lo(ARM)
+    lda #hi(ARM)
+    jsr vram_r
+    lda $0002
+    beq cp_none
+    cmp #17
+    bcs cp_none
+    sta LEFT
+    lda $0003
+    cmp #$a7
+    bne cp_none
+    tai $0002,TABLE,80
+    stz INDEX
+    tii helper_data,HELPER,HELPER_LEN
+    ; four SD-data fetches substituted, using exactly the same loader footprint
+    lda #$20
+    sta PATCH_SITE0
+    sta PATCH_SITE1
+    sta PATCH_SITE2
+    sta PATCH_SITE3
+    lda #lo(HELPER)
+    sta PATCH_SITE0+1
+    sta PATCH_SITE1+1
+    sta PATCH_SITE2+1
+    sta PATCH_SITE3+1
+    lda #hi(HELPER)
+    sta PATCH_SITE0+2
+    sta PATCH_SITE1+2
+    sta PATCH_SITE2+2
+    sta PATCH_SITE3+2
+cp_none:
+    ldx #lo(ARM)
+    lda #hi(ARM)
+    jsr vram_w
+    stz $0002
+    stz $0003
+    rts
+'''

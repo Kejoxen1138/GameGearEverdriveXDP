@@ -1129,7 +1129,7 @@ MENU_STRINGS = {  # padded so a shorter text erases a longer one
     's_unfav':   '  Remover favorito',
     's_back':    '  Voltar          ',
     's_cur':     '>',
-    's_hint':    'RUN/II:ok  I:voltar  <>:outro',
+    's_hint':    'RUN:OK I:voltar SEL:cheats',
     's_added':   'Adicionado aos favoritos!     ',
     's_removed': 'Removido dos favoritos.       ',
     's_full':    'Favoritos cheios (56).        ',
@@ -1155,7 +1155,7 @@ MENU_STRINGS_EN = {
     's_unfav':   '  Remove favorite ',
     's_back':    '  Back            ',
     's_cur':     '>',
-    's_hint':    'RUN/II:ok  I:back  <>:other  ',
+    's_hint':    'RUN:OK I:back SEL:cheats',
     's_added':   'Added to favorites!           ',
     's_removed': 'Removed from favorites.       ',
     's_full':    'Favorites full (56).          ',
@@ -1265,6 +1265,8 @@ ac_loop:
     jsr $f01a
     lda $222d
     beq ac_loop
+    bit #$04
+    jne ac_cheat
     bit #$10            ; up
     bne ac_up
     bit #$40            ; down
@@ -1315,7 +1317,26 @@ ac_ok:
     sta $0000
     cli
     bra ac_loop
+ac_cheat:
+    tma #$08
+    pha
+    lda #CHEAT_BANK
+    tam #$08
+    jsr CHEAT_MENU
+    tay
+    pla
+    tam #$08
+    tya
+    jne ac_cls
+    bra ac_selected
 ac_load:
+    sei
+    ldx #lo(CHEAT_ARM)
+    lda #hi(CHEAT_ARM)
+    jsr vram_w
+    stz $0002
+    stz $0003
+ac_selected:
     sei
     jsr recent_add
     lda <$f7
