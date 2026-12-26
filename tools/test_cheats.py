@@ -9,9 +9,10 @@ import sys
 import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cheatpack import compile_pack, ips_changes, import_ips
+from cheatpack import compile_pack, compile_database, ips_changes, import_ips
 from machine import Machine, SDCard
 from fatinject import inject
+from cheatcatalog import extract_catalog, bind_catalog
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -66,11 +67,17 @@ def make_pack(tmp, rom):
     return compile_pack(base_dat(),manifest,tmp,tmp)
 
 
-def machine(tmp, game=None, firmware=None, with_cheats=True):
+def machine(tmp, game=None, firmware=None, with_cheats=True, standalone=False):
     rom = make_rom(); data = make_pack(tmp, rom)
     sd = fixture_card()
     inject(sd, b'TEST    PCE', rom if game is None else game)
-    inject(sd, b'RGPOA   DAT', data if with_cheats else base_dat())
+    inject(sd, b'RGPOA   DAT', data if with_cheats and not standalone else base_dat())
+    if standalone:
+        # Standalone header + unchanged per-game sector records.
+        import struct
+        n=struct.unpack_from('<H',data,40)[0]
+        hdr=bytearray(512); hdr[:4]=b'CHD2'; struct.pack_into('<H',hdr,4,n)
+        inject(sd,b'CHEATS  DAT',bytes(hdr)+data[-n*512:])
     m = Machine(firmware if firmware is not None else (ROOT/'out/TOS.PCE').read_bytes(), sd)
     m.run_frames(360)
     return m
@@ -131,6 +138,87 @@ class Cheats(unittest.TestCase):
             self.assertEqual(len(skipped),1)
             self.assertEqual(manifest['games'][0]['sha256'],hashlib.sha256(rom).hexdigest())
             self.assertEqual(compile_pack(base_dat(),manifest,r,p)[-512:-508],b'CHT1')
+    def test_standalone(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); rom=make_rom(); (p/'TEST.PCE').write_bytes(rom)
+            m=machine(p,standalone=True)
+            # CHEATS.DAT sorts before RGPOA and TEST.
+            m.press('DOWN',3,10); action(m)
+            m.press('SEL',3,25)
+            self.assertIn('Single byte',m.text(rows=28))
+            w=writes(m); m.press('RUN',3,150)
+            expected=bytearray(rom); expected[17]=0x99
+            self.assertEqual(bytes(x[2] for x in payload(w)),bytes(expected))
+            manifest={'games':[{'rom':'TEST.PCE','sha256':hashlib.sha256(rom).hexdigest(),
+                                 'cheats':[{'name':'Single byte','patches':[{'offset':17,'value':0x99}]}]}]}
+            output=compile_database(manifest,p,p)
+            self.assertEqual(output[:6],b'CHD2\x01\0'); self.assertEqual(len(output),1024)
+    def test_catalog(self):
+        import io, zipfile
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); rom=make_rom(); (p/'Demo (Japan).pce').write_bytes(rom)
+            b=io.BytesIO()
+            with zipfile.ZipFile(b,'w') as z:
+                z.writestr('Demo (J).ips',b'PATCH\0\0\x11\0\x01\x99EOF')
+                z.writestr('Demo (J) Energy.ips',b'PATCH\0\0\x12\0\x01\x88EOF')
+                z.writestr('Other (J) [h1].ips',b'PATCH\0\0\x11\0\x01\x99EOF')
+            (p/'Other (Japan).pce').write_bytes(rom)
+            cat=extract_catalog(b.getvalue())
+            self.assertEqual(len(cat['games']),2)
+            manifest,skipped=bind_catalog(cat,p)
+            self.assertEqual(len(manifest['games']),1)
+            self.assertEqual(len(skipped),1)  # never strip revision/hack tags
+            self.assertEqual(len(manifest['games'][0]['cheats']),2)
+            self.assertEqual(compile_database(manifest,p,p)[512+8],2)
+            mapped={'Other (J) [h1]':{'rom':'Other (Japan).pce','sha256':hashlib.sha256(rom).hexdigest()}}
+            manifest,skipped=bind_catalog(cat,p,mapped)
+            self.assertEqual(len(manifest['games']),2); self.assertEqual(skipped,[])
+            # The imported catalog is data, not firmware source; all entries fit.
+            real=json.loads((ROOT/'cheats/kyle-pce-cheats.json').read_text())
+            self.assertEqual(len(real['games']),125)
+            self.assertEqual(sum(len(x['cheats']) for x in real['games']),154)
+            self.assertEqual(sum(len(g['patches']) for x in real['games'] for g in x['cheats']),180)
+    def test_fragmented_database(self):
+        # Put the only matching record in the second, deliberately relocated
+        # cluster. Other database entries must not be mistaken for this ROM.
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); rom=make_rom(); pack=make_pack(p,rom)
+            valid=pack[-512:]; dummy=bytearray(valid); dummy[12:64]=b'NOPE.PCE'.ljust(52,b'\0')
+            hdr=bytearray(512); hdr[:4]=b'CHD2'; struct.pack_into('<H',hdr,4,12)
+            database=bytes(hdr)+bytes(dummy)*11+valid
+            sd=fixture_card(); inject(sd,b'TEST    PCE',rom); inject(sd,b'RGPOA   DAT',base_dat())
+            start=inject(sd,b'CHEATS  DAT',database)
+            fat=33; datab=1233; spc=8; cluster=(start-datab)//spc+2; target=100
+            self.assertGreater(cluster,2)
+            # Follow first -> target rather than contiguous first -> second.
+            for k in (0,600):
+                block=bytearray(sd.block(fat+k))
+                struct.pack_into('<I',block,cluster*4,target)
+                struct.pack_into('<I',block,(cluster+1)*4,0)
+                struct.pack_into('<I',block,target*4,0x0fffffff)
+                sd.overlay[fat+k]=bytes(block)
+            for j in range(spc):
+                old=start+spc+j; new=datab+(target-2)*spc+j
+                sd.overlay[new]=sd.block(old); sd.overlay[old]=bytes(512)
+            m=Machine((ROOT/'out/TOS.PCE').read_bytes(),sd); m.run_frames(360)
+            m.press('DOWN',3,10); action(m); m.press('SEL',3,80)
+            self.assertIn('Single byte',m.text(rows=28))
+            w=writes(m); m.press('RUN',3,150)
+            expected=bytearray(rom); expected[17]=0x99
+            self.assertEqual(bytes(x[2] for x in payload(w)),bytes(expected))
+    def test_independent_database(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); rom=make_rom(); (p/'TEST.PCE').write_bytes(rom)
+            manifest={'games':[{'rom':'TEST.PCE','sha256':hashlib.sha256(rom).hexdigest(),
+                                 'cheats':[{'name':'Single byte','patches':[{'offset':17,'value':0x99}]}]}]}
+            sd=fixture_card(); inject(sd,b'TEST    PCE',rom)
+            inject(sd,b'CHEATS  DAT',compile_database(manifest,p,p))
+            m=Machine((ROOT/'out/TOS.PCE').read_bytes(),sd); m.run_frames(360)
+            action(m); m.press('SEL',3,25)
+            self.assertIn('Single byte',m.text(rows=28))
+            w=writes(m); m.press('RUN',3,150)
+            expected=bytearray(rom); expected[17]=0x99
+            self.assertEqual(bytes(x[2] for x in payload(w)),bytes(expected))
     def test_device(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d); m = machine(p)

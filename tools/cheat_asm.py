@@ -69,12 +69,27 @@ CSPC = $206f
 CLO = $2070
 CHI = $2071
 CEXPECT = $2072
+CROOTLEFT = $2073
+CSIZE = $2074  ; 4-byte directory entry size
+CPOS = $2078   ; remaining sectors in current cluster
+CSTAND = $2079 ; standalone cheat file active
 CLABEL = $2080
 
 cheat_menu:              ; returns A=0 to launch with selected overlay, 1 cancel
     sei
     jsr cm_norm
     jcs cm_none
+    stz CSTAND
+    jsr cc_find          ; prefer independent root CHEATS.DAT
+    bcs cm_legacy
+    lda #1
+    sta CSTAND
+    jsr cc_header
+    jcs cm_none
+    jsr cc_next         ; first game record is sector 1
+    jcs cm_none
+    bra cm_scan
+cm_legacy:               ; backward compatibility: CHDB extension in RGPOA.DAT
     lda FLAGS
     and #$02
     jeq cm_none
@@ -168,7 +183,14 @@ cm_name:
     bne cm_name
     bra cm_next
 cm_next:
+    lda CSTAND
+    beq cm_legacy_next
+    jsr cc_next
+    jcs cm_none
+    bra cm_count
+cm_legacy_next:
     jsr lba_inc
+cm_count:
     lda CLEFT
     bne cm_dec
     dec CLEFT+1
@@ -178,6 +200,187 @@ cm_dec:
     ora CLEFT+1
     jne cm_scan
     jmp cm_none
+
+; Standalone CHEATS.DAT: root FAT directory lookup, then follow its FAT chain.
+; Unlike the legacy RGPOA extension the file need not be contiguous.
+cc_find:
+    lda FS_BPC+1
+    sta CSPC
+    lda FS_BPC+2
+    lsr a
+    ror CSPC
+    lda CSPC
+    jeq cc_fail
+    ldx #3
+cc_root:
+    lda FS_ROOT,x
+    sta DCL,x
+    dex
+    bpl cc_root
+    lda #64
+    sta CROOTLEFT
+    jsr cc_cluster
+cc_sector:
+    jsr read_scr
+    jcs cc_fail
+    ldx #lo(SCR)
+    lda #hi(SCR)
+    jsr vram_r
+    ldy #16
+cc_entry:
+    stz TMP
+    stz R2
+    clx
+cc_bytes:
+    lda $0002
+    jsr cc_byte
+    inx
+    lda $0003
+    jsr cc_byte
+    inx
+    cpx #32
+    bne cc_bytes
+    lda R2
+    jne cc_fail
+    lda TMP
+    beq cc_found
+    dey
+    bne cc_entry
+    dec CPOS
+    beq cc_rootnext
+    jsr lba_inc
+    bra cc_sector
+cc_rootnext:
+    dec CROOTLEFT
+    jeq cc_fail
+    jsr fat_next
+    jcs cc_fail
+    jsr cc_cluster
+    bra cc_sector
+cc_found:
+    ldx #3
+cc_copy:
+    lda CSEC,x
+    sta DCL,x
+    dex
+    bpl cc_copy
+    jsr cc_cluster
+    clc
+    rts
+cc_fail:
+    sec
+    rts
+cc_byte:
+    cpx #0
+    bne cc_name
+    cmp #0
+    bne cc_name
+    inc R2
+cc_name:
+    cpx #11
+    bcs cc_attr
+    cmp cc_name83,x
+    beq cc_ret
+    inc TMP
+    rts
+cc_attr:
+    bne cc_c20
+    and #$18
+    beq cc_ret
+    inc TMP
+    rts
+cc_c20:
+    cpx #20
+    bne cc_c21
+    sta CSEC+2
+cc_c21:
+    cpx #21
+    bne cc_c26
+    sta CSEC+3
+cc_c26:
+    cpx #26
+    bne cc_c27
+    sta CSEC
+cc_c27:
+    cpx #27
+    bne cc_size
+    sta CSEC+1
+cc_size:
+    cpx #28
+    bcc cc_ret
+    sta CSIZE-28,x
+cc_ret:
+    rts
+cc_name83: .db "CHEATS  DAT"
+cc_cluster:
+    ldx #3
+cc_clcopy:
+    lda DCL,x
+    sta T,x
+    dex
+    bpl cc_clcopy
+    jsr clus2lba
+    lda CSPC
+    sta CPOS
+    rts
+cc_next:
+    dec CPOS
+    beq cc_fatnext
+    jsr lba_inc
+    clc
+    rts
+cc_fatnext:
+    jsr fat_next
+    jcs cc_fail
+    jsr cc_cluster
+    clc
+    rts
+cc_header:
+    jsr read_scr
+    jcs cc_fail
+    ldx #lo(SCR)
+    lda #hi(SCR)
+    jsr vram_r
+    lda $0002
+    cmp #$43             ; CHD2 standalone magic
+    jne cc_fail
+    lda $0003
+    cmp #$48
+    jne cc_fail
+    lda $0002
+    cmp #$44
+    jne cc_fail
+    lda $0003
+    cmp #$32
+    jne cc_fail
+    lda $0002
+    sta CLEFT
+    lda $0003
+    sta CLEFT+1
+    cmp #4
+    jcs cc_fail
+    ora CLEFT
+    jeq cc_fail
+    ; Exact length = (records + 1) * 512, so no reading past the file.
+    lda CSIZE
+    ora CSIZE+3
+    jne cc_fail
+    lda CLEFT
+    clc
+    adc #1
+    sta CPC
+    lda CLEFT+1
+    adc #0
+    asl CPC
+    rol a
+    cmp CSIZE+2
+    jne cc_fail
+    lda CPC
+    cmp CSIZE+1
+    jne cc_fail
+    clc
+    rts
+
 cm_eq:                   ; DB padded with zero; OS name buffer can have junk after nul
     pha
     lda CLABEL,x

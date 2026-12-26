@@ -1,4 +1,4 @@
-"""Compile verified HuCard ROM byte patches and fixed-size IPS files into RGPOA.DAT.
+"""Compile verified HuCard ROM byte patches and fixed-size IPS files into standalone CHEATS.DAT (or legacy RGPOA.DAT).
 
 No ROMs or copyrighted patch collections are bundled. The manifest binds each
 patch group to a SHA-256 of a user's own unheadered ROM. The on-cart preflight
@@ -18,6 +18,7 @@ MAX_ROM = 1024 * 1024
 HEADER = 32
 DB_MAGIC = b'CHDB'
 GAME_MAGIC = b'CHT1'
+STANDALONE_MAGIC = b'CHD2'
 
 
 def number(v):
@@ -122,6 +123,27 @@ def compile_game(game, root, manifest_dir):
     return (name, len(rom)), bytes(out)
 
 
+def game_blocks(manifest, root, manifest_dir):
+    games = manifest['games']
+    if not 1 <= len(games) <= MAX_GAMES:
+        raise ValueError(f'provide 1..{MAX_GAMES} games')
+    blocks = {}
+    for game in games:
+        key, block = compile_game(game, root, manifest_dir)
+        if key in blocks:
+            raise ValueError(f'duplicate filename and size: {key[0]}')
+        blocks[key] = block
+    return [blocks[key] for key in sorted(blocks)]
+
+
+def compile_database(manifest, root, manifest_dir):
+    blocks = game_blocks(manifest, root, manifest_dir)
+    header = bytearray(SECTOR)
+    header[:4] = STANDALONE_MAGIC
+    struct.pack_into('<H', header, 4, len(blocks))
+    return bytes(header) + b''.join(blocks)
+
+
 def compile_pack(base, manifest, root, manifest_dir):
     if len(base) % SECTOR or not base.startswith(b'RGPOA-DAT-v3\0\0\0\0'):
         raise ValueError('base must be aligned RGPOA.DAT v3')
@@ -132,20 +154,12 @@ def compile_pack(base, manifest, root, manifest_dir):
         base = base[:start*SECTOR]
     elif any(base[HEADER:HEADER+10]):
         raise ValueError('RGPOA header extension already in use')
-    games = manifest['games']
-    if not 1 <= len(games) <= MAX_GAMES:
-        raise ValueError(f'provide 1..{MAX_GAMES} games')
-    blocks = {}
-    for game in games:
-        key, block = compile_game(game, root, manifest_dir)
-        if key in blocks:
-            raise ValueError(f'duplicate filename and size: {key[0]}')
-        blocks[key] = block
+    blocks = game_blocks(manifest, root, manifest_dir)
     out = bytearray(base)
     out[HEADER:HEADER+4] = DB_MAGIC
     struct.pack_into('<IH', out, HEADER+4, len(base)//SECTOR, len(blocks))
-    for key in sorted(blocks):
-        out.extend(blocks[key])
+    for block in blocks:
+        out.extend(block)
     return bytes(out)
 
 
@@ -176,6 +190,7 @@ def import_ips(rom_dir, ips_dir, manifest_dir):
         try:
             game = {'rom': str(path.relative_to(rom_dir)),
                     'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                    'source_revision_verified': False,
                     'cheats': [{'name': 'IPS cheat', 'ips': str(ips.resolve().relative_to(manifest_dir.resolve()))}]}
             compile_game(game, rom_dir, manifest_dir)
         except (ValueError, OSError) as exc:
@@ -196,10 +211,11 @@ def main():
     i.add_argument('--ips-dir', required=True, type=Path)
     i.add_argument('--out', required=True, type=Path)
     c = sub.add_parser('build')
-    c.add_argument('--base', required=True, type=Path)
+    c.add_argument('--base', type=Path, help='optional legacy RGPOA.DAT; omit for standalone CHEATS.DAT')
     c.add_argument('--manifest', required=True, type=Path)
     c.add_argument('--rom-dir', required=True, type=Path)
     c.add_argument('--out', required=True, type=Path)
+    c.add_argument('--accept-unverified-ips',action='store_true',help='confirm review of imported IPS candidates without source hashes')
     args = p.parse_args()
     if args.command == 'hash':
         print(hashlib.sha256(args.rom.read_bytes()).hexdigest())
@@ -218,11 +234,16 @@ def main():
             p.error(str(exc))
         print(f"Drafted {len(manifest['games'])} game entries; review ROM revisions and labels before building.")
         return
-    if args.base.resolve() == args.out.resolve():
+    if args.base is not None and args.base.resolve() == args.out.resolve():
         p.error('write a separate output file; never overwrite the existing RGPOA.DAT')
     try:
-        data = compile_pack(args.base.read_bytes(), json.loads(args.manifest.read_text()),
-                            args.rom_dir, args.manifest.resolve().parent)
+        manifest = json.loads(args.manifest.read_text())
+        if any(game.get('source_revision_verified') is False for game in manifest['games']) and not args.accept_unverified_ips:
+            p.error('imported IPS has no source ROM hash; review matches, then use --accept-unverified-ips')
+        if args.base is None:
+            data = compile_database(manifest, args.rom_dir, args.manifest.resolve().parent)
+        else:
+            data = compile_pack(args.base.read_bytes(), manifest, args.rom_dir, args.manifest.resolve().parent)
         args.out.write_bytes(data)
     except (ValueError, KeyError, OSError) as exc:
         p.error(str(exc))

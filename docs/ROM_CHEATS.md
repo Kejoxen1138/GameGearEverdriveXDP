@@ -1,6 +1,6 @@
 # ROM cheats — development branch of Retrogamer POA v20
 
-**Experimental: emulator-tested, not verified on real Turbo EverDrive / Flashmaster V1 hardware. Do not treat this as a ready-to-flash release.** Keep the original working OS and DAT. The fork modifies the existing OS4-based Retrogamer POA v20 loader, not the cartridge's FPGA firmware. No game ROMs or third-party cheat collection is distributed here.
+**Experimental: emulator-tested, not verified on real Turbo EverDrive / Flashmaster V1 hardware. Do not treat this as a ready-to-flash release.** Keep the original working OS and DAT. The fork modifies the existing OS4-based Retrogamer POA v20 loader, not the cartridge's FPGA firmware. No game ROMs or original third-party IPS archive is distributed here. A normalized, attributed external catalog of numeric offsets is provided in `cheats/`.
 
 ## What the cartridge supports
 
@@ -11,6 +11,10 @@
 - An IPS generally has no checksum of the original ROM. A locally generated manifest hash confirms which local ROM was used, not which revision the patch author intended. Match region, revision and header convention to the original source before use. In particular, some old PC Engine patches refer to ROMs with a 512-byte header or to old GoodPCE dumps. Never blindly apply offsets from such files to No-Intro dumps.
 
 ## Build and create a database
+
+The preferred data file is now standalone **`CHEATS.DAT`**, in the SD card root. It is independent of the firmware binary and of `RGPOA.DAT` (artwork, settings, favourites and recents). The old embedded extension remains a compatibility fallback when `CHEATS.DAT` is absent. The standalone reader follows the FAT chain, including fragmented files. Updating cheats requires replacing only `CHEATS.DAT`, not rebuilding TOS.PCE.
+
+For the imported 154-patch Kyle collection see [the external catalog instructions](../cheats/README.md).
 
 Use the existing repo build procedure, with the original matching stock OS4 `tos.pce` as input:
 
@@ -45,16 +49,16 @@ If you have a local collection of IPS files, draft matching entries for exact (c
 python tools/cheatpack.py import-ips --rom-dir ./roms --ips-dir ./patches --out ./cheats.json
 ```
 
-Review every match and rename groups as appropriate; unmatched/ambiguous/unsupported patches are reported and skipped. IPS paths must be within the manifest directory. This does not fetch files, nor silently guess a match. If an IPS contains more than 16 changed bytes it is rejected, not truncated.
+Review every match and rename groups as appropriate; unmatched/ambiguous/unsupported patches are reported and skipped. IPS paths must be within the manifest directory. This does not fetch files, nor silently guess a match. If an IPS contains more than 16 changed bytes it is rejected, not truncated. Imported manifests mark source revision as unverified. Review the selected local ROMs and add `--accept-unverified-ips` to the build command to explicitly acknowledge that limitation.
 
-Build a separate DAT file using a copy of the v20 DAT with any themes/artwork you want:
+Build the standalone database from the reviewed manifest:
 
 ```sh
 python tools/cheatpack.py build --rom-dir ./roms --manifest ./cheats.json \
-    --base out/RGPOA.DAT --out ./RGPOA-cheats.DAT
+    --out ./CHEATS.DAT
 ```
 
-The builder preserves existing DAT sections, replaces an existing well-formed cheat extension, and refuses to overwrite the input DAT. On a test SD card, the output would eventually need to be named `RGPOA.DAT` and copied as a fresh contiguous file (the existing DAT reader expects contiguous sectors). Keep known-good OS/DAT backups offline. Do **not** install the development firmware before hardware validation.
+Copy the standalone database as `CHEATS.DAT` in the SD root, once the firmware has been validated on hardware. `--base out/RGPOA.DAT` remains an optional legacy mode: it preserves existing DAT sections, replaces a well-formed cheat extension, and refuses to overwrite the input DAT. The legacy DAT reader expects contiguous sectors. Keep known-good OS/DAT backups offline. Do **not** install the development firmware before hardware validation.
 
 ## Candidate external collections
 
@@ -64,10 +68,10 @@ The builder preserves existing DAT sections, replaces an existing well-formed ch
 
 ## Data layout and loading implementation
 
-`RGPOA.DAT` v3: bytes 32..41 are an optional `CHDB` extension, with a little-endian u32 start sector and u16 game count. One 512-byte record per game (`CHT1`, u32 ROM size, u8 group count, reserved bytes, 52-byte ASCII filename field). Four 112-byte group slots at offset 64: 24-byte label, u8 count, seven reserved bytes, and up to sixteen 5-byte records (u8 flash bank, u16 CPU address, original byte, replacement byte). Records are stored in ascending ROM offset order.
+Standalone `CHEATS.DAT`: sector 0 starts with `CHD2` followed by a little-endian u16 game count; the rest of the 512-byte header is reserved. The file size must be exactly `(count + 1) * 512`. The root directory and file FAT chains are followed when looking up records; malformed header/length is rejected. Legacy `RGPOA.DAT` v3: bytes 32..41 are an optional `CHDB` extension, with a little-endian u32 start sector and u16 game count. Both formats use one 512-byte record per game (`CHT1`, u32 ROM size, u8 group count, reserved bytes, 52-byte ASCII filename field). Four 112-byte group slots at offset 64: 24-byte label, u8 count, seven reserved bytes, and up to sixteen 5-byte records (u8 flash bank, u16 CPU address, original byte, replacement byte). Records are stored in ascending ROM offset order.
 
 Bank 4's previously unused area contains the menu and preflight code. It reads the original ROM through FAT and validates every old byte. Only a selected group arms the transient VRAM table. Four SD data-read instructions in the copied RAM loader are rewritten to call the RAM overlay helper; the 255-byte baseline RAM loader remains intact in ROM. Token/CRC reads and flash command sequence stay unchanged. Clean launches clear the arm marker. The flash-write loop is timing-sensitive: this implementation adds CPU cycles per byte when cheats are active. Emulator flash/SPI behavior is not a substitute for validating those timings on hardware.
 
 ## Test status
 
-Synthetic FAT32 card / synthetic ROM tests cover pack layout, IPS normal and RLE records across sector and bank boundaries, selection, exact flash payload substitution, rejected old-byte mismatch before any writes, cancellation, clean launch after a cheat, and no-database normal loading. A 128 KiB fixture verifies first-bank, middle-bank and final-byte edits. A separate local comparison found the complete unpatched flash-write trace identical to the official v20 release on the 16 KiB fixture. Regression from the older upstream tests requires the external `sdcard_dump` fixture, not present in the checkout used for development. Physical cartridge timing, fragmented ROMs, and other hardware revisions remain unverified. No release binary is published by this branch.
+Synthetic FAT32 card / synthetic ROM tests cover pack layout, IPS normal and RLE records across sector and bank boundaries, selection, exact flash payload substitution, rejected old-byte mismatch before any writes, cancellation, clean launch after a cheat, and no-database normal loading. A 128 KiB fixture verifies first-bank, middle-bank and final-byte edits. A separate local comparison found the complete unpatched flash-write trace identical to the official v20 release on the 16 KiB fixture. Regression from the older upstream tests requires the external `sdcard_dump` fixture, not present in the checkout used for development. The standalone CHEATS.DAT reader was tested with a deliberately fragmented FAT chain and the matching entry in a later cluster, and without RGPOA.DAT. Physical cartridge timing, fragmented ROMs, and other hardware revisions remain unverified. No release binary is published by this branch.
