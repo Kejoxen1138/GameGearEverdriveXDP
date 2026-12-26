@@ -15,6 +15,27 @@ INDEX = 0x20d1
 ARM = 0x7400
 MAX_PATCHES = 16
 
+# Text belongs with the UI, not the external per-game cheat catalog. Both
+# languages use the same original PC Engine font and menu palettes.
+CHEAT_STRINGS = [
+    ('Escolher trapaça', 'Select cheat'),
+    ('RUN/II: jogar   I: voltar', 'RUN/II: load   I: back'),
+    ('Sem trapaças para esta ROM', 'No cheats for this ROM'),
+    ('Trapaça rejeitada (ROM)', 'Patch rejected (ROM mismatch)'),
+    ('Qualquer botão: voltar', 'Any button: back'),
+]
+
+
+def strings(enc):
+    src = '\n'
+    for lang in (0, 1):
+        names = [f'ctext{lang}_{i}' for i in range(len(CHEAT_STRINGS))]
+        src += f'cwords{lang}: .dw ' + ','.join(names) + '\n'
+        for name, pair in zip(names, CHEAT_STRINGS):
+            src += name + ': .db ' + ','.join(map(str, enc(pair[lang]))) + '\n'
+    return src
+
+
 RAM = r'''
 cheat_read:
     lda LEFT
@@ -450,12 +471,11 @@ cm_found:
     jsr panel_hide
 cm_redraw:
     sei
-    lda #lo(ctitle)
-    sta T
-    lda #hi(ctitle)
-    sta T+1
+    jsr cm_game_name
+    cla
+    jsr cm_string
     ldx #1
-    ldy #2
+    ldy #4
     lda #2
     jsr cm_print
     stz CDRAW
@@ -480,7 +500,7 @@ cm_label:
     lda CDRAW
     asl a
     clc
-    adc #6
+    adc #7
     tay
     ldx #3
     lda CDRAW
@@ -492,14 +512,35 @@ cm_active:
     cla
 cm_show:
     jsr cm_print
+    ; Draw the same visible cursor as other menus; erase the old marker.
+    lda CDRAW
+    cmp CCUR
+    bne cm_unmarked
+    lda #lo(s_cur)
+    sta T
+    lda #hi(s_cur)
+    sta T+1
+    bra cm_marker
+cm_unmarked:
+    lda #lo(cblank)
+    sta T
+    lda #hi(cblank)
+    sta T+1
+cm_marker:
+    lda CDRAW
+    asl a
+    clc
+    adc #7
+    tay
+    ldx #1
+    cla
+    jsr cm_print
     inc CDRAW
     lda CDRAW
     cmp CNUM
     bne cm_draw
-    lda #lo(chint)
-    sta T
-    lda #hi(chint)
-    sta T+1
+    lda #1
+    jsr cm_string
     ldx #1
     ldy #23
     lda #1
@@ -573,24 +614,26 @@ cm_skip2:
     cla
     rts
 cm_invalid:
-    lda #lo(cbad)
-    ldx #hi(cbad)
+    lda #3
     bra cm_message
 cm_none:
-    lda #lo(cnone)
-    ldx #hi(cnone)
+    lda #2
 cm_message:
     pha
-    phx
     jsr $eda9
     jsr panel_hide
-    plx
+    jsr cm_game_name
     pla
-    sta T
-    stx T+1
+    jsr cm_string
     ldx #1
     ldy #8
     lda #2
+    jsr cm_print
+    lda #4
+    jsr cm_string
+    ldx #1
+    ldy #23
+    lda #1
     jsr cm_print
     lda <$f7
     sta $0000
@@ -612,10 +655,55 @@ cm_slot:                 ; A = option 0..3, set read address to 64+112*A
     lda #hi(SCR)
     jmp vram_r
 cslots: .db 32,88,144,200
-ctitle: .db "SELECT CHEAT",0
-chint: .db "RUN/II: load  I: cancel",0
-cnone: .db "No cheats for this ROM",0
-cbad: .db "Patch rejected (ROM mismatch)",0
+cblank: .db " ",0
+
+cm_game_name:           ; same 30-column two-line name as the action screen
+    lda #lo(NAMEBUF)
+    sta T
+    lda #hi(NAMEBUF)
+    sta T+1
+    ldx #1
+    ldy #1
+    lda #2
+    jsr cm_print
+    clx
+cm_name_len:
+    lda NAMEBUF,x
+    beq cm_name_done
+    inx
+    cpx #30
+    bne cm_name_len
+    lda #lo(NAMEBUF+30)
+    sta T
+    lda #hi(NAMEBUF+30)
+    sta T+1
+    ldx #1
+    ldy #2
+    lda #2
+    jsr cm_print
+cm_name_done:
+    rts
+cm_string:              ; A = string index; T/T+1 -> active language
+    pha
+    jsr lang_cur
+    beq cm_string_pt
+    pla
+    asl a
+    tax
+    lda cwords1,x
+    sta T
+    lda cwords1+1,x
+    sta T+1
+    rts
+cm_string_pt:
+    pla
+    asl a
+    tax
+    lda cwords0,x
+    sta T
+    lda cwords0+1,x
+    sta T+1
+    rts
 
 verify_all:              ; validate every old byte from original SD file before arming
     stz CPI

@@ -25,7 +25,7 @@ def shot(m, name, size=None):
     return path
 
 
-def card(theme=None, lang=0):
+def card(theme=None, lang=1):
     dat = bytearray(open(os.path.join(OUT, 'RGPOA.DAT'), 'rb').read())
     if theme is not None: dat[16] = theme
     dat[24] = lang
@@ -87,7 +87,7 @@ def job_carregando(folder):
             shot(g, 'carregando'); return
 
 
-def job_splash(theme, lang=0):
+def job_splash(theme, lang=2):
     m = Machine(open(os.path.join(OUT, 'TOS.PCE'), 'rb').read(), card(theme, lang))
     for _ in range(120):
         m.run_frames(1)
@@ -105,9 +105,7 @@ def job_painel():
 def job_english(root):
     m = load(root)
     m.press('I', 3, 60)
-    for _ in range(4): m.press('DOWN', 2, 10)
-    m.press('RUN', 3, 90)                     # Idioma -> English
-    shot(m, 'menu_en')
+    shot(m, 'menu_en')  # root snapshot now boots in English
     m.press('I', 3, 90)
     for k in ['DOWN', 'DOWN', 'II']: m.press(k, 3, 30)
     m.run_frames(120)

@@ -7,7 +7,7 @@ m = Machine(open(os.path.join(OUT, 'TOS.PCE'), 'rb').read(), SDCard(os.path.join
 for f in range(0, 400, 20):
     m.run_frames(20)
     t = m.text(rows=28)
-    if 'Aperte' in t or m.vram[0x780] >> 12 == 5 or any(m.vram[i] >> 12 == 5 for i in range(0, 0x800, 7)):
+    if 'Press' in t or m.vram[0x780] >> 12 == 5 or any(m.vram[i] >> 12 == 5 for i in range(0, 0x800, 7)):
         m.render(os.path.join(OUT, 'v2_splash.png')); print('splash seen at frame', m.frame); break
 m.run_frames(320)
 print(m.text(rows=28)); m.render(os.path.join(OUT, 'v2_menu.png'))
@@ -21,4 +21,4 @@ for k in ['DOWN'] * 8: g.press(k, 2, 4)
 g.pad = 8; g.run_frames(6); g.pad = 0
 for f in range(40):
     g.run_frames(2)
-    if 'Carreg' in g.text(rows=28): g.render(os.path.join(OUT, 'v2_loading.png')); print('loading ok'); break
+    if 'Load' in g.text(rows=28): g.render(os.path.join(OUT, 'v2_loading.png')); print('loading ok'); break

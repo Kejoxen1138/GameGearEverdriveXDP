@@ -87,7 +87,7 @@ def action(m):
     m.press('DOWN',3,10)  # TEST sorts after RGPOA
     m.press('RUN',3,25)
     t = m.text(rows=28)
-    assert 'TEST    PCE' in t and 'Carregar' in t, t
+    assert 'TEST    PCE' in t and 'Load' in t, t
 
 
 def writes(m):
@@ -219,12 +219,44 @@ class Cheats(unittest.TestCase):
             w=writes(m); m.press('RUN',3,150)
             expected=bytearray(rom); expected[17]=0x99
             self.assertEqual(bytes(x[2] for x in payload(w)),bytes(expected))
+    def test_english_theme_and_language(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); m=machine(p)
+            self.assertEqual(m.mpr[2],14)  # legacy DAT: byte 24 = 0
+            self.assertIn('Open',m.text(rows=28))
+            # Select Portuguese explicitly and persist, then switch back.
+            m.press('I',3,20)
+            for _ in range(4): m.press('DOWN',3,8)
+            m.press('RUN',3,20)
+            self.assertEqual(m.mpr[2],3)
+            self.assertEqual(m.sd.block(int.from_bytes(m.ram[0x20:0x24],'little'))[24],2)
+            m.press('RUN',3,20); self.assertEqual(m.mpr[2],14)
+            self.assertEqual(m.sd.block(int.from_bytes(m.ram[0x20:0x24],'little'))[24],1)
+            m.press('I',3,20); m.press('SEL',3,20)  # switch to a different built-in theme
+            action(m)
+            colors=list(m.cram[:0x40]); banner=list(m.vram[30*64:32*64])
+            m.press('SEL',3,20)
+            t=m.text(rows=28)
+            self.assertIn('TEST    PCE',t); self.assertIn('Select cheat',t)
+            self.assertIn('> Single byte',t)
+            self.assertEqual(colors,m.cram[:0x40]); self.assertEqual(banner,m.vram[30*64:32*64])
+            m.press('DOWN',3,10); t=m.text(rows=28)
+            self.assertIn('> IPS group',t); self.assertNotIn('> Single byte',t)
+            self.assertEqual(colors,m.cram[:0x40])
+            m.press('I',3,20); self.assertIn('Load',m.text(rows=28))
+            # Persisted explicit Portuguese should also localise cheat navigation.
+            data=bytearray(make_pack(p,make_rom())); data[24]=2
+            sd=fixture_card(); inject(sd,b'TEST    PCE',make_rom()); inject(sd,b'RGPOA   DAT',data)
+            m=Machine((ROOT/'out/TOS.PCE').read_bytes(),sd); m.run_frames(360)
+            self.assertEqual(m.mpr[2],3)
+            m.press('DOWN',3,10); m.press('RUN',3,25); m.press('SEL',3,20)
+            self.assertIn('Escolher trapa',m.text(rows=28))
     def test_device(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d); m = machine(p)
             action(m)
             m.press('SEL',3,45)
-            self.assertIn('SELECT CHEAT',m.text(rows=28))
+            self.assertIn('Select cheat',m.text(rows=28))
             self.assertIn('Single byte',m.text(rows=28))
             self.assertIn('IPS group',m.text(rows=28))
             m.press('DOWN',3,10)
@@ -270,7 +302,7 @@ class Cheats(unittest.TestCase):
             self.assertEqual(bytes(x[2] for x in payload(w)),make_rom())
             # Cancel the cheat menu and return to normal loading.
             m = machine(p); action(m); m.press('SEL',3,20); m.press('I',3,20)
-            self.assertIn('Carregar',m.text(rows=28))
+            self.assertIn('Load',m.text(rows=28))
             w = writes(m); m.press('RUN',3,150)
             self.assertEqual(bytes(x[2] for x in payload(w)),make_rom())
             # Base DAT (no cheat section) remains compatible.

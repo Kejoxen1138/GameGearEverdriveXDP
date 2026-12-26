@@ -16,7 +16,7 @@ def check(what, ok):
     print(('ok   ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
 
-def boot(theme, lang=0):
+def boot(theme, lang=1):
     dat = bytearray(DAT); dat[16] = theme; dat[24] = lang
     sd = SDCard(os.path.join(ROOT, 'sdcard_dump'))
     inject(sd, b'RGPOA   DAT', bytes(dat))
@@ -29,7 +29,7 @@ def panel(m):
     return m.ram[0x2b], m.cram[0x101]
 
 shown_pal = {}
-for lang in (0, 1):
+for lang in (2, 1):
     m = boot(1, lang)
     check('lang %d: theme 1 panel sector %d in RAM' % (lang, PAN), (m.ram[0x5d] | m.ram[0x5e] << 8) == PAN)
     s, c = panel(m)                                  # root: folders, no cover
@@ -42,10 +42,10 @@ for lang in (0, 1):
     for k in ['DOWN'] * 5: m.press(k, 2, 4)   # Battle Royale: has a cover
     s, c = panel(m)
     check('lang %d: cover shown on a game with cover' % lang, s == 1 and m.vram[0x4000:0x4000 + 3072] != vram_root)
-    if lang == 0: m.render(os.path.join(TMP, 'rg_v19_cover.png'))
+    if lang == 2: m.render(os.path.join(TMP, 'rg_v19_cover.png'))
 
 # English panel differs from the Portuguese one (text), same QR palette
-check('PT and EN panels loaded', shown_pal[0] == shown_pal[1])
+check('PT and EN panels loaded', shown_pal[2] == shown_pal[1])
 
 # a theme without panel: nothing at the root
 m = boot(2)

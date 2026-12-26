@@ -1,4 +1,4 @@
-"""Build the Retrogamer POA PT-BR mod of the Turbo EverDrive v1 OS (tos.pce, OS v4).
+"""Build the English-first Retrogamer POA fork of the Turbo EverDrive v1 OS (tos.pce, OS v4).
 
 usage: python build.py [stock_tos.pce] [out_tos.pce]
 Every patch checks the stock bytes it replaces, so a wrong input ROM fails loudly.
@@ -14,9 +14,9 @@ import cheat_asm
 import extra_asm
 import music
 
-MOD_VERSION = 20
-VERSION_STR = 'PT-BR v%d' % MOD_VERSION
-VERSION_STR_EN = 'EN v%d' % MOD_VERSION
+MOD_VERSION = 21
+VERSION_STR = 'PT-BR v%d-dev' % MOD_VERSION
+VERSION_STR_EN = 'EN v%d-dev' % MOD_VERSION
 STOCK_MD5 = '38241a96caa1573f9caf20a2b52dd3e8'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -383,6 +383,9 @@ def build(src, dst):
     if hashlib.md5(data).hexdigest() != STOCK_MD5:
         raise SystemExit('input is not the stock OS v4 tos.pce')
     rom = Rom(data)
+    # English on first boot even on a card without RGPOA.DAT.
+    rom.expect(0x01f1, 'a9 03 53 04')
+    rom.d[0x01f2] = STRBANK_EN
 
     # 1. font: 96 stock glyphs + 32 new ones in empty bank 13, loaded as 128 chars
     font = data[0x2000:0x2300]
@@ -523,7 +526,7 @@ def build(src, dst):
     helper, _ = assemble(cheat_asm.RAM, cheat_asm.HELPER, csym)
     assert len(helper) <= cheat_asm.TABLE - cheat_asm.HELPER, len(helper)
     csym.update({'HELPER_LEN': len(helper), **{'PATCH_SITE%d' % i: a for i, a in enumerate(sites)}})
-    ccode, _ = assemble(cheat_asm.SRC + '\nhelper_data: .db ' + ','.join(map(str, helper)),
+    ccode, _ = assemble(cheat_asm.SRC + cheat_asm.strings(enc) + '\nhelper_data: .db ' + ','.join(map(str, helper)),
                         cheat_asm.ORG, csym)
     assert cheat_asm.ORG + len(ccode) <= 0x8000
     rom.put(foff(cheat_asm.BANK, cheat_asm.ORG), ccode)
@@ -598,7 +601,7 @@ def build(src, dst):
     assert refs == 22, refs
     print('  build date %s' % now.strftime('%d.%m.%Y %H:%M:%S'))
     open(dst, 'wb').write(rom.d)
-    print('built %s  (%s)  md5 %s' % (dst, VERSION_STR, hashlib.md5(rom.d).hexdigest()))
+    print('built %s  (%s)  md5 %s' % (dst, VERSION_STR_EN, hashlib.md5(rom.d).hexdigest()))
     print('  bank0 hook %d bytes, bank11 about %d bytes, bank13 themes %d bytes, strings %d bytes'
           % (len(jcode), len(code), len(tcode), len(pool)))
     return rom.d

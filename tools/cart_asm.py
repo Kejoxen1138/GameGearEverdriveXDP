@@ -671,8 +671,14 @@ di_found:
     sta TTAB+2
     lda $0003
     sta TTAB+3
-    lda $0002           ; word 12: language
-    and #$01
+    lda $0002           ; word 12: 0 legacy default / 1 English / 2 explicit Portuguese
+    cmp #$02
+    beq di_lang_pt
+    lda #$01
+    bra di_lang
+di_lang_pt:
+    cla
+di_lang:
     jsr lang_set
     lda $0003
     lda $0002           ; word 13: 1 = music off
@@ -823,6 +829,9 @@ dsm_off:
     bra ds_word
 dat_save_lang:          ; current language -> byte 24 of sector 0
     jsr lang_cur
+    bne dsl_store
+    lda #$02            ; explicit Portuguese; legacy zero migrates to English
+dsl_store:
     tax
     ldy #12
     bra ds_word
@@ -1129,7 +1138,7 @@ MENU_STRINGS = {  # padded so a shorter text erases a longer one
     's_unfav':   '  Remover favorito',
     's_back':    '  Voltar          ',
     's_cur':     '>',
-    's_hint':    'RUN:OK I:voltar SEL:cheats',
+    's_hint':    'RUN:OK I:voltar SEL:trapaças',
     's_added':   'Adicionado aos favoritos!     ',
     's_removed': 'Removido dos favoritos.       ',
     's_full':    'Favoritos cheios (56).        ',
@@ -1155,7 +1164,7 @@ MENU_STRINGS_EN = {
     's_unfav':   '  Remove favorite ',
     's_back':    '  Back            ',
     's_cur':     '>',
-    's_hint':    'RUN:OK I:back SEL:cheats',
+    's_hint':    'RUN:OK I:Back SEL:Cheats',
     's_added':   'Added to favorites!           ',
     's_removed': 'Removed from favorites.       ',
     's_full':    'Favorites full (56).          ',
