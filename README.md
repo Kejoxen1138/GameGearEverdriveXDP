@@ -124,7 +124,7 @@ To restore the stock OS, use the matching original `tos.pce` from Krikzz, copied
 
 ## Safety
 
-Krikzz's OS programs the cartridge's OS flash when `TOS.PCE` is run. The mod does not change the OS-update process. The experimental cheat feature operates on game data loading, not on the OS-update routine.
+Krikzz's OS programs the cartridge's resident OS flash when `TOS.PCE` is run. The stock update path is retained, although shared loader and presentation routines have changed. The emulator records identical stock and mod update command sequences for a valid 128 KiB image; real flash timing and power-loss recovery are not verified. The cartridge and host packer both refuse cheat entries targeting `TOS.PCE`. See the [safe hardware testing plan](docs/HARDWARE_TESTING.md) and its standalone passive diagnostic before attempting any update.
 
 The mod's only SD writes are within the first eleven sectors of `RGPOA.DAT`: sector 0 (settings), 1–8 (favorites), 9–10 (recents). Before a write it rereads the sector and verifies its signature (`RGPOA-DAT-v3` at sector 0, `RGPOA-SLOT` plus type and sector number elsewhere); it refuses sectors outside those eleven or outside FAT32 data. The legacy `RGPOA.DAT` expects contiguous sectors; a wrong signature prevents writes. The standalone cheat database and game ROMs are read-only to the mod. FAT and directories are never written. Nonetheless, always back up the card before installation.
 
@@ -148,6 +148,9 @@ Requires Python 3 and Pillow. The matching original OS is downloaded automatical
 ```sh
 python tools/build.py         # out/TOS.PCE
 python tools/test_cheats.py    # Self-contained synthetic FAT32/ROM tests
+python tools/test_flash_paths.py  # Compare OS update and game-load command traces
+python tools/test_probe.py     # Passive diagnostic tests (two mapper scenarios)
+python tools/build_probe.py    # Standalone ordinary diagnostic HuCard, out/PROBE.PCE
 python tools/cheat_screenshots.py  # Current English UI previews, no game ROMs
 python tools/run_tests.py      # Upstream regression tests, in parallel
 ```

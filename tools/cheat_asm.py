@@ -100,6 +100,16 @@ cheat_menu:              ; returns A=0 to launch with selected overlay, 1 cancel
     sei
     jsr cm_norm
     jcs cm_none
+    ; Never let an external database arm a patch for the reserved OS updater.
+    ldx #7               ; canonical TOS.PCE plus NUL
+cm_os_check:
+    lda CLABEL,x
+    cmp cos_name,x
+    bne cm_game
+    dex
+    bpl cm_os_check
+    jmp cm_none
+cm_game:
     stz CSTAND
     jsr cc_find          ; prefer independent root CHEATS.DAT
     bcs cm_legacy
@@ -656,6 +666,7 @@ cm_slot:                 ; A = option 0..3, set read address to 64+112*A
     jmp vram_r
 cslots: .db 32,88,144,200
 cblank: .db " ",0
+cos_name: .db "TOS.PCE",0
 
 cm_game_name:           ; same 30-column two-line name as the action screen
     lda #lo(NAMEBUF)

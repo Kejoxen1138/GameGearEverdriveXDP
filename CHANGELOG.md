@@ -1,6 +1,7 @@
 # Changelog
 
 ## EN v21-dev — fork development, not a hardware-validated release
+- Reject the reserved OS-update filename in the on-cartridge cheat chooser. Added stock/mod flash command trace tests, a standalone passive mapper diagnostic and a staged hardware validation/recovery guide.
 - English is the default on fresh and legacy cards, while Portuguese remains selectable and persistent. `RGPOA.DAT` byte 24: 0 (legacy default) or 1 = English, 2 = explicitly selected Portuguese.
 - Game actions now offer SELECT to open a themed cheat chooser. The game name, original font/banner, existing menu palettes, visible `>` cursor and button footer are retained. The chooser also has Portuguese interface strings.
 - Checked ROM byte replacement during game loading, selectable fixed-size IPS groups, standalone read-only `CHEATS.DAT` and a compatible legacy DAT extension. Up to four groups per game, one enabled per launch, 16 changed bytes per group.
