@@ -80,15 +80,12 @@ SRC = r'''
     jmp cheat_menu
     jmp cheat_prepare
     jmp browser_check
-BMODE = $207a
+    jmp badge_init
 CMASK = $207b
 CLEN = $207c
 CREM = $207d
 CSORT = $207e
-browser_check:
-    lda #1
-    sta BMODE
-    jmp cm_lookup
+CWANT = $207f   ; directory scan: $10 = XDP folder, 0 = CHEATS.DAT
 CSEC = $2060
 CLEFT = $2064
 CNUM = $2066
@@ -109,8 +106,124 @@ CPOS = $2078   ; remaining sectors in current cluster
 CSTAND = $2079 ; standalone cheat file active
 CLABEL = $2080
 
+ ; Standalone CHD2 filename hints, built once before splash. Up to 1023
+; pairs of words in VRAM $6000..$67ff, terminated by zero. The menu
+; independently checks the exact name, size and original bytes as before.
+badge_init:
+    stz CDRAW
+    lda #$60
+    sta CROW
+    jsr cc_find
+    jcs bi_end
+    jsr cc_header
+    jcs bi_end
+bi_next:
+    jsr cc_next
+    jcs bi_end
+    jsr read_scr
+    jcs bi_end
+    ldx #lo(SCR+6)
+    lda #hi(SCR)
+    jsr vram_r
+    stz H
+    stz H+1
+    stz H+2
+    stz H+3
+    ldy #26
+bi_name:
+    lda $0002
+    beq bi_save
+    jsr bi_char
+    lda $0003
+    beq bi_save
+    jsr bi_char
+    dey
+    bne bi_name
+bi_save:
+    lda H
+    ora H+1
+    beq bi_end
+    ldx CDRAW
+    lda CROW
+    jsr vram_w
+    tia H,$0002,4
+    inc CDRAW
+    inc CDRAW
+    bne bi_count
+    inc CROW
+bi_count:
+    lda CLEFT
+    bne bi_dec
+    dec CLEFT+1
+bi_dec:
+    dec CLEFT
+    lda CLEFT
+    ora CLEFT+1
+    bne bi_next
+bi_end:
+    ldx CDRAW
+    lda CROW
+    jsr vram_w
+    stz $0002
+    stz $0003
+    rts
+bi_char:
+    cmp #$21
+    bcc bi_skip
+    cmp #$2e
+    beq bi_skip
+    clc
+    adc H
+    sta H
+    lda H+1
+    adc #0
+    sta H+1
+    clc
+    lda H+2
+    adc H
+    sta H+2
+    lda H+3
+    adc H+1
+    sta H+3
+bi_skip:
+    rts
+browser_check:
+    clx
+    lda #$60
+    jsr vram_r
+    ldy #4
+    clx
+bc_loop:
+    lda $0002
+    sta TMP
+    lda $0003
+    sta R
+    ora TMP
+    beq bc_done
+    lda $0002
+    sta R2
+    lda $0003
+    cmp SEL+3
+    bne bc_next
+    lda R2
+    cmp SEL+2
+    bne bc_next
+    lda R
+    cmp SEL+1
+    bne bc_next
+    lda TMP
+    cmp SEL
+    bne bc_next
+    jmp bc_draw
+bc_next:
+    dex
+    bne bc_loop
+    dey
+    bne bc_loop
+bc_done:
+    rts
+
 cheat_menu:              ; returns A=0 to launch with selected overlay, 1 cancel
-    stz BMODE
 cm_lookup:
     sei
     jsr cm_norm
@@ -126,7 +239,7 @@ cm_os_check:
     jmp cm_none
 cm_game:
     stz CSTAND
-    jsr cc_find          ; prefer independent root CHEATS.DAT
+    jsr cc_find          ; prefer independent CHEATS.DAT (XDP folder, then root)
     bcs cm_legacy
     lda #1
     sta CSTAND
@@ -247,7 +360,7 @@ cm_dec:
     jne cm_scan
     jmp cm_none
 
-; Standalone CHEATS.DAT: root FAT directory lookup, then follow its FAT chain.
+; Standalone CHEATS.DAT: FAT lookup in XDP, then in the root, then follow its chain.
 ; Unlike the legacy RGPOA extension the file need not be contiguous.
 cc_find:
     lda FS_BPC+1
@@ -257,12 +370,67 @@ cc_find:
     ror CSPC
     lda CSPC
     jeq cc_fail
+    lda #$10
+    sta CWANT
+    jsr cc_rootcl
+    jcs cc_fail
+    jsr cc_dir
+    bcs cc_plain        ; no XDP folder
+    jsr cc_take
+    stz CWANT
+    jsr cc_dir
+    bcc cc_found
+cc_plain:
+    stz CWANT
+    jsr cc_rootcl
+    jcs cc_fail
+    jsr cc_dir
+    jcs cc_fail
+cc_found:
+    jsr cc_take
+    jsr cc_cluster
+    clc
+    rts
+cc_take:                ; DCL = cluster of the entry just found
     ldx #3
-cc_root:
-    lda FS_ROOT,x
+cc_copy:
+    lda CSEC,x
     sta DCL,x
     dex
+    bpl cc_copy
+    rts
+cc_rootcl:              ; DCL = root cluster. C=1 on error
+    ldx #3
+cc_root:
+    ; FS_ROOT follows the browser. Read BPB_RootClus from the FAT32 boot sector.
+    lda FS_PART,x
+    sta LBA,x
+    dex
     bpl cc_root
+    jsr read_scr
+    jcs cc_fail
+    ldx #lo(SCR+22)
+    lda #hi(SCR)
+    jsr vram_r
+    lda $0002
+    sta DCL
+    lda $0003
+    sta DCL+1
+    lda $0002
+    sta DCL+2
+    lda $0003
+    and #$0f
+    sta DCL+3
+    ora DCL+2
+    ora DCL+1
+    bne cc_root_ok
+    lda DCL
+    cmp #2
+    jcc cc_fail
+cc_root_ok:
+    clc
+    rts
+cc_dir:                 ; DCL = directory -> C=0, CSEC = cluster and CSIZE of the entry wanted
     lda #64
     sta CROOTLEFT
     jsr cc_cluster
@@ -289,7 +457,7 @@ cc_bytes:
     lda R2
     jne cc_fail
     lda TMP
-    beq cc_found
+    beq cc_root_ok
     dey
     bne cc_entry
     dec CPOS
@@ -303,16 +471,6 @@ cc_rootnext:
     jcs cc_fail
     jsr cc_cluster
     bra cc_sector
-cc_found:
-    ldx #3
-cc_copy:
-    lda CSEC,x
-    sta DCL,x
-    dex
-    bpl cc_copy
-    jsr cc_cluster
-    clc
-    rts
 cc_fail:
     sec
     rts
@@ -325,13 +483,23 @@ cc_byte:
 cc_name:
     cpx #11
     bcs cc_attr
+    pha
+    lda CWANT
+    bne cc_xdp
+    pla
     cmp cc_name83,x
-    beq cc_ret
+    bra cc_cmp
+cc_xdp:
+    pla
+    cmp cc_xdp83,x
+cc_cmp:
+    jeq cc_ret
     inc TMP
     rts
 cc_attr:
     bne cc_c20
     and #$18
+    cmp CWANT
     beq cc_ret
     inc TMP
     rts
@@ -358,6 +526,7 @@ cc_size:
 cc_ret:
     rts
 cc_name83: .db "CHEATS  DAT"
+cc_xdp83: .db "XDP        "
 cc_cluster:
     ldx #3
 cc_clcopy:
@@ -490,15 +659,14 @@ cm_upper:
     and #$df
 cu_end:
     rts
-cm_found:
-    lda BMODE
-    beq cm_chooser
+bc_draw:
     lda #6
     jsr cm_string
     ldx #12
     ldy #31
-    lda #2
+    lda #3
     jmp cm_print
+cm_found:
 cm_chooser:
     stz CMASK
     stz CCUR
@@ -777,9 +945,6 @@ cm_invalid:
     lda #3
     bra cm_message
 cm_none:
-    lda BMODE
-    beq cm_notfound
-    rts
 cm_notfound:
     lda #2
 cm_message:

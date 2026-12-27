@@ -15,7 +15,7 @@ import extra_asm
 import music
 
 PRODUCT = 'TurboEverdriveXDP'
-MOD_VERSION = 22
+MOD_VERSION = 25
 VERSION_STR = 'PT-BR v%d-dev' % MOD_VERSION
 VERSION_STR_EN = 'EN v%d-dev' % MOD_VERSION
 STOCK_MD5 = '38241a96caa1573f9caf20a2b52dd3e8'
@@ -143,7 +143,7 @@ SCREEN_COLS = 32
 # pal0 fg = cursor line / about text, pal1 = files (+ hint), pal2 = folders (+ credits), pal3 = bars
 SLOTS = [0x00, 0x01, 0x02, 0x11, 0x12, 0x21, 0x22, 0x31, 0x32]
 THEMES = [  # name, backdrop, screen bg, cursor, file, folder, bar fg, bar bg   (r,g,b 0-7)
-    ('TurboEverdriveXDP',      (0,0,1), (0,0,0), (7,7,7), (4,4,4), (6,6,0), (7,7,7), (3,3,3)),
+    ('TurboEverdriveXDP',      (0,0,1), (0,0,0), (7,7,7), (4,4,4), (6,6,0), (7,7,7), (0,1,3)),
 ]
 def theme_colors(t):
     _, bd, bg, cur, fil, fol, barfg, barbg = t
@@ -407,9 +407,9 @@ def build(src, dst):
     # 2. graphics: banner/icons (bank 13), splash (banks 14-15), both languages
     font128 = bytes(rom.d[foff(13, 0):foff(13, 0) + 0x400])
     ts, icons = art.build_icons()
-    help_row = art.help_line(icons, enc, HELP)
+    help_row = art.help_line(icons, enc, HELP, text_pal=0)
     pad = next(i for i, w in enumerate(help_row) if w != 0x80)   # same left margin: same probe icon
-    help_row_en = art.help_line(icons, enc, HELP_EN, pad=pad)
+    help_row_en = art.help_line(icons, enc, HELP_EN, text_pal=0, pad=pad)
     probe_col = next(i for i, w in enumerate(help_row) if w >> 12 == art.BANNER_PAL_NO)
     assert help_row_en[probe_col] == help_row[probe_col], 'help lines must share the probe icon'
     sts, sbat, spl_can = art.build_splash(font128, enc, SPLASH_LINES, PRODUCT[:-3], PRODUCT[-3:])

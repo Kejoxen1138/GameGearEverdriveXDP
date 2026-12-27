@@ -1,4 +1,4 @@
-> **v22-dev** — [Current controls, expanded database and test limits](docs/V22.md). The installed v21 menu supports one group at a time.
+> **v25-dev** — [Roms start folder and XDP data folder](docs/V25.md) · [Controls, expanded database and test limits](docs/V22.md). The installed v21 menu supports one group at a time.
 
 # TurboEverdriveXDP
 
@@ -73,7 +73,7 @@ The [external Kyle PC Engine catalog](cheats/kyle-pce-cheats.json) has **125 sou
        --rom-dir /path/to/SD --out CHEATS.DAT --accept-unverified-ips
    ```
 
-4. Once the development firmware has been validated on hardware, put `CHEATS.DAT` in the SD root. Open a game and press SELECT. RUN/II loads the highlighted group; I cancels. Normal Load remains cheat-free. Future edits only require replacing `CHEATS.DAT`, **not** `TOS.PCE` or `RGPOA.DAT`.
+4. Once the development firmware has been validated on hardware, put `CHEATS.DAT` in the `XDP` folder (or the SD root). Open a game and press SELECT. RUN/II loads the highlighted group; I cancels. Normal Load remains cheat-free. Future edits only require replacing `CHEATS.DAT`, **not** `TOS.PCE` or `RGPOA.DAT`.
 
 ### Cheat limits and compatibility
 
@@ -92,12 +92,13 @@ The original upstream firmware is installed by copying `TOS.PCE` to the SD root,
 ```text
 SD root/
   TOS.PCE       # OS update image
-  RGPOA.DAT     # artwork and saved settings (optional)
-  CHEATS.DAT    # separate optional ROM cheat database
-  Games/        # your own ROMs, organised into folders
+  XDP/
+    RGPOA.DAT   # artwork and saved settings (optional)
+    CHEATS.DAT  # separate optional ROM cheat database
+  Roms/         # your own ROMs, organised into folders; opened at startup
 ```
 
-Back up the entire SD card first. Never power off during the OS update. `RGPOA.DAT` may appear in the root browser; leave it there. Without it, the firmware retains its built-in artwork and the independent cheat database but does not have stored artwork, favorites, recents or settings. The v3 `RGPOA.DAT` format is required; earlier v2 files are ignored. Legacy language byte `0` now defaults to English; select Portuguese explicitly in Menu > Language to preserve that preference. Byte `1` remains English, and `2` is explicit Portuguese.
+Back up the entire SD card first. Never power off during the OS update. Each data file is looked up in `XDP` first and then in the SD root, so cards made for v24 and earlier keep working; v24 and earlier only look in the root. Without it, the firmware retains its built-in artwork and the independent cheat database but does not have stored artwork, favorites, recents or settings. The v3 `RGPOA.DAT` format is required; earlier v2 files are ignored. Legacy language byte `0` now defaults to English; select Portuguese explicitly in Menu > Language to preserve that preference. Byte `1` remains English, and `2` is explicit Portuguese.
 
 To restore the stock OS, use the matching original `tos.pce` from Krikzz, copied as `TOS.PCE` to the SD root, and select RUN. This is the upstream recovery procedure, not a guarantee of recovery from all flash failures.
 
@@ -125,7 +126,7 @@ python tools/artpack.py                                   # out/RGPOA.DAT
 python tools/artpack.py --keep /path/to/SD/RGPOA.DAT       # Keep saved settings and lists
 ```
 
-The scraper first matches ROM CRC32 (No-Intro from libretro-database), then approximate titles if needed. Covers come from [libretro-thumbnails](https://github.com/libretro-thumbnails) (PC Engine and SuperGrafx); downloaded images are in `art_cache/img/`. The cartridge identifies games by filename, so games with identical filenames in different folders use the same cover. Regenerate after adding or renaming ROMs; use `--keep` to preserve settings and lists. Cheat matching is deliberately more conservative than artwork matching.
+The scraper first matches ROM CRC32 (No-Intro from libretro-database), then approximate titles if needed. Covers come from [libretro-thumbnails](https://github.com/libretro-thumbnails) (PC Engine and SuperGrafx); downloaded images are in `art_cache/img/`. The cartridge identifies games by filename, so games with identical filenames in different folders use the same cover. Regenerate after adding or renaming ROMs; use `--keep` to preserve settings and lists. If the cover is already in the pack under another filename, `python tools/artlink.py IN.DAT artwork/links.json OUT.DAT` adds the new name to the index without rebuilding. Cheat matching is deliberately more conservative than artwork matching.
 
 ## Build and test
 

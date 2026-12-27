@@ -1,5 +1,11 @@
 # Changelog
 
+## EN v25-dev — start folder and tidy card, awaiting hardware test
+- The browser opens the `Roms` folder once at startup if the card has one. Back still returns to the SD root and stays there. Without a `Roms` folder it starts at the root as before.
+- `CHEATS.DAT` and `RGPOA.DAT` are looked up in the `XDP` folder first, then in the SD root. `TOS.PCE` stays in the root.
+- Fixed Favorites and Recent for a game that is alone in its folder: the wrong folder was saved, so choosing it went to the SD root. Entries saved wrongly by older versions must be added again.
+- `tools/artlink.py` adds filenames to the cover index for artwork already in the pack; `artwork/links.json` lists the 64 names used on the test card.
+
 ## EN v21-dev — fork development, not a hardware-validated release
 - Reject the reserved OS-update filename in the on-cartridge cheat chooser. Added stock/mod flash command trace tests, a standalone passive mapper diagnostic and a staged hardware validation/recovery guide.
 - English is the default on fresh and legacy cards, while Portuguese remains selectable and persistent. `RGPOA.DAT` byte 24: 0 (legacy default) or 1 = English, 2 = explicitly selected Portuguese.

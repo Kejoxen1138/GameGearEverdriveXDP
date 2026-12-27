@@ -51,8 +51,8 @@ Stable FAT globals:
 | `$30B1` | FAT LBA |
 | `$30B5` | Cluster 2 LBA (data base) |
 | `$30B9` | Bytes per cluster |
-| `$30BD` | Root cluster |
-| `$30C1` | Current directory cluster |
+| `$30BD` | Table, 224 x u32: cluster of the folder that contains each listed entry. Entry 0 is the current folder; 0 before the first listing |
+| `$30C1` | Entry 1 of that table: stale in a folder with a single item (used by mistake up to v24) |
 
 Long filenames (LFN): the stock OS displays the **low byte** of each UTF-16 unit (时 U+65F6 → `$F6`). The bottom bar shows up to 60 characters (two lines of 30, BAT rows 24–25).
 
@@ -110,7 +110,7 @@ Bank 13 code disables interrupts while manipulating VDC or SD, then restores the
   - **Back:** writes `$FFFF` at `$3B8E–$3B91` (as the OS does before About to force a complete redraw) and jumps to `$B2BF`, end of key handling. C stack remains at the same position (`$3FE8`, checked in emulator).
   - **Cheats (SELECT):** far call to bank 4, select and validate a patch group, then follow Load; cancellation or rejection returns to the game actions. Normal Load clears the transient cheat arm marker.
 - Game-screen state at `$2040–$2056`. This range is otherwise overwritten by the game-loading routine, which runs later and ends in reset.
-- Each favorite/recent stores directory cluster (`$30C1`), sequence number and filename bytes; a file-cluster field in v3 allows the later navigation path to find the game. The serialized name field is 54 bytes.
+- Each favorite/recent stores directory cluster (`$30BD`), sequence number and filename bytes; a file-cluster field in v3 allows the later navigation path to find the game. The serialized name field is 54 bytes.
 - When the recent list is full, the oldest (lowest sequence) is replaced. `TOS.PCE` is not recorded.
 
 ### Menu, lists and go-to-game navigation
@@ -120,7 +120,7 @@ Bank 13 code disables interrupts while manipulating VDC or SD, then restores the
 - Game actions call `open` to obtain the selected file cluster. Favorites/recents retain directory and file clusters.
 - Display order: stock creates a byte array at `$397D` mapping list position to directory-entry ordinal. Ordinal counts entries, skipping deleted (`$E5`), `.`/`..`, long-filename parts (attr `$0F`) and volume labels. **Maximum 224 entries per directory.**
 - Go to game:
-  1. `$3B96` = directory cluster; `$30C1` = root; clear path stack (`$3C92`, depth `$3D12`).
+  1. `$3B96` = directory cluster; `$30BD` = root; clear path stack (`$3C92`, depth `$3D12`).
   2. Key local (`sp+$0D`) becomes II, and byte `sp+$08` becomes 4 (OS passes `$3B92 + byte` to `enterdir`, `$80EA`).
   3. Jump to `$AF69`: stock OS enters folder and redraws.
   4. On first idle frame, scan directory following FAT, match file cluster and ordinal, locate in `$397D`, and confirm via `open(i)`.
