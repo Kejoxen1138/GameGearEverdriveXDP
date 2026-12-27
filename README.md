@@ -1,4 +1,4 @@
-> **v25-dev** — [Roms start folder and XDP data folder](docs/V25.md) · [Controls, expanded database and test limits](docs/V22.md). The installed v21 menu supports one group at a time.
+> **v25-dev** — [Roms start folder and XDP data folder](docs/V25.md) · [Controls, expanded database and test limits](docs/V22.md).
 
 # TurboEverdriveXDP
 
@@ -7,9 +7,9 @@ Firmware (OS) for **EverDrive / Turbo EverDrive / Turbo ED / FlashMaster / Turbo
 Original project: https://pcengine.antonioscartezzini.com.br/  
 Stock OS v4: https://krikzz.com/pub/support/turbo-everdrive/v1/os/v4/
 
-**TurboEverdriveXDP v22-dev by Matt Pearson** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
+**TurboEverdriveXDP v25-dev by Matt Pearson** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
 
-> **Development branch — emulator-tested, not yet validated on physical v1 cartridges.** The new cheat loader changes flash-programming timing. Do not install this branch as a production release until hardware validation is complete. Keep your working firmware and SD card backed up.
+> **Development firmware — emulator-tested and reported working on one physical v1 cartridge setup.** Other cartridges and clones are untested, and the cheat loader changes flash-programming timing. Keep your working firmware and SD card backed up.
 
 ![TurboEverdriveXDP splash](docs/screenshots/XDP-splash.png)
 
@@ -73,7 +73,7 @@ The [external Kyle PC Engine catalog](cheats/kyle-pce-cheats.json) has **125 sou
        --rom-dir /path/to/SD --out CHEATS.DAT --accept-unverified-ips
    ```
 
-4. Once the development firmware has been validated on hardware, put `CHEATS.DAT` in the `XDP` folder (or the SD root). Open a game and press SELECT. RUN/II loads the highlighted group; I cancels. Normal Load remains cheat-free. Future edits only require replacing `CHEATS.DAT`, **not** `TOS.PCE` or `RGPOA.DAT`.
+4. Put `CHEATS.DAT` in the `XDP` folder (or the SD root). Open a game and press SELECT. RUN/II loads the highlighted group; I cancels. Normal Load remains cheat-free. Future edits only require replacing `CHEATS.DAT`, **not** `TOS.PCE` or `RGPOA.DAT`.
 
 ### Cheat limits and compatibility
 
@@ -81,13 +81,13 @@ The [external Kyle PC Engine catalog](cheats/kyle-pce-cheats.json) has **125 sou
 - Unheadered, 8 KiB-aligned `.pce`/`.sgx` ROM files up to 1 MiB; ASCII filename up to 51 characters. No SF2 special mapper, RAM pokes, IPS expansion/truncation or large translation patches.
 - Fixed-size IPS files and direct offset/value edits are supported. Each original byte affected by the group is checked before programming; the normal flash-loading path is retained if no cheat is selected.
 - Standalone `CHEATS.DAT` follows FAT cluster chains even if fragmented. A legacy embedded `RGPOA.DAT` cheat extension is used only if the standalone file is not found.
-- Emulator tests pass; real cartridge flash timing and exact ROM revision compatibility remain unverified. A rejected patch, absent database or unavailable cheat returns to the game actions without enabling cheats.
+- Emulator tests pass and v25 is reported working on hardware, but most individual cheats have not been tried in play and exact ROM revision compatibility is unverified. A rejected patch, absent database or unavailable cheat returns to the game actions without enabling cheats.
 
 Read [ROM cheat implementation and file format](docs/ROM_CHEATS.md) for details, custom entries and the external importer.
 
 ## Installation and SD card structure
 
-The original upstream firmware is installed by copying `TOS.PCE` to the SD root, selecting it from the browser and pressing RUN. **Do not use the development build on hardware yet**. When hardware validation is complete, the intended card layout is:
+Build `TOS.PCE` (see below), copy it to the SD root, select it in the browser and press RUN. The card layout is:
 
 ```text
 SD root/
