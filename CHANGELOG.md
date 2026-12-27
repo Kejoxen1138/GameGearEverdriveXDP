@@ -1,6 +1,6 @@
 # Changelog
 
-## EN v25-dev — start folder and tidy card, awaiting hardware test
+## EN v25-dev — start folder and tidy card, reported working on hardware
 - The browser opens the `Roms` folder once at startup if the card has one. Back still returns to the SD root and stays there. Without a `Roms` folder it starts at the root as before.
 - `CHEATS.DAT` and `RGPOA.DAT` are looked up in the `XDP` folder first, then in the SD root. `TOS.PCE` stays in the root.
 - Fixed Favorites and Recent for a game that is alone in its folder: the wrong folder was saved, so choosing it went to the SD root. Entries saved wrongly by older versions must be added again.
