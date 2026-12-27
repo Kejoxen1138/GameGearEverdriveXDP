@@ -22,6 +22,9 @@ CHEAT_STRINGS = [
     ('RUN/II: jogar   I: voltar', 'RUN/II: load   I: back'),
     ('Sem trapaças para esta ROM', 'No cheats for this ROM'),
     ('Trapaça rejeitada (ROM)', 'Patch rejected (ROM mismatch)'),
+    ('SEL: marcar +', 'SEL: toggle +   None: cursor'),
+    ('Conflito ou mais de 16 bytes', 'Overlap or over 16 bytes'),
+    ('TRAPACAS', 'CHEATS'),
     ('Qualquer botão: voltar', 'Any button: back'),
 ]
 
@@ -76,6 +79,16 @@ cr_raw:
 SRC = r'''
     jmp cheat_menu
     jmp cheat_prepare
+    jmp browser_check
+BMODE = $207a
+CMASK = $207b
+CLEN = $207c
+CREM = $207d
+CSORT = $207e
+browser_check:
+    lda #1
+    sta BMODE
+    jmp cm_lookup
 CSEC = $2060
 CLEFT = $2064
 CNUM = $2066
@@ -97,6 +110,8 @@ CSTAND = $2079 ; standalone cheat file active
 CLABEL = $2080
 
 cheat_menu:              ; returns A=0 to launch with selected overlay, 1 cancel
+    stz BMODE
+cm_lookup:
     sei
     jsr cm_norm
     jcs cm_none
@@ -476,6 +491,16 @@ cm_upper:
 cu_end:
     rts
 cm_found:
+    lda BMODE
+    beq cm_chooser
+    lda #6
+    jsr cm_string
+    ldx #12
+    ldy #31
+    lda #2
+    jmp cm_print
+cm_chooser:
+    stz CMASK
     stz CCUR
     jsr $eda9
     jsr panel_hide
@@ -545,10 +570,38 @@ cm_marker:
     ldx #1
     cla
     jsr cm_print
+    ldx CDRAW
+    lda cbits,x
+    and CMASK
+    beq cm_off
+    lda #lo(cplus)
+    sta T
+    lda #hi(cplus)
+    bra cm_tick
+cm_off:
+    lda #lo(cblank)
+    sta T
+    lda #hi(cblank)
+cm_tick:
+    sta T+1
+    txa
+    asl a
+    clc
+    adc #7
+    tay
+    ldx #2
+    lda #2
+    jsr cm_print
     inc CDRAW
     lda CDRAW
     cmp CNUM
-    bne cm_draw
+    jne cm_draw
+    lda #4
+    jsr cm_string
+    ldx #1
+    ldy #20
+    lda #2
+    jsr cm_print
     lda #1
     jsr cm_string
     ldx #1
@@ -562,6 +615,14 @@ cm_keys:
     jsr wait_key
     bit #$01
     jne cm_cancel
+    bit #$04
+    beq cm_launch
+    ldx CCUR
+    lda cbits,x
+    eor CMASK
+    sta CMASK
+    jmp cm_redraw
+cm_launch:
     bit #$0a
     bne cm_pick
     bit #$10
@@ -582,21 +643,42 @@ cm_up:
 cm_up1:
     dec CCUR
     jmp cm_redraw
+cbits: .db 1,2,4,8
+cplus: .db "+",0
 cm_pick:
     sei
-    lda CCUR
+    lda CMASK
+    bne cm_start
+    ldx CCUR
+    lda cbits,x
+    sta CMASK
+cm_start:
+    stz CLEN
+    stz CPC
+    stz CSLOT
+cm_collect:
+    ldx CSLOT
+    lda cbits,x
+    and CMASK
+    beq cm_nextslot
+    txa
     jsr cm_slot
-    ldx #12             ; skip label (24 bytes)
+    ldx #12
 cm_skip:
     lda $0002
     lda $0003
     dex
     bne cm_skip
-    lda $0002          ; patch count + reserved bytes (8 total)
-    sta CPC
-    beq cm_invalid
+    lda $0002
+    jeq cm_invalid
     cmp #17
-    bcs cm_invalid
+    jcs cm_invalid
+    sta CREM
+    clc
+    adc CPC
+    cmp #17
+    jcs cm_conflict
+    sta CPC
     lda $0003
     ldx #3
 cm_skip2:
@@ -604,7 +686,72 @@ cm_skip2:
     lda $0003
     dex
     bne cm_skip2
-    tai $0002,TABLE,80
+    ; Alternate VDC ports, starting low for each slot.
+    ldx CLEN
+    cly
+cm_bytes:
+    lda #5
+    sta CPI
+cm_byte:
+    lda $0002,y
+    sta TABLE,x
+    inx
+    tya
+    eor #1
+    tay
+    dec CPI
+    bne cm_byte
+    dec CREM
+    bne cm_bytes
+    stx CLEN
+cm_nextslot:
+    inc CSLOT
+    lda CSLOT
+    cmp CNUM
+    jcc cm_collect
+    ; Stream helper consumes ascending bank, address high, address low.
+cm_pass:
+    stz CSORT
+    clx
+cm_pair:
+    txa
+    clc
+    adc #5
+    cmp CLEN
+    beq cm_endpass
+    lda TABLE,x
+    cmp TABLE+5,x
+    bne cm_order
+    lda TABLE+2,x
+    cmp TABLE+7,x
+    bne cm_order
+    lda TABLE+1,x
+    cmp TABLE+6,x
+    jeq cm_conflict
+cm_order:
+    bcc cm_sorted
+    inc CSORT
+    ldy #5
+cm_swap:
+    lda TABLE,x
+    pha
+    lda TABLE+5,x
+    sta TABLE,x
+    pla
+    sta TABLE+5,x
+    inx
+    dey
+    bne cm_swap
+    bra cm_pair
+cm_sorted:
+    txa
+    clc
+    adc #5
+    tax
+    bra cm_pair
+cm_endpass:
+    lda CSORT
+    bne cm_pass
     jsr verify_all
     bcs cm_invalid
     ldx #lo(ARM+1)
@@ -623,10 +770,17 @@ cm_skip2:
     cli
     cla
     rts
+cm_conflict:
+    lda #5
+    bra cm_message
 cm_invalid:
     lda #3
     bra cm_message
 cm_none:
+    lda BMODE
+    beq cm_notfound
+    rts
+cm_notfound:
     lda #2
 cm_message:
     pha
@@ -639,7 +793,7 @@ cm_message:
     ldy #8
     lda #2
     jsr cm_print
-    lda #4
+    lda #7
     jsr cm_string
     ldx #1
     ldy #23

@@ -64,7 +64,7 @@ def make_pack(tmp, rom):
     manifest = {'games':[{'rom':'TEST.PCE','sha256':hashlib.sha256(rom).hexdigest(),
                          'cheats':[{'name':'Single byte','patches':[{'offset':17,'value':0x99}]},
                                    {'name':'IPS group','ips':'demo.ips'}]}]}
-    return compile_pack(base_dat(),manifest,tmp,tmp)
+    return compile_pack(base_dat(),manifest,tmp,tmp,allow_unverified=True)
 
 
 def machine(tmp, game=None, firmware=None, with_cheats=True, standalone=False):
@@ -137,7 +137,7 @@ class Cheats(unittest.TestCase):
             self.assertEqual(len(manifest['games']),1)
             self.assertEqual(len(skipped),1)
             self.assertEqual(manifest['games'][0]['sha256'],hashlib.sha256(rom).hexdigest())
-            self.assertEqual(compile_pack(base_dat(),manifest,r,p)[-512:-508],b'CHT1')
+            self.assertEqual(compile_pack(base_dat(),manifest,r,p,allow_unverified=True)[-512:-508],b'CHT1')
     def test_standalone(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d); rom=make_rom(); (p/'TEST.PCE').write_bytes(rom)
@@ -169,7 +169,9 @@ class Cheats(unittest.TestCase):
             self.assertEqual(len(manifest['games']),1)
             self.assertEqual(len(skipped),1)  # never strip revision/hack tags
             self.assertEqual(len(manifest['games'][0]['cheats']),2)
-            self.assertEqual(compile_database(manifest,p,p)[512+8],2)
+            with self.assertRaisesRegex(ValueError,'unreviewed IPS'):
+                compile_database(manifest,p,p)
+            self.assertEqual(compile_database(manifest,p,p,allow_unverified=True)[512+8],2)
             mapped={'Other (J) [h1]':{'rom':'Other (Japan).pce','sha256':hashlib.sha256(rom).hexdigest()}}
             manifest,skipped=bind_catalog(cat,p,mapped)
             self.assertEqual(len(manifest['games']),2); self.assertEqual(skipped,[])
@@ -178,6 +180,31 @@ class Cheats(unittest.TestCase):
             self.assertEqual(len(real['games']),125)
             self.assertEqual(sum(len(x['cheats']) for x in real['games']),154)
             self.assertEqual(sum(len(g['patches']) for x in real['games'] for g in x['cheats']),180)
+    def test_reviewed_offsets(self):
+        from unittest.mock import patch
+        rom=make_rom()
+        digest=hashlib.sha256(rom).hexdigest()
+        profile=dict(sha256=digest,offset_adjustment=-512,
+                     groups={'Lives':[dict(offset=17,value=153,expected=rom[17])]})
+        catalog=dict(format='pce-rom-cheat-catalog-v1',games=[dict(source_rom='Demo',
+                     cheats=[dict(name='Lives',patches=[dict(offset=529,value=153)])])])
+        with tempfile.TemporaryDirectory() as d, patch.dict('cheatpack.PROFILES',{'Demo':profile}):
+            root=Path(d)
+            path=root/'Demo.pce'
+            path.write_bytes(rom)
+            manifest,skipped=bind_catalog(catalog,root)
+            self.assertFalse(skipped)
+            self.assertEqual(len(compile_database(manifest,root,root)),1024)
+            edit=manifest['games'][0]['cheats'][0]['patches'][0]
+            self.assertEqual(edit['offset'],17)
+            edit['offset']=529
+            with self.assertRaisesRegex(ValueError,'reviewed profile'):
+                compile_database(manifest,root,root,allow_unverified=True)
+            profile['groups']['Lives'][0]['expected']=0
+            self.assertIn('original byte mismatch',bind_catalog(catalog,root)[1][0]['reason'])
+            path.write_bytes(rom[:-1]+bytes([rom[-1]^1]))
+            self.assertIn('unsupported ROM revision',bind_catalog(catalog,root)[1][0]['reason'])
+
     def test_fragmented_database(self):
         # Put the only matching record in the second, deliberately relocated
         # cluster. Other database entries must not be mistaken for this ROM.
@@ -232,7 +259,11 @@ class Cheats(unittest.TestCase):
             self.assertEqual(m.sd.block(int.from_bytes(m.ram[0x20:0x24],'little'))[24],2)
             m.press('RUN',3,20); self.assertEqual(m.mpr[2],14)
             self.assertEqual(m.sd.block(int.from_bytes(m.ram[0x20:0x24],'little'))[24],1)
-            m.press('I',3,20); m.press('SEL',3,20)  # switch to a different built-in theme
+            m.press('I',3,20)
+            before=list(m.cram[:0x40])
+            m.press('SEL',3,20)
+            self.assertNotIn('Theme',m.text(rows=4))
+            self.assertEqual(before,m.cram[:0x40])
             action(m)
             colors=list(m.cram[:0x40]); banner=list(m.vram[30*64:32*64])
             m.press('SEL',3,20)

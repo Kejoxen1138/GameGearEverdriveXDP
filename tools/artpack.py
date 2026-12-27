@@ -242,14 +242,7 @@ def build(sd, out, theme=0, keep=None):
         hdr[:4] = ART_MAGIC
         for i, c in enumerate(colors): struct.pack_into('<H', hdr, 8 + i * 2, vce(c))
         data += hdr + artconv.sprite_cells(idx)
-    tsec = len(data) // 512
-    tdata, tcount = theme_section(tsec)
-    if tcount:
-        data += tdata
-        data[19] = tcount
-        struct.pack_into('<I', data, 20, tsec)
-        if theme >= tcount: data[16] = 0
-        print('themes: %d, theme data %d KB' % (tcount, len(tdata) // 1024))
+    data[16] = 0  # no legacy theme selection
     open(out, 'wb').write(data)
     print('%s: %d games, %d images, %d index sectors, %.1f MB'
           % (out, len(entries), len(order), nb, len(data) / 1e6))

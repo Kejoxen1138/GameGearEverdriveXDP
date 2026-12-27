@@ -1,24 +1,26 @@
-# Turbo EverDrive / Turbo ED / FlashMaster / Turbo FlashMaster (v1) — Retrogamer POA English fork
+> **v22-dev** — [Current controls, expanded database and test limits](docs/V22.md). The installed v21 menu supports one group at a time.
+
+# TurboEverdriveXDP
 
 Firmware (OS) for **EverDrive / Turbo EverDrive / Turbo ED / FlashMaster / Turbo FlashMaster v1**, originals and compatible clones, for PC Engine / TurboGrafx-16. This is a fork of the Retrogamer POA mod of Krikzz's **Turbo EverDrive v1 OS**.
 
 Original project: https://pcengine.antonioscartezzini.com.br/  
 Stock OS v4: https://krikzz.com/pub/support/turbo-everdrive/v1/os/v4/
 
-**Development version: EN v21-dev** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
+**TurboEverdriveXDP v22-dev by Matt Pearson** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
 
 > **Development branch — emulator-tested, not yet validated on physical v1 cartridges.** The new cheat loader changes flash-programming timing. Do not install this branch as a production release until hardware validation is complete. Keep your working firmware and SD card backed up.
 
-![English splash](docs/screenshots/splash_en_current.png)
+![TurboEverdriveXDP splash](docs/screenshots/XDP-splash.png)
+
+![TurboEverdriveXDP About](docs/screenshots/XDP-about.png)
 
 ## Features
 
-The current English screens are shown alongside historical upstream artwork illustrations (theme panel, game cover and theme gallery).
 
 | | |
 |---|---|
 | ![English browser](docs/screenshots/browser_en_current.png) | **English interface**, using the original PC Engine font and Retrogamer POA banner and button hints. Portuguese is still available, including the accented glyphs. |
-| ![Theme panel](docs/screenshots/painel.png) | **Theme panel** when the selected item has no cover (folders, root, or games without artwork). The Retrochimp Games theme has a QR-code panel and a description of its Japanese-game import group, in both languages. |
 | ![Game cover](docs/screenshots/capa.png) | **Game cover artwork** appears when the cursor pauses. The upstream artwork database covers 2,372 PC Engine and SuperGrafx filenames, including hacks, translations and Sounds. |
 | ![Game actions](docs/screenshots/game_actions_en.png) | **Game action screen** (RUN or II): Load, Add to favorites / Remove favorite, Back. Left/right moves to the previous/next game in the folder. Loaded games appear in Recent. SELECT opens Cheats. |
 | ![Cheats](docs/screenshots/cheats_en.png) | **Selectable ROM cheats and IPS patches**: choose a group per game, then load with that patch. Original ROM files remain unchanged. The standalone `CHEATS.DAT` is separate from the firmware and settings. The included catalog contains 154 patch groups for 125 source ROM names. |
@@ -29,27 +31,11 @@ The current English screens are shown alongside historical upstream artwork illu
 | ![Search keyboard](docs/screenshots/search_en_current.png) | **Whole-card search**: type part of a name with the on-screen keyboard (D-pad + II; I deletes; RUN searches). All folders are scanned read-only. |
 | | **Search results**: up to 64 case-insensitive matches. Choosing one jumps to that game, as with favorites. |
 | ![About](docs/screenshots/about_en_current.png) | **About screen**: mod version, build date/time and original credits. |
-| | **Loading progress bar** follows the selected theme, with translated loading and update messages. |
+| | **Loading progress bar** uses the XDP palette, with translated loading and update messages. |
 
-**Themes** are changed with a tap and release of SELECT in the browser, and saved on the SD card. Each theme has its own colors and may have its own banner and splash. The progress bar and cheat screen use the active theme's colors. The upstream artwork pack contains ten themes in this order: Original (Retrogamer POA), Retrochimp Games (Arnaldo's group), Maddrugamers (YouTube channel), and Retrogamer POA Green Phosphor, Amber, Blue, Brazil, Synthwave, Turbo and Paper.
+### Personal artwork
 
-![English themed splash screens](docs/screenshots/splashes_en.png)
-
-![Theme banners](docs/screenshots/banners.png)
-
-The new cheat screen uses the same banner, font, heading and selected-row palettes, `>` cursor and footer positions as the existing menus. It shows the selected ROM name over one or two lines, and hides the cover panel so longer group labels fit without overlap. Screenshots of the new screens use a synthetic demonstration ROM, not a game image.
-
-![Cheats in Synthwave](docs/screenshots/cheats_synthwave.png) ![Cheats in Paper](docs/screenshots/cheats_paper.png)
-
-### Create your own themes and banners
-
-Themes live in `RGPOA.DAT`, so themes can be added, edited or removed without reflashing the OS:
-
-1. Edit `themes/themes.json`. A theme has a name, colors in `[R, G, B]` (0–7), and an optional `"banner": "filename.png"`. Existing color keys are retained for compatibility (`fundo` = background, `arquivo` = file, `pasta` = folder, `barra_texto` = bar text, `barra_fundo` = bar background). The order is the SELECT order, maximum 32 themes.
-2. Banners: **256×16 PNG**, up to **15 colors**, in `themes/banners/`. Splash: **256×224 PNG**, up to **15 colors** and 512 distinct 8×8 tiles, in `themes/splashes/` (`splash`, `splash_en`). Colors are converted to the PC Engine palette (8 levels/channel). Example assets are generated by `python tools/theme_art.py` and `python tools/splash_art.py`.
-3. Generate `RGPOA.DAT`. `python tools/artpack.py --keep <SD-card RGPOA.DAT>` preserves theme, language, favorites and recents. Copy the new file to the SD root after backing up.
-
-Without `RGPOA.DAT` (or if it contains no themes), the firmware uses eight built-in themes and the default banner. At startup, a splash is shown for two seconds; any button skips it.
+TurboEverdriveXDP ships with one built-in splash. The optional cover database stores covers, preferences, favourites and recents. To replace just the boot artwork, use [the personal artwork tool](docs/V22.md#personal-artwork). No theme selector is present.
 
 ## Controls
 
@@ -57,13 +43,13 @@ Without `RGPOA.DAT` (or if it contains no themes), the firmware uses eight built
 |---|---|---|
 | Browser | **II / RUN** | Open a folder (II); open a game's action screen (II or RUN). |
 | Browser | **I** | Parent folder; at the root, open Menu. |
-| Browser | **SELECT** (tap/release) | Cycle theme; save choice. |
 | Browser | **D-pad** | Navigate; left/right change page. |
 | Game actions | **RUN / II** | Confirm highlighted action. Load starts the game without cheats. |
 | Game actions | **SELECT** | Open the cheat chooser for the selected game. |
 | Game actions | **Left / Right** | Previous / next game in the folder. |
-| Cheat chooser | **Up / Down** | Select one named patch group. |
-| Cheat chooser | **RUN / II** | Verify and load with the selected group. |
+| Cheat chooser | **Up / Down** | Highlight a group. |
+| Cheat chooser | **SELECT** | Toggle a group. |
+| Cheat chooser | **RUN / II** | Load the marked groups or the highlighted group if none are marked. |
 | Cheat chooser | **I** | Cancel and return to normal game actions. |
 
 ## ROM cheats and IPS patches
@@ -91,7 +77,7 @@ The [external Kyle PC Engine catalog](cheats/kyle-pce-cheats.json) has **125 sou
 
 ### Cheat limits and compatibility
 
-- 1–4 named groups per game, one selected per launch, up to 16 effective replacement bytes per group, up to 1,023 game records.
+- 1–4 named groups per game, up to 16 non-overlapping replacement bytes per launch, up to 1,023 game records.
 - Unheadered, 8 KiB-aligned `.pce`/`.sgx` ROM files up to 1 MiB; ASCII filename up to 51 characters. No SF2 special mapper, RAM pokes, IPS expansion/truncation or large translation patches.
 - Fixed-size IPS files and direct offset/value edits are supported. Each original byte affected by the group is checked before programming; the normal flash-loading path is retained if no cheat is selected.
 - Standalone `CHEATS.DAT` follows FAT cluster chains even if fragmented. A legacy embedded `RGPOA.DAT` cheat extension is used only if the standalone file is not found.
@@ -106,12 +92,12 @@ The original upstream firmware is installed by copying `TOS.PCE` to the SD root,
 ```text
 SD root/
   TOS.PCE       # OS update image
-  RGPOA.DAT     # artwork, themes and saved settings (optional)
+  RGPOA.DAT     # artwork and saved settings (optional)
   CHEATS.DAT    # separate optional ROM cheat database
   Games/        # your own ROMs, organised into folders
 ```
 
-Back up the entire SD card first. Never power off during the OS update. `RGPOA.DAT` may appear in the root browser; leave it there. Without it, the firmware retains built-in themes and the independent cheat database but does not have stored artwork, favorites, recents or settings. The v3 `RGPOA.DAT` format is required; earlier v2 files are ignored. Legacy language byte `0` now defaults to English; select Portuguese explicitly in Menu > Language to preserve that preference. Byte `1` remains English, and `2` is explicit Portuguese.
+Back up the entire SD card first. Never power off during the OS update. `RGPOA.DAT` may appear in the root browser; leave it there. Without it, the firmware retains its built-in artwork and the independent cheat database but does not have stored artwork, favorites, recents or settings. The v3 `RGPOA.DAT` format is required; earlier v2 files are ignored. Legacy language byte `0` now defaults to English; select Portuguese explicitly in Menu > Language to preserve that preference. Byte `1` remains English, and `2` is explicit Portuguese.
 
 To restore the stock OS, use the matching original `tos.pce` from Krikzz, copied as `TOS.PCE` to the SD root, and select RUN. This is the upstream recovery procedure, not a guarantee of recovery from all flash failures.
 
@@ -163,7 +149,7 @@ See the [technical documentation](docs/TECNICO.md) (English translation, origina
 
 ## Credits and notices
 
-- Original mod: **Retrogamer POA**, by Antonio & The Nobre. Original branding, graphics and credits are retained.
+- Original mod: **Retrogamer POA**, by Antonio & The Nobre. The splash and About screens credit the original authors.
 - Original OS, Turbo EverDrive hardware and firmware: **Krikzz** (krikzz.com). Unofficial fork; not affiliated with Krikzz.
 - Cover artwork: [libretro-thumbnails](https://github.com/libretro-thumbnails); artwork belongs to its respective owners.
 - Cheat catalog: Kyle's [PC Engine Cheat Codes](https://www.pcengine-fx.com/forums/index.php?topic=15701.0). See [catalog provenance](cheats/README.md); the original IPS ZIP is not redistributed.

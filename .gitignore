@@ -9,3 +9,5 @@ __pycache__/
 arnaldo*.png
 arnaldo*.jpg
 erro.png
+
+.venv/

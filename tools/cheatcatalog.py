@@ -17,7 +17,7 @@ import sys
 import urllib.request
 import zipfile
 
-from cheatpack import MAX_ROM, MAX_PATCHES, MAX_GROUPS, compile_game, ips_changes
+from cheatpack import reviewed_profile, MAX_ROM, MAX_PATCHES, MAX_GROUPS, compile_game, ips_changes
 
 ARCHIVE_URL = 'https://web.archive.org/web/20160314023349id_/http://srktt.com/files/pcecheat.zip'
 SOURCE_URL = 'https://www.pcengine-fx.com/forums/index.php?topic=15701.0'
@@ -140,9 +140,28 @@ def bind_catalog(catalog,rom_dir,mapping=None):
             digest=sha256(path.read_bytes())
             if mapping_entry is not None and digest!=mapping_entry['sha256'].lower():
                 raise ValueError('explicit ROM SHA-256 mismatch')
+            profile=reviewed_profile(stem,digest)
+            if profile:
+                if mapping_entry and 'offset_adjustment' in mapping_entry and adjustment!=profile['offset_adjustment']:
+                    raise ValueError('explicit adjustment conflicts with reviewed profile')
+                adjustment=profile['offset_adjustment']
             cheats=[{'name':g['name'],'patches':[{'offset':e['offset']+adjustment,'value':e['value']} for e in g['patches']]} for g in source['cheats']]
             game={'rom':str(path.relative_to(rom_dir)),'sha256':digest,'source_rom':stem,
                   'source_revision_verified':False,'cheats':cheats}
+            game['offset_adjustment']=adjustment
+            game['compatibility']='reviewed' if profile else 'unverified'
+            if profile:
+                # A hardware pass covers one group, not every patch for this ROM.
+                game['unreviewed_groups']=[c['name'] for c in cheats if c['name'] not in profile['groups']]
+                cheats[:]=[c for c in cheats if c['name'] in profile['groups']]
+                if {c['name'] for c in cheats} != set(profile['groups']):
+                    raise ValueError('reviewed group missing from catalogue')
+                for group in cheats:
+                    approved=profile['groups'].get(group['name'],[])
+                    if group['patches']!=[dict(offset=e['offset'],value=e['value']) for e in approved]:
+                        raise ValueError('catalogue differs from reviewed profile')
+                    for patch,reference in zip(group['patches'],approved):
+                        patch['expected']=reference['expected']
             compile_game(game,rom_dir,rom_dir)
         except (ValueError,OSError) as exc:
             skipped.append({'source_rom':stem,'reason':str(exc)})

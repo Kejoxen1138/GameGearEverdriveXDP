@@ -1,0 +1,195 @@
+{
+  "New Adventure Island (U)": {
+    "sha256": "cb3d99ea5b65f979b28d8a3c6753e9f63aa0aa44f3391e0347e0f5e0d440f85e",
+    "offset_adjustment": -512,
+    "groups": {
+      "Infinite Lives": [
+        {
+          "offset": 45690,
+          "expected": 141,
+          "value": 173
+        }
+      ],
+      "Infinite Energy": [
+        {
+          "offset": 41939,
+          "expected": 206,
+          "value": 173
+        }
+      ],
+      "Invincible": [
+        {
+          "offset": 29773,
+          "expected": 100,
+          "value": 135
+        }
+      ]
+    }
+  },
+  "Gradius (J)": {
+    "sha256": "0e6f41a37b0b856649490ff927a1e4e052c7c47c5d4298f4d0502181155007f8",
+    "offset_adjustment": 0,
+    "groups": {
+      "Infinite Lives": [
+        {
+          "offset": 8757,
+          "value": 181,
+          "expected": 149
+        }
+      ],
+      "Invincible": [
+        {
+          "offset": 13344,
+          "value": 173,
+          "expected": 141
+        },
+        {
+          "offset": 13347,
+          "value": 41,
+          "expected": 169
+        },
+        {
+          "offset": 13352,
+          "value": 41,
+          "expected": 169
+        }
+      ]
+    }
+  },
+  "Legendary Axe, The (U)": {
+    "sha256": "a4c928eb305a6fdfadd245371dda8d3dc420b405f9398929ea3713e4555c4f35",
+    "offset_adjustment": 0,
+    "groups": {
+      "Infinite Energy": [
+        {
+          "offset": 2184,
+          "value": 165,
+          "expected": 100
+        },
+        {
+          "offset": 2186,
+          "value": 173,
+          "expected": 32
+        }
+      ]
+    }
+  },
+  "Space Invaders - Fukkatsu no Hi (J)": {
+    "sha256": "065f194f8caca0bde1bc3f1a201600b88ad6200bae5bc4dbe443442e1b8d91e3",
+    "offset_adjustment": -512,
+    "groups": {
+      "Lives (old/new)": [
+        {
+          "offset": 4704,
+          "value": 173,
+          "expected": 141
+        },
+        {
+          "offset": 51729,
+          "value": 173,
+          "expected": 206
+        }
+      ]
+    }
+  },
+  "Ghost Manor (U)": {
+    "sha256": "391ac4ca02931b25531bdc69502dcf0defe5499e302991cb41e3f14c36f9c44f",
+    "offset_adjustment": 0,
+    "groups": {
+      "Infinite Energy": [
+        {
+          "offset": 25354,
+          "value": 173,
+          "expected": 206
+        },
+        {
+          "offset": 32735,
+          "value": 173,
+          "expected": 206
+        },
+        {
+          "offset": 32738,
+          "value": 173,
+          "expected": 206
+        }
+      ]
+    }
+  },
+  "Jackie Chan's Action Kung Fu (U)": {
+    "sha256": "8e339f40a7e0fdc717b2f0be5be6e2019f4206e74f48ebaa4b7da557dee6b40b",
+    "offset_adjustment": 0,
+    "groups": {
+      "Infinite Energy": [
+        {
+          "offset": 55608,
+          "value": 165,
+          "expected": 133
+        }
+      ]
+    }
+  },
+  "Momotarou Katsugeki (J)": {
+    "sha256": "548f41efee5b0b5dfed041766cd83aa54ba68f573b82733c81979d50ea65c1ad",
+    "offset_adjustment": -512,
+    "groups": {
+      "Infinite Lives": [
+        {
+          "offset": 280797,
+          "value": 173,
+          "expected": 206
+        }
+      ]
+    }
+  },
+  "OutRun (J)": {
+    "sha256": "f9aea093f9a2de9fe1de1f2cde35f7615a7856c43958131aebe026b54d226ed1",
+    "offset_adjustment": 0,
+    "groups": {
+      "Infinite Time": [
+        {
+          "offset": 211127,
+          "value": 165,
+          "expected": 133
+        }
+      ]
+    }
+  },
+  "Bomberman '94 (J)": {
+    "sha256": "68b88ae5ad1bf393ddb95d4d3880bb1d97e3f83e2332708cb666997bd58bc126",
+    "offset_adjustment": -512,
+    "groups": {
+      "Infinite Lives": [
+        {
+          "offset": 92525,
+          "value": 173,
+          "expected": 206
+        }
+      ]
+    }
+  },
+  "Dragon Spirit (J)": {
+    "sha256": "f912b281be21b72f403dfc56ffb4123581c5a703fe058cd0b0665f78e06aea0c",
+    "offset_adjustment": -512,
+    "groups": {
+      "Infinite Lives": [
+        {
+          "offset": 26202,
+          "value": 165,
+          "expected": 133
+        }
+      ],
+      "Energy + keep weapon": [
+        {
+          "offset": 9925,
+          "value": 165,
+          "expected": 198
+        },
+        {
+          "offset": 9951,
+          "value": 165,
+          "expected": 133
+        }
+      ]
+    }
+  }
+}

@@ -93,7 +93,17 @@ def group_changes(group, rom, manifest_dir):
     return edits
 
 
-def compile_game(game, root, manifest_dir):
+PROFILES = json.loads((Path(__file__).resolve().parents[1] / 'cheats' / 'compatibility.json').read_text())
+
+
+def reviewed_profile(stem, digest):
+    profile = PROFILES.get(stem)
+    if profile and profile['sha256'] != digest:
+        raise ValueError(f'unsupported ROM revision for {stem}: {digest}')
+    return profile
+
+
+def compile_game(game, root, manifest_dir, *, allow_unverified=False):
     path = bounded_path(root, game['rom'])
     name = path.name.upper()
     if path.suffix.lower() not in ('.pce', '.sgx') or name == 'TOS.PCE':
@@ -105,6 +115,16 @@ def compile_game(game, root, manifest_dir):
     if digest != game['sha256'].lower():
         raise ValueError(f'SHA-256 mismatch: {path.name} ({digest})')
     groups = game['cheats']
+    profile = reviewed_profile(game.get('source_rom'), digest)
+    if profile:
+        for group in groups:
+            approved = profile['groups'].get(group['name'])
+            if (approved is None and allow_unverified and group.get('standalone_test') == 'experimental'
+                    and 'ips' not in group and group.get('patches')
+                    and all('expected' in edit for edit in group['patches'])):
+                continue
+            if not approved or 'ips' in group or group.get('patches') != approved:
+                raise ValueError('patch differs from reviewed profile; rebind the catalogue')
     if not 1 <= len(groups) <= MAX_GROUPS:
         raise ValueError(f'provide 1..{MAX_GROUPS} selectable groups per ROM')
     out = bytearray(SECTOR)
@@ -123,28 +143,32 @@ def compile_game(game, root, manifest_dir):
     return (name, len(rom)), bytes(out)
 
 
-def game_blocks(manifest, root, manifest_dir):
+def game_blocks(manifest, root, manifest_dir, allow_unverified=False):
     games = manifest['games']
     if not 1 <= len(games) <= MAX_GAMES:
         raise ValueError(f'provide 1..{MAX_GAMES} games')
     blocks = {}
     for game in games:
-        key, block = compile_game(game, root, manifest_dir)
+        imported = ('source_rom' in game or game.get('source_revision_verified') is False
+                    or any('ips' in c for c in game['cheats']))
+        if imported and not reviewed_profile(game.get('source_rom'), game['sha256'].lower()) and not allow_unverified:
+            raise ValueError(f"unreviewed IPS for {game['rom']}; use --accept-unverified-ips only for trials")
+        key, block = compile_game(game, root, manifest_dir, allow_unverified=allow_unverified)
         if key in blocks:
             raise ValueError(f'duplicate filename and size: {key[0]}')
         blocks[key] = block
     return [blocks[key] for key in sorted(blocks)]
 
 
-def compile_database(manifest, root, manifest_dir):
-    blocks = game_blocks(manifest, root, manifest_dir)
+def compile_database(manifest, root, manifest_dir, *, allow_unverified=False):
+    blocks = game_blocks(manifest, root, manifest_dir, allow_unverified)
     header = bytearray(SECTOR)
     header[:4] = STANDALONE_MAGIC
     struct.pack_into('<H', header, 4, len(blocks))
     return bytes(header) + b''.join(blocks)
 
 
-def compile_pack(base, manifest, root, manifest_dir):
+def compile_pack(base, manifest, root, manifest_dir, *, allow_unverified=False):
     if len(base) % SECTOR or not base.startswith(b'RGPOA-DAT-v3\0\0\0\0'):
         raise ValueError('base must be aligned RGPOA.DAT v3')
     if base[HEADER:HEADER+4] == DB_MAGIC:
@@ -154,7 +178,7 @@ def compile_pack(base, manifest, root, manifest_dir):
         base = base[:start*SECTOR]
     elif any(base[HEADER:HEADER+10]):
         raise ValueError('RGPOA header extension already in use')
-    blocks = game_blocks(manifest, root, manifest_dir)
+    blocks = game_blocks(manifest, root, manifest_dir, allow_unverified)
     out = bytearray(base)
     out[HEADER:HEADER+4] = DB_MAGIC
     struct.pack_into('<IH', out, HEADER+4, len(base)//SECTOR, len(blocks))
@@ -238,12 +262,11 @@ def main():
         p.error('write a separate output file; never overwrite the existing RGPOA.DAT')
     try:
         manifest = json.loads(args.manifest.read_text())
-        if any(game.get('source_revision_verified') is False for game in manifest['games']) and not args.accept_unverified_ips:
-            p.error('imported IPS has no source ROM hash; review matches, then use --accept-unverified-ips')
+        options = dict(allow_unverified=args.accept_unverified_ips)
         if args.base is None:
-            data = compile_database(manifest, args.rom_dir, args.manifest.resolve().parent)
+            data = compile_database(manifest, args.rom_dir, args.manifest.resolve().parent, **options)
         else:
-            data = compile_pack(args.base.read_bytes(), manifest, args.rom_dir, args.manifest.resolve().parent)
+            data = compile_pack(args.base.read_bytes(), manifest, args.rom_dir, args.manifest.resolve().parent, **options)
         args.out.write_bytes(data)
     except (ValueError, KeyError, OSError) as exc:
         p.error(str(exc))

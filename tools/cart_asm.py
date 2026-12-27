@@ -92,33 +92,10 @@ ts_loop:
 ts_done:
     rts
 
-theme_next:             ; SELECT pressed in the browser
-    php
-    sei
-    jsr theme_cur
-    inx
-    jsr theme_count
-    sta TMP
-    cpx TMP
-    bcc tn_ok
-    clx
-tn_ok:
-    phx
-    jsr theme_set
-    jsr panel_hide      ; reload the cover / theme panel for the new theme
-    lda #$ff
-    sta SEL
-    stz STABLE
-    plx
-    jsr dat_save_theme
-    lda <$f7
-    sta $0000
-    plp
-    rts
 """
 
 GFX = """
-banner_draw:            ; cls() hook: palette 4 + tiles at VRAM $1000 + BAT rows 30-31; hide art
+ui_draw:            ; cls() hook: button glyphs and blank header; hide art
     php
     sei
     tma #$08            ; graphics data lives in bank 15
@@ -133,10 +110,12 @@ banner_draw:            ; cls() hook: palette 4 + tiles at VRAM $1000 + BAT rows
     st1 #$00
     st2 #$10
     st0 #$02
-    tia B15_BANTILES,$0002,BAN_TILES_LEN
+    lda #CHEAT_BANK
+    tam #$08
+    tia XDP_TILES,$0002,BAN_TILES_LEN
     pla
     tam #$08
-    jsr banner_rows
+    jsr clear_header
     jsr panel_hide
     lda #$ff            ; forget the selection so the art reloads after the redraw
     sta SEL
@@ -146,10 +125,10 @@ banner_draw:            ; cls() hook: palette 4 + tiles at VRAM $1000 + BAT rows
     plp
     rts
 
-help_check:             ; draw the help line in BAT row 0 unless it is already there
+help_check:             ; draw the help line in BAT row 30 unless it is already there
     st0 #$01
-    st1 #HELP_PROBE_COL
-    st2 #$00
+    st1 #$80+HELP_PROBE_COL
+    st2 #$07
     st0 #$02
     lda $0002
     cmp #lo(HELP_PROBE)
@@ -163,8 +142,8 @@ hc_draw:
     lda #$0f
     tam #$08
     st0 #$00
-    st1 #$00
-    st2 #$00
+    st1 #$80
+    st2 #$07
     st0 #$02
     tia B15_HELPMAP,$0002,64
     pla
@@ -187,9 +166,6 @@ id_init_done:
     bne id_noinput
     jsr input_tick
 id_noinput:
-    lda FLAGS
-    and #$02
-    beq id_out
     jsr art_tick
 id_out:
     lda <$f7
@@ -662,6 +638,11 @@ di_found:
     sta NBMASK
     lda $0002           ; word 9: version, theme count
     lda $0003
+    ; A single explicit custom artwork slot only. Ignore legacy collections.
+    cmp #1
+    beq di_single
+    cla
+di_single:
     sta TCOUNT
     lda $0002           ; words 10-11: theme table sector
     sta TTAB
@@ -686,11 +667,7 @@ di_lang:
     jsr MUSIC_START
 di_nomus:
     jsr theme_cur       ; saves the stock bar colour on first use
-    jsr theme_count
-    sta TMP
-    ldx R2
-    cpx TMP
-    bcs di_done
+    clx
     jsr theme_set
 di_done:
     rts
@@ -835,8 +812,6 @@ dsl_store:
     tax
     ldy #12
     bra ds_word
-dat_save_theme:         ; X = theme -> byte 16 of sector 0
-    ldy #8
 ds_word:                ; X -> low byte of header word Y (the high byte is kept)
     lda FLAGS
     and #$02
@@ -941,8 +916,29 @@ at_cmp:
     beq at_ret
     inc STABLE
     lda STABLE
+    cmp #6
+    bne at_art
+    ; The stock browser sometimes leaves NAMEBUF on the previous row.
+    lda GSTATE
+    bne at_ret
+    jsr cur_index
+    cla
+    jsr os_open
+    sei
+    tma #$08
+    pha
+    lda #CHEAT_BANK
+    tam #$08
+    jsr CHEAT_BADGE
+    pla
+    tam #$08
+    rts
+at_art:
     cmp #ART_DELAY
     bne at_ret
+    lda FLAGS
+    and #$02
+    beq at_ret
     jsr art_load
     bcc at_show
     jsr theme_panel     ; no cover: the theme's own panel, if it has one
@@ -950,6 +946,17 @@ at_cmp:
 at_show:
     jmp panel_show
 at_changed:
+    ; Empty gap between page and size fields.
+    ldx #$cc
+    lda #7
+    jsr vram_w
+    ldx #8
+at_erase:
+    lda #$80
+    sta $0002
+    stz $0003
+    dex
+    bne at_erase
     ldx #$03
 at_copy:
     lda H,x
@@ -2571,10 +2578,10 @@ gt_seek:                ; move the cursor one step towards GTGT (pages first)
     beq gt_stop
     jsr cur_index
     txa
-    jsr div20
+    jsr div22
     sty TMP             ; current page
     lda GTGT
-    jsr div20
+    jsr div22
     cpy TMP
     beq gt_samepage
     bcs gt_right
@@ -2614,12 +2621,12 @@ seek_start:             ; GTGT set: start moving the cursor
     sta GCOUNT
     rts
 
-div20:                  ; A -> Y = A / 20, A = A % 20
+div22:                  ; A -> Y = A / 22, A = A % 22
     ldy #$00
 dv_l:
-    cmp #20
+    cmp #22
     bcc dv_r
-    sbc #20
+    sbc #22
     iny
     bra dv_l
 dv_r:
@@ -2631,21 +2638,15 @@ cur_index:              ; browser cursor (index local; the joy() call pushed 2 b
     tax
     rts
 
-; ---------------------------------------------------------------- SELECT (theme on release), II on a game
+; ---------------------------------------------------------------- Ignore browser SELECT, II on a game
 input_tick:
     lda $2228           ; held buttons
     and #$04
     beq it_nosel
     lda #$ff            ; the OS never sees SELECT
     sta INJ
-    lda #$01
-    sta SELHELD
     rts
 it_nosel:
-    lda SELHELD
-    beq it_ii
-    stz SELHELD
-    jsr theme_next      ; SELECT released
 it_ii:
     lda $222d           ; II alone on a game: open the game screen like RUN
     cmp #$02
@@ -2833,16 +2834,8 @@ THEMES_DAT = """
 ; ---------------------------------------------------------------- themes and banners from RGPOA.DAT
 TCOUNT = $20e4          ; themes in RGPOA.DAT (0 = built-in)
 TTAB = $20e5            ; theme table sector (relative, 4 bytes)
-BANCUST = $20e9         ; 1 = the active theme has its own banner (tiles $140+, palette 6)
 SPLSEC = $2058          ; splash sector of the active theme (0 = default splash)
 PANSEC = $205d          ; panel sector of the active theme (u16, 0 = none)
-
-theme_count:            ; -> A = number of themes
-    lda TCOUNT
-    bne tcn_r
-    lda #NTHEMES
-tcn_r:
-    rts
 
 theme_dat:              ; X = theme: 9 colours from the table, then the optional banner
     txa                 ; sector = TTAB + X / 16
@@ -2888,14 +2881,11 @@ td_col:
     iny
     cpy #NSLOTS
     bne td_col
-    lda $0002           ; banner sector
-    sta T
-    lda $0003
-    sta T+1
+    ; Skip any legacy title pointer. These rows belong to browser navigation.
     lda $0002
-    sta T+2
     lda $0003
-    sta T+3
+    lda $0002
+    lda $0003
     ldx #$00            ; splash sector
 td_sp:
     lda $0002
@@ -2935,39 +2925,6 @@ td_spc:
     dex
     bpl td_spc
 td_spl:
-    stz BANCUST
-    lda T+3
-    ora T
-    ora T+1
-    ora T+2
-    beq td_rows
-    jsr lba_from_dat    ; palette sector -> CRAM $60 (palette 6)
-    jsr read_scr
-    bcs td_rows
-    ldx #lo(SCR)
-    lda #hi(SCR)
-    jsr vram_r
-    lda #$60
-    sta VCE_A
-    stz VCE_AH
-    ldx #$10
-td_pal:
-    lda $0002
-    sta VCE_D
-    lda $0003
-    sta VCE_DH
-    dex
-    bne td_pal
-    jsr lba_inc         ; 64 tiles -> VRAM $1400
-    ldx #$00
-    lda #$14
-    jsr vram_w
-    ldx #$04
-    jsr read_blocks
-    bcs td_rows
-    inc BANCUST
-td_rows:
-    jmp banner_rows
 td_ret:
     rts
 
@@ -3032,52 +2989,18 @@ dsp_lba:                ; LBA = DAT + SPLSEC + A
     sta T+3
     jmp lba_from_dat
 
-banner_rows:            ; BAT rows 30-31 (the top of the screen): custom or default banner
+clear_header:            ; clear former title rows, including after splash
     st0 #$00
     st1 #$80
     st2 #$07
     st0 #$02
-    lda BANCUST
-    beq br_def
-    clx
-br_r1:
-    txa
-    clc
-    adc #$40
+    ldx #128
+clear_top:
+    lda #$80
     sta $0002
-    lda #$61            ; palette 6, tile $140 + i
-    sta $0003
-    inx
-    cpx #32
-    bne br_r1
-    st0 #$00
-    st1 #$c0
-    st2 #$07
-    st0 #$02
-br_r2:
-    txa
-    clc
-    adc #$40
-    sta $0002
-    lda #$61
-    sta $0003
-    inx
-    cpx #64
-    bne br_r2
-    rts
-br_def:
-    tma #$08
-    pha
-    lda #$0f
-    tam #$08
-    tia B15_BANMAP,$0002,64
-    st0 #$00
-    st1 #$c0
-    st2 #$07
-    st0 #$02
-    tia B15_BANMAP+64,$0002,64
-    pla
-    tam #$08
+    stz $0003
+    dex
+    bne clear_top
     rts
 """
 

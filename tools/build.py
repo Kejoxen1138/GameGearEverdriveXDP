@@ -1,4 +1,4 @@
-"""Build the English-first Retrogamer POA fork of the Turbo EverDrive v1 OS (tos.pce, OS v4).
+"""Build TurboEverdriveXDP, the English-first Retrogamer POA fork of the Turbo EverDrive v1 OS (tos.pce, OS v4).
 
 usage: python build.py [stock_tos.pce] [out_tos.pce]
 Every patch checks the stock bytes it replaces, so a wrong input ROM fails loudly.
@@ -14,7 +14,8 @@ import cheat_asm
 import extra_asm
 import music
 
-MOD_VERSION = 21
+PRODUCT = 'TurboEverdriveXDP'
+MOD_VERSION = 22
 VERSION_STR = 'PT-BR v%d-dev' % MOD_VERSION
 VERSION_STR_EN = 'EN v%d-dev' % MOD_VERSION
 STOCK_MD5 = '38241a96caa1573f9caf20a2b52dd3e8'
@@ -105,23 +106,32 @@ TRANSLATE = [
     (0x4081, 'NÃO DESLIGUE O CONSOLE', True),
     (0x40a8, 'Pág.:  /', False),        # same length: page numbers are drawn into the gaps
     (0x40b4, 'Versão do SO :', False),
-    (0x40c3, 'Versão Firm. :', False),
+    (0x40c3, 'Firm. cart.  :', False),
     (0x40d2, 'Data Compil. :', False),
     (0x40e1, 'Hora Compil. :', False),
     (0x4102, 'ERRO:  ', False),
 ]
 EXTRA = {  # new strings used by the mod's own code: (Portuguese, English)
     'str_ver': (VERSION_STR, VERSION_STR_EN),
-    'str_c1': ('Mod: Retrogamer POA', 'Mod: Retrogamer POA'),
+    'str_title': (PRODUCT, PRODUCT),
+    'str_author': ('Versão XDP por Matt Pearson', 'XDP by Matt Pearson'),
+    'str_features': ('Trapaças em conjunto', 'Multi-cheat selection'),
+    'str_browse': ('Indicador de trapaças', 'Browser cheat indicator'),
+    'str_base': ('Turbo EverDrive OS4 - Krikzz',)*2,
+    'str_c1': ('Mod original - Retrogamer POA', 'Original mod - Retrogamer POA'),
     'str_c2': ('por Antonio & The Nobre', 'by Antonio & The Nobre'),
 }
-HELP = [('II', 'Abrir'), ('RUN', 'Jogar'), ('I', 'Voltar'), ('SEL', 'Tema')]  # top help line
-HELP_EN = [('II', 'Open'), ('RUN', 'Play'), ('I', 'Back'), ('SEL', 'Theme')]
-SPLASH_LINES = [('Turbo EverDrive OS', 2), (VERSION_STR, 11), ('', 0), ('por Antonio & The Nobre', 5),
-                ('', 0), ('Aperte um botão', 3)]
-SPLASH_LINES_EN = [('Turbo EverDrive OS', 2), (VERSION_STR_EN, 11), ('', 0), ('by Antonio & The Nobre', 5),
-                   ('', 0), ('Press a button', 3)]
-SPLASH_FRAMES = 120      # 2 s, or until a button is pressed
+HELP = [('II', 'Abrir'), ('RUN', 'Jogar'), ('I', 'Voltar')]  # top help line
+HELP_EN = [('II', 'Open'), ('RUN', 'Play'), ('I', 'Back')]
+def splash_lines(lang):
+    return [(EXTRA[key][lang], colour) for key, colour in (
+        ('str_ver',11), ('str_author',2), ('str_features',5),
+        ('str_browse',5), ('str_base',3), ('str_c1',3), ('str_c2',3))]
+
+
+SPLASH_LINES = splash_lines(0)
+SPLASH_LINES_EN = splash_lines(1)
+SPLASH_FRAMES = 120      # preserve the original boot and reset timing
 BG_SCROLL = 240          # BAT row 30 is the top screen row: rows 30-31 hold the banner
 SPLASH_BANKS = (14, 15)  # tiles, BAT map
 STR_BASE = 0x4110  # free space in bank 3 (mapped at $4000 by the OS)
@@ -133,14 +143,7 @@ SCREEN_COLS = 32
 # pal0 fg = cursor line / about text, pal1 = files (+ hint), pal2 = folders (+ credits), pal3 = bars
 SLOTS = [0x00, 0x01, 0x02, 0x11, 0x12, 0x21, 0x22, 0x31, 0x32]
 THEMES = [  # name, backdrop, screen bg, cursor, file, folder, bar fg, bar bg   (r,g,b 0-7)
-    ('Original',      (0,0,1), (0,0,0), (7,7,7), (4,4,4), (6,6,0), (7,7,7), (3,3,3)),
-    ('Fosforo Verde', (0,1,0), (0,1,0), (5,7,5), (1,5,1), (3,7,2), (0,1,0), (2,6,2)),
-    ('Ambar',         (1,0,0), (1,0,0), (7,7,3), (6,3,0), (7,5,1), (1,0,0), (6,4,0)),
-    ('Azul',          (0,0,2), (0,0,2), (7,7,7), (4,5,7), (7,7,2), (7,7,7), (1,2,5)),
-    ('Brasil',        (0,2,0), (0,2,0), (7,7,7), (7,6,0), (5,6,7), (7,7,7), (0,0,4)),
-    ('Synthwave',     (1,0,2), (1,0,2), (7,7,7), (6,3,7), (2,7,7), (7,7,7), (5,0,5)),
-    ('Turbo',         (0,0,0), (0,0,0), (7,7,7), (5,5,5), (7,4,0), (7,7,7), (6,2,0)),
-    ('Papel',         (6,6,6), (6,6,6), (0,0,6), (2,2,2), (5,2,0), (7,7,7), (1,1,4)),
+    ('TurboEverdriveXDP',      (0,0,1), (0,0,0), (7,7,7), (4,4,4), (6,6,0), (7,7,7), (3,3,3)),
 ]
 def theme_colors(t):
     _, bd, bg, cur, fil, fol, barfg, barbg = t
@@ -195,7 +198,7 @@ cls_new:                ; cls() entry ($eda9) jumps here
     pha
     lda #$0d
     tam #$40
-    jsr banner_draw
+    jsr ui_draw
     pla
     tam #$40
     rts
@@ -308,6 +311,12 @@ def puts(label, x, y):
     jsr $efd8
 """ % (label, label, x, y)
 
+def centred_credits():
+    rows = [('str_title',1), ('str_author',3), ('str_features',5), ('str_browse',6),
+            ('str_base',19), ('str_c1',21), ('str_c2',22)]
+    return ''.join(puts(label, (32 - len(EXTRA[label][0])) // 2, row) for label,row in rows)
+
+
 def about_src():
     return """
 ; bank 11 free space (about screen runs with bank 11 at $a000)
@@ -338,7 +347,7 @@ about_credits:          ; runs after the last about label is drawn
     and #$0f
     ora #$20            ; palette 2 (folder colour) for the credits
     sta $2770
-""" + puts('str_c1', 4, 20) + puts('str_c2', 4, 22) + """
+""" + centred_credits() + """
     pla
     sta $2770
     rts
@@ -397,20 +406,19 @@ def build(src, dst):
 
     # 2. graphics: banner/icons (bank 13), splash (banks 14-15), both languages
     font128 = bytes(rom.d[foff(13, 0):foff(13, 0) + 0x400])
-    ts, ban, icons, ban_can = art.build_banner(font128, enc)
+    ts, icons = art.build_icons()
     help_row = art.help_line(icons, enc, HELP)
     pad = next(i for i, w in enumerate(help_row) if w != 0x80)   # same left margin: same probe icon
     help_row_en = art.help_line(icons, enc, HELP_EN, pad=pad)
     probe_col = next(i for i, w in enumerate(help_row) if w >> 12 == art.BANNER_PAL_NO)
     assert help_row_en[probe_col] == help_row[probe_col], 'help lines must share the probe icon'
-    sts, sbat, spl_can = art.build_splash(font128, enc, SPLASH_LINES)
-    _, sbat_en, spl_can_en = art.build_splash(font128, enc, SPLASH_LINES_EN, ts=sts)
+    sts, sbat, spl_can = art.build_splash(font128, enc, SPLASH_LINES, PRODUCT[:-3], PRODUCT[-3:])
+    _, sbat_en, spl_can_en = art.build_splash(font128, enc, SPLASH_LINES_EN, PRODUCT[:-3], PRODUCT[-3:], ts=sts)
     spl_tiles = sts.blob()
     diff = [r for r in range(32) if sbat[r] != sbat_en[r]]   # BAT rows whose text differs
     row0, row1 = min(diff), max(diff)
     w16 = lambda ws: b''.join(bytes([w & 0xff, w >> 8]) for w in ws)
     rom.put(foff(SPLASH_BANKS[1], 0), w16(w for row in sbat for w in row))
-    ban_can.png(os.path.join(os.path.dirname(dst), 'art_banner.png'), art.BANNER_PAL, 3)
     spl_can.png(os.path.join(os.path.dirname(dst), 'art_splash.png'), art.SPLASH_PAL, 2)
     spl_can_en.png(os.path.join(os.path.dirname(dst), 'art_splash_en.png'), art.SPLASH_PAL, 2)
 
@@ -425,6 +433,9 @@ def build(src, dst):
     for old, text, centre in TRANSLATE:
         if text in newaddr: continue
         en = stock_text(old)
+        if old == 0x40c3:
+            # This field comes from the cartridge, independent of the menu OS.
+            en = 'Cart firmware:'
         if centre:                  # one x for both: pad the shorter text so both stay centred
             n = max(len(text), len(en))
             tr_x[text] = (SCREEN_COLS - n) // 2
@@ -435,6 +446,10 @@ def build(src, dst):
         newaddr[text] = len(entries)
         entries.append((None, enc(text_p), enc(en)))
     for name, (pt, en) in EXTRA.items():
+        if name != 'str_ver':
+            n = max(len(pt), len(en))
+            assert n <= 30
+            pt, en = pt.center(n), en.center(n)
         entries.append((name, enc(pt), enc(en)))
     for pt_d, en_d in ((cart_asm.MENU_STRINGS, cart_asm.MENU_STRINGS_EN), (search_asm.STRINGS, search_asm.STRINGS_EN)):
         assert set(pt_d) == set(en_d)
@@ -466,7 +481,8 @@ def build(src, dst):
     # the default splash's tiles follow the strings in the English bank; the rest goes to bank 12
     # (always mapped at $8000), from TILES2_AT up to the build date
     tiles_off = (STR_BASE - 0x4000 + len(pool_pt) + 31) & ~31
-    part1 = spl_tiles[:BANK - tiles_off]
+    # Both TIA transfers need nonzero lengths, including compact logos.
+    part1 = spl_tiles[:min(BANK - tiles_off, len(spl_tiles) - 32)]
     part2 = spl_tiles[len(part1):]
     TILES2_AT = 0x9000
     if not part2 or TILES2_AT + len(part2) > 0x9ff0:
@@ -490,16 +506,15 @@ def build(src, dst):
     tables += '\noffs: .db ' + ','.join(str(i * stride) for i in range(len(THEMES)))
     words = [vce(c) for t in THEMES for c in theme_colors(t)]
     tables += '\ncolors: .dw ' + ','.join(str(w) for w in words)
-    # banner/help/splash data in bank 15 after the splash map, read through MPR3 ($6000)
-    blob15 = (w16(art.vce(c) for c in art.BANNER_PAL) + w16(art.vce(c) for c in art.SPLASH_PAL)
-              + w16(ban) + w16(help_row) + ts.blob())
+    # button and splash palettes in bank 15 after the splash map, read through MPR3 ($6000)
+    blob15 = (w16(art.vce(c) for c in art.BANNER_PAL) + w16(art.vce(c) for c in art.SPLASH_PAL))
     rom.put(foff(SPLASH_BANKS[1], 0x1000), blob15)
-    tsym.update({'B15_BANPAL': 0x7000, 'B15_SPLPAL': 0x7020, 'B15_BANMAP': 0x7040,
-                 'B15_HELPMAP': sym['str_help'], 'B15_BANTILES': 0x7100})   # help line: string bank
+    tsym.update({'B15_BANPAL': 0x7000, 'B15_SPLPAL': 0x7020,
+                 'B15_HELPMAP': sym['str_help'], 'XDP_TILES': 0x7000})   # help line: string bank
     tables += cart_asm.tables(enc)
     tsym.update({'SEARCH_BANK': SPLASH_BANKS[1], 'SEARCH_ENTRY': search_asm.ORG, 'MUS_IRQ': MUS_IRQ})
     tsym.update(extra_asm.ENTRY)
-    tsym.update({'CHEAT_BANK': cheat_asm.BANK, 'CHEAT_MENU': cheat_asm.MENU,
+    tsym.update({'CHEAT_BANK': cheat_asm.BANK, 'CHEAT_MENU': cheat_asm.MENU, 'CHEAT_BADGE': cheat_asm.MENU+6,
                  'CHEAT_PREPARE': cheat_asm.PREPARE, 'CHEAT_ARM': cheat_asm.ARM})
     # loading progress: the OS's RAM copy routine, rebuilt with a bar block per 8 KB bank
     lsym = {'PCNT': loader_asm.PCNT, 'BAR_FULL': 0x71c1}
@@ -528,7 +543,9 @@ def build(src, dst):
     csym.update({'HELPER_LEN': len(helper), **{'PATCH_SITE%d' % i: a for i, a in enumerate(sites)}})
     ccode, _ = assemble(cheat_asm.SRC + cheat_asm.strings(enc) + '\nhelper_data: .db ' + ','.join(map(str, helper)),
                         cheat_asm.ORG, csym)
-    assert cheat_asm.ORG + len(ccode) <= 0x8000
+    assert cheat_asm.ORG + len(ccode) <= 0x7000
+    assert len(ts.blob()) <= 0x1000
+    rom.put(foff(cheat_asm.BANK, 0x7000), ts.blob())
     rom.put(foff(cheat_asm.BANK, cheat_asm.ORG), ccode)
     print('  cheat bank %d bytes; RAM helper %d bytes' % (len(ccode), len(helper)))
     scode, _ = assemble(search_asm.SRC + search_asm.tables(enc), search_asm.ORG, dict(tsym))
@@ -553,8 +570,26 @@ def build(src, dst):
     rom.expect(foff(11, 0xad50), 'a2 00 a9 00 20 d5 ed')  # set_font_pal(0) after palette init
     rom.d[foff(11, 0xad55):foff(11, 0xad57)] = bytes([sym['splash_entry'] & 0xff, sym['splash_entry'] >> 8])
 
+    # OS4 file browser. Keep the two filename rows intact and reclaim
+    # BAT rows 30/31 for the help and page bars. Titles use rows 1..22.
+    def browser_byte(addr, old, new):
+        pos = foff(10, addr)
+        rom.expect(pos, old)
+        rom.d[pos + 1] = new
+
+    for pc in (0xa64a,0xa668,0xa7d9,0xa7f7,0xa879,0xb2df,0xb30d,0xb32b,
+               0xb422,0xb450,0xb46e,0xb4d9,0xb502,0xb520,0xb681,0xb69f,
+               0xb7a4,0xb7d1,0xb844,0xb8c2):
+        browser_byte(pc-1, 'a2 14 a9 00 20', 22)
+    browser_byte(0xa6f7, 'a2 13 a9 00', 21)
+    browser_byte(0xb393, '69 14 22 69 00', 22)
+    browser_byte(0xb56e, 'e9 14 22 e9 00', 22)
+    browser_byte(0xb659, 'a9 03 a0 0c', 1)
+    for pc in (0xb6fa,0xb780,0xb81e,0xb876,0xb8a9,0xbec9,0xbeee):
+        browser_byte(pc-1, 'a2 01 a9 00 20', 31)
+
     # 6. bank 0: SELECT/help hook + cls hook; vsync IRQ scrolls the BG by BG_SCROLL
-    jcode, jsym = assemble(JOYHOOK, MUS_IRQ, {k: tsym[k] for k in ('idle', 'banner_draw', 'action', 'hub', 'prog_setup', 'prog_erase', 'MUSIC_TICK')})
+    jcode, jsym = assemble(JOYHOOK, MUS_IRQ, {k: tsym[k] for k in ('idle', 'ui_draw', 'action', 'hub', 'prog_setup', 'prog_erase', 'MUSIC_TICK')})
     assert jsym['mus_irq'] == MUS_IRQ
     if 0xff63 + len(jcode) > 0xfff6: raise SystemExit('bank 0 hook overflow')
     rom.put(foff(0, 0xff63), jcode)

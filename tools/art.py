@@ -122,14 +122,23 @@ def banner_canvas(font, title):
     c = Canvas(256, 16, 1)
     # first/last pixel rows stay plain so a 1-line scroll offset never shows garbage
     c.rect(0, 1, 256, 1, 15); c.rect(0, 14, 256, 1, 15)
-    n = len(title)
-    tx = centred_text_x(n, 2)
-    # rainbow racing stripes left and right of the title
+    # Fit the 17-character title with a two-pixel gap between glyphs.
+    glyphs = []
+    for ch in title:
+        rows = font[(ch-32)*8:(ch-31)*8]
+        cols = [i for i in range(8) if any(v & (128 >> i) for v in rows)]
+        start, end = (min(cols), max(cols)) if cols else (0, 2)
+        glyphs.append((rows, start, end - start + 1))
+    width = sum(w*2+2 for _,_,w in glyphs)-2
+    tx = (256-width)//2
+    assert tx >= 0, width
     for i, col in enumerate(STRIPES):
         y = 3 + i * 2
-        c.rect(0, y, tx - 6, 2, col)
-        c.rect(tx + n * 16 + 4, y, 256 - (tx + n * 16 + 4), 2, col)
-    c.text(font, title, tx, 1, 2, gradient16, shadow=6)
+        c.rect(0, y, tx - 3, 2, col)
+        c.rect(256-tx+3, y, tx-3, 2, col)
+    for rows, start, w in glyphs:
+        c.glyph(rows, tx-start*2, 1, 2, gradient16, shadow=6)
+        tx += w*2+2
     c.rect(0, 0, 256, 1, 1); c.rect(0, 15, 256, 1, 1)
     return c
 
@@ -173,18 +182,15 @@ def icon_pill(word):
     return c
 
 
-def build_banner(font, enc, title='RETROGAMER POA'):
-    """-> dict(tiles, ban_map(64 words: BAT rows 30,31), help_map(32 words), pal, canvas)"""
+def build_icons():
+    """Only browser controls occupy the former title tile bank."""
     ts = TileSet(0x100)
-    can = banner_canvas(font, enc(title)[:-1])
-    tl = can.tiles()
-    ban = [(BANNER_PAL_NO << 12) | ts.add(t) for t in tl]   # 2 rows x 32
     icons = {}
     for lab in ('I', 'II'):
         icons[lab] = [(BANNER_PAL_NO << 12) | ts.add(t) for t in icon_round(lab).tiles()]
     for w in ('RUN', 'SEL'):
         icons[w] = [(BANNER_PAL_NO << 12) | ts.add(t) for t in icon_pill(w).tiles()]
-    return ts, ban, icons, can
+    return ts, icons
 
 
 def help_line(icons, enc, items, text_pal=1, cols=32, pad=None):
@@ -224,7 +230,7 @@ SPLASH_PAL = [
 ]
 
 
-def build_splash(font, enc, lines, title='RETROGAMER', sub='POA', ts=None):
+def build_splash(font, enc, lines, title='TurboEverdrive', sub='XDP', ts=None):
     """lines: [(text, colour_index)] drawn small under the logo. -> (TileSet, bat 32x64 words, canvas)
     Pass the TileSet of another language's splash as ts to share its tiles."""
     c = Canvas(256, 224, 1)
@@ -233,23 +239,41 @@ def build_splash(font, enc, lines, title='RETROGAMER', sub='POA', ts=None):
     for _ in range(26):  # a few stars on fixed tile-aligned spots keep the tile count low
         x = rnd.randrange(0, 32) * 8 + rnd.choice((2, 5)); y = rnd.randrange(0, 4) * 8 + rnd.choice((2, 5))
         c.set(x, y, rnd.choice((2, 12, 12)))
-    t = enc(title)[:-1]
-    grad3 = lambda py: (4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7)[min(py, 23)]
-    c.text(font, t, centred_text_x(len(t), 3) + 4, 40, 3, grad3, shadow=8)
-    s = enc(sub)[:-1]
-    grad4 = lambda py: (11, 11, 11, 11, 11, 11, 10, 10, 10, 10, 10, 10, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-                        13, 13, 13, 13, 13, 13, 13, 13)[min(py, 31)]
-    c.text(font, s, centred_text_x(len(s), 4) + 4, 72, 4, grad4, shadow=8)
+    # Scale the original font on a fixed pixel grid. Trim side bearings
+    # before fitting the wordmark so narrow letters have natural spacing.
+    def wordmark(text, width, top, height, colours):
+        glyphs = []
+        for ch in enc(text)[:-1]:
+            rows = font[8*(ch-32):8*(ch-31)]
+            cols = [i for i in range(8) if any(v & (128 >> i) for v in rows)]
+            glyphs.append((rows, min(cols), max(cols)-min(cols)+1))
+        gap = 2 if len(glyphs)>4 else 6
+        ink = width - gap*(len(glyphs)-1)
+        total = sum(g[2] for g in glyphs)
+        cursor = 0
+        for index,(rows,start,w) in enumerate(glyphs):
+            x0 = (256-width)//2 + index*gap + round(ink*cursor/total)
+            span = round(ink*(cursor+w)/total)-round(ink*cursor/total)
+            for y in range(height):
+                row = rows[y*7//height]
+                for x in range(span):
+                    if row & (128 >> (start + ((2*x+1)*w)//(2*span))):
+                        c.set(x0+x+1,top+y+2,8)
+                        c.set(x0+x,top+y,colours[y*len(colours)//height])
+            cursor += w
+    wordmark(title, 240, 24, 28, (2,4,5,5,6,6,7))
+    wordmark(sub, 120, 64, 35, (11,11,10,10,13,13,13))
     # rainbow band
     c.rect(0, 112, 256, 20, 15)
     for i, col in enumerate((14, 6, 5, 9, 10)):
         c.rect(0, 114 + i * 3, 256, 2, col)
-    y = 144
-    for text, colr in lines:
+    # Tile-aligned rows let both languages reuse the same font tiles.
+    rows = (136, 152, 160, 168, 184, 200, 208)
+    assert len(lines) <= len(rows)
+    for y, (text, colr) in zip(rows, lines):
         if text:
             e = enc(text)[:-1]
-            c.text(font, e, centred_text_x(len(e)), y, 1, colr)
-        y += 12
+            c.text(font, e, ((32 - len(e)) // 2) * 8, y, 1, colr)
     ts = ts or TileSet(0x200)
     tl = c.tiles()
     # screen row r shows BAT row (r + 30) % 32 because the mod scrolls the BG 16px

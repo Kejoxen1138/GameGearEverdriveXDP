@@ -77,3 +77,19 @@ Bank 4's previously unused area contains the menu and preflight code. It reads t
 Synthetic FAT32 card / synthetic ROM tests cover pack layout, IPS normal and RLE records across sector and bank boundaries, selection, exact flash payload substitution, rejected old-byte mismatch before any writes, cancellation, clean launch after a cheat, and no-database normal loading. A 128 KiB fixture verifies first-bank, middle-bank and final-byte edits. A separate local comparison found the complete unpatched flash-write trace identical to the official v20 release on the 16 KiB fixture. Regression from the older upstream tests requires the external `sdcard_dump` fixture, not present in the checkout used for development. The standalone CHEATS.DAT reader was tested with a deliberately fragmented FAT chain and the matching entry in a later cluster, and without RGPOA.DAT. Physical cartridge timing, fragmented ROMs, and other hardware revisions remain unverified. No release binary is published by this branch.
 
 See [hardware testing and recovery](HARDWARE_TESTING.md) for the emulator flash-path tests, passive diagnostic ROM and prerequisites for attempting a physical OS update.
+
+## Reviewed ROM compatibility
+
+The active tools use cheats/compatibility.json. New Adventure Island (U) was
+tested on a PC Engine GT with standalone copies adjusted by -512 bytes.
+This applies only to the listed SHA-256. The original IPS author's ROM hash
+remains unknown. The menu loader is still untested on hardware.
+
+Bind first, then filter the games array to compatibility == reviewed for a
+normal build. The packer independently checks the profile, corrected edits,
+expected bytes and ROM digest. Unknown catalogue entries require an explicit
+trial override (--accept-unverified-ips or allow_unverified=True). This
+cannot override a conflicting reviewed entry. Rebind old manifests.
+Keep source_rom in catalogue manifests. Custom direct edits remain caller
+supplied. On cartridge only the name, size and affected bytes are checked.
+Use the active repository tools, not the archived handoff kit.
