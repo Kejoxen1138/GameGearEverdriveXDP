@@ -44,4 +44,4 @@ python tools/cheatcatalog.py extract --download --out kyle-pce-cheats.json
 python tools/cheatcatalog.py extract --archive pcecheat.zip --out kyle-pce-cheats.json
 ```
 
-The importer verifies the archive SHA-256. It does not execute any upstream code. Copy the generated `CHEATS.DAT` to the root of the SD card **after physical cartridge validation of this experimental branch**. `TOS.PCE` remains unchanged on subsequent database updates; `RGPOA.DAT` remains a separate settings/artwork file. An existing legacy embedded cheat database is read only if a standalone file cannot be found.
+The importer verifies the archive SHA-256. It does not execute any upstream code. Copy the generated `CHEATS.DAT` to the `XDP` folder on the SD card. `TOS.PCE` remains unchanged on subsequent database updates; `RGPOA.DAT` remains a separate settings/artwork file. An existing legacy embedded cheat database is read only if a standalone file cannot be found.

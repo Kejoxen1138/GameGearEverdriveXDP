@@ -9,7 +9,7 @@ By **Matt Pearson**. It is a fork of **Retrogamer POA** by **Antonio & The Nobre
 | ![Splash screen](docs/screenshots/splash_en_current.png) | ![Browser](docs/screenshots/browser_en_current.png) |
 | ![Cheats](docs/screenshots/cheats_en.png) | ![Game screen with cover](docs/screenshots/capa.png) |
 
-> **Status: v27.** All included emulator tests pass. v25 was confirmed on one PC Engine GT with one v1 cartridge; v27 is awaiting its console test. Other consoles and clones are untested. Installing it rewrites the cartridge's OS, so **back up your SD card and keep a copy of your working `TOS.PCE` first**. You use it at your own risk.
+> **Status: v27.** All included emulator tests pass. v27 is reported working on one console with one v1 cartridge. Other consoles and clones are untested. Installing it rewrites the cartridge's OS, so **back up your SD card and keep a copy of your working `TOS.PCE` first**. You use it at your own risk.
 
 ## Quick start
 
