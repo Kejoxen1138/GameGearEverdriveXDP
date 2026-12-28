@@ -1,147 +1,158 @@
-# Turbo EverDrive / Turbo ED / FlashMaster / Turbo FlashMaster (v1) — Retrogamer POA
+> **v25-dev** — [Roms start folder and XDP data folder](docs/V25.md) · [Controls, expanded database and test limits](docs/V22.md).
 
-Firmware (OS) for **EverDrive / Turbo EverDrive / Turbo ED / FlashMaster / Turbo FlashMaster**, original cartridges and compatible clones (**v1 models**), for PC Engine / TurboGrafx-16. This unofficial fork builds on Retrogamer POA's mod of Krikzz's **Turbo EverDrive v1 OS**.
+# TurboEverdriveXDP
+
+Firmware (OS) for **EverDrive / Turbo EverDrive / Turbo ED / FlashMaster / Turbo FlashMaster v1**, originals and compatible clones, for PC Engine / TurboGrafx-16. This is a fork of the Retrogamer POA mod of Krikzz's **Turbo EverDrive v1 OS**.
 
 Original project: https://pcengine.antonioscartezzini.com.br/  
 Stock OS v4: https://krikzz.com/pub/support/turbo-everdrive/v1/os/v4/
 
-**Base version on main: PT-BR v20** · English and Portuguese (Menu > Language / Idioma) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
+**TurboEverdriveXDP v25-dev by Matt Pearson** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
 
-## English fork and ROM cheats — development
+> **Development firmware — emulator-tested and reported working on one physical v1 cartridge setup.** Other cartridges and clones are untested, and the cheat loader changes flash-programming timing. Keep your working firmware and SD card backed up.
 
-The [EN v21-dev development branch](../../tree/feature/rom-cheats) adds:
+![TurboEverdriveXDP splash](docs/screenshots/XDP-splash.png)
 
-- English by default, with Portuguese still available.
-- Selectable Game Genie-style ROM byte replacement and fixed-size IPS patches.
-- A per-game cheat menu matching the original theme, font and graphics.
-- An independent, editable SD-card cheat database (`CHEATS.DAT`).
-- An imported catalog of 154 patch groups for 125 source ROM names.
+![TurboEverdriveXDP About](docs/screenshots/XDP-about.png)
 
-[Development README](../../blob/feature/rom-cheats/README.md) · [Cheat documentation](../../blob/feature/rom-cheats/docs/ROM_CHEATS.md)
+## Features
 
-**Status:** the development firmware has passed its 10 self-contained regression tests in an emulator, but is not yet validated on physical v1 cartridges. The firmware on `main` remains the upstream v20 base and does not include these new features.
-
-![English splash screens](docs/screenshots/splashes_en.png)
-
-## Features of the original v20 mod
 
 | | |
 |---|---|
-| ![Menu](docs/screenshots/menu_en.png) | **English and Portuguese interface** with accented Portuguese characters, including upper-case characters, ü, º and ª. Retrogamer POA banner and button hints. |
-| ![Theme panel](docs/screenshots/painel.png) | **Theme panel** replaces cover artwork for folders, the root and games without a cover. The Retrochimp Games theme features the group's WhatsApp QR code and description, available in both languages. |
-| ![Cover](docs/screenshots/capa.png) | **Game cover artwork** appears when the cursor pauses. The artwork index includes 2,372 PC Engine and SuperGrafx filenames, including hacks, translations and Sounds. |
-| ![Game actions](docs/screenshots/acoes_en.png) | **Game action screen** (RUN or II): Load, Add to favorites / Remove favorite, Back. Left/right moves to the previous/next game in the folder. Loaded games appear in Recent. |
-| ![Main menu](docs/screenshots/menu_principal.png) | **Menu** (I at the root): Favorites, Recent, Search, About, Language and Music. |
-| | **Menu music** plays from startup through the OS screens, and stops automatically before loading a game. Toggle Menu > Music: On / Off with RUN; the choice is stored in `RGPOA.DAT`. [Original project preview](docs/musica.wav). |
-| | **Two languages in the same OS**: in Menu > Language / Idioma, press RUN to switch between Portuguese and English. The choice is saved in `RGPOA.DAT` and applies at the next boot, including the splash screen. The browser, game action screen, menu, lists, search, About, loading messages and button hints all switch. |
-| ![Favorites](docs/screenshots/favoritos.png) | **Favorites and recent games**: choosing an entry jumps to its folder, highlights the game and opens its action screen. Lists are saved in `RGPOA.DAT`. |
-| ![Search](docs/screenshots/busca_teclado.png) | **Whole-card search**: type part of a name with the on-screen keyboard (D-pad + II; I deletes; RUN searches). All folders are scanned read-only. |
-| ![Results](docs/screenshots/busca_resultados.png) | **Search results**: up to 64 case-insensitive matches. Choosing one jumps to that game, as with favorites. |
-| ![About](docs/screenshots/sobre.png) | **About screen** with mod version, build date/time and credits. |
-| ![Loading](docs/screenshots/carregando.png) | **Loading progress bar** and translated loading and update messages. |
+| ![English browser](docs/screenshots/browser_en_current.png) | **English interface**, using the original PC Engine font and Retrogamer POA banner and button hints. Portuguese is still available, including the accented glyphs. |
+| ![Game cover](docs/screenshots/capa.png) | **Game cover artwork** appears when the cursor pauses. The upstream artwork database covers 2,372 PC Engine and SuperGrafx filenames, including hacks, translations and Sounds. |
+| ![Game actions](docs/screenshots/game_actions_en.png) | **Game action screen** (RUN or II): Load, Add to favorites / Remove favorite, Back. Left/right moves to the previous/next game in the folder. Loaded games appear in Recent. SELECT opens Cheats. |
+| ![Cheats](docs/screenshots/cheats_en.png) | **Selectable ROM cheats and IPS patches**: choose a group per game, then load with that patch. Original ROM files remain unchanged. The standalone `CHEATS.DAT` is separate from the firmware and settings. The included catalog contains 154 patch groups for 125 source ROM names. |
+| ![Main menu](docs/screenshots/menu_en_current.png) | **Menu** (I at the root): Favorites, Recent, Search, About, Language and Music. |
+| | **Menu music**: the original chiptune plays from startup through the OS screens, and stops automatically before loading a game. Toggle Menu > Music: On / Off; the choice is stored in `RGPOA.DAT`. [Original project preview](docs/musica.wav). |
+| ![Language menu](docs/screenshots/menu_en.png) | **Two languages**: English is the default even on older cards. Menu > Language switches immediately between English and Portuguese, and the choice is saved in `RGPOA.DAT` for next boot, including the splash screen. |
+| | **Favorites and recent games**: choose an entry to jump to the folder, highlight the game and open its action screen. Stored in `RGPOA.DAT`. |
+| ![Search keyboard](docs/screenshots/search_en_current.png) | **Whole-card search**: type part of a name with the on-screen keyboard (D-pad + II; I deletes; RUN searches). All folders are scanned read-only. |
+| | **Search results**: up to 64 case-insensitive matches. Choosing one jumps to that game, as with favorites. |
+| ![About](docs/screenshots/about_en_current.png) | **About screen**: mod version, build date/time and original credits. |
+| | **Loading progress bar** uses the XDP palette, with translated loading and update messages. |
 
-Some historical screenshots show the Portuguese interface. Themes can be changed by tapping and releasing SELECT, and are saved on the SD card. Each theme has its own colors and may have its own banner and splash; the progress bar follows the theme. The upstream release has ten themes in this order: Original (Retrogamer POA), Retrochimp Games (Arnaldo's group), Maddrugamers (YouTube channel), and Retrogamer POA Green Phosphor, Amber, Blue, Brazil, Synthwave, Turbo and Paper.
+### Personal artwork
 
-![Themes](docs/screenshots/temas.png)
-
-![Banners](docs/screenshots/banners.png)
-
-![Portuguese splash screens](docs/screenshots/splashes.png)
-
-### Create your own themes and banners
-
-Themes live in `RGPOA.DAT`, so themes can be added, edited or removed without reflashing the OS:
-
-1. Edit `themes/themes.json`. A theme has a name, colors in `[R, G, B]` (0–7), and an optional `"banner": "filename.png"`. The file order determines the SELECT order (maximum 32 themes).
-2. Banners: **256×16 PNG**, up to **15 colors**, in `themes/banners/`. Splash: **256×224 PNG**, up to **15 colors** and 512 distinct 8×8 tiles, in `themes/splashes/` (the `splash` field). Colors are converted to the PC Engine palette (8 levels/channel). Example assets are generated by `python tools/theme_art.py` and `python tools/splash_art.py`.
-3. Generate the DAT using `python tools/artpack.py --keep <SD-card RGPOA.DAT>` to retain the theme, favorites and recents, then copy it to the SD root.
-
-Without `RGPOA.DAT` (or if it contains no themes), the firmware uses eight built-in themes and the default banner. At startup, a splash is shown for two seconds; any button skips it.
+TurboEverdriveXDP ships with one built-in splash. The optional cover database stores covers, preferences, favourites and recents. To replace just the boot artwork, use [the personal artwork tool](docs/V22.md#personal-artwork). No theme selector is present.
 
 ## Controls
 
-| Button | Action |
-|---|---|
-| II | Open a folder, or open a game's action screen |
-| RUN | Open a game's action screen (Load is selected; RUN again loads) |
-| I | Go up one folder; at the root, open the main menu |
-| SELECT (tap) | Change the theme (saved) |
-| D-pad | Navigate; left/right change page |
+| Context | Button | Action |
+|---|---|---|
+| Browser | **II / RUN** | Open a folder (II); open a game's action screen (II or RUN). |
+| Browser | **I** | Parent folder; at the root, open Menu. |
+| Browser | **D-pad** | Navigate; left/right change page. |
+| Game actions | **RUN / II** | Confirm highlighted action. Load starts the game without cheats. |
+| Game actions | **SELECT** | Open the cheat chooser for the selected game. |
+| Game actions | **Left / Right** | Previous / next game in the folder. |
+| Cheat chooser | **Up / Down** | Highlight a group. |
+| Cheat chooser | **SELECT** | Toggle a group. |
+| Cheat chooser | **RUN / II** | Load the marked groups or the highlighted group if none are marked. |
+| Cheat chooser | **I** | Cancel and return to normal game actions. |
 
-## Installation — upstream v20 only
+## ROM cheats and IPS patches
 
-1. Download the matching upstream v20 release ZIP from the [original project](https://pcengine.antonioscartezzini.com.br/).
-2. **Back up your SD card** (see [Safety](#safety)).
-3. Copy `TOS.PCE` and `RGPOA.DAT` to the SD root.
-4. Switch on the console, select `TOS.PCE` and press RUN. Do not power off during the OS update.
+The cheat data is **not hardcoded** in the firmware. The original source ROM stays on the SD card; selected, verified replacement bytes are substituted as the game is transferred into cartridge flash. This is Game Genie-style ROM patching, not runtime RAM freezing.
 
-`RGPOA.DAT` may appear in the root browser; leave it there. It contains artwork, the selected theme, favorites and recents. Without it, the mod still runs, but those features are unavailable.
+The [external Kyle PC Engine catalog](cheats/kyle-pce-cheats.json) has **125 source ROM names, 154 patch groups and 180 replacement bytes** from the original IPS archive. All groups change only one to three bytes. It is editable JSON; it is not itself the on-cart binary.
 
-Version 8 introduced the v3 DAT format. Older DAT files are ignored and must be replaced with a compatible file. Experimental favorites and recent entries from v7 are not carried forward.
+1. Bind catalog entries to the ROM collection on your own SD card:
 
-### Limitations
+   ```sh
+   python tools/cheatcatalog.py bind --catalog cheats/kyle-pce-cheats.json \
+       --rom-dir /path/to/SD --out cheats-local.json --report unmatched.json
+   ```
 
-- Krikzz's stock OS displays a maximum of **224 entries per folder**. Split larger collections into subfolders; search may find entries beyond that limit but cannot navigate to them.
-- Global search scans all folders each time: roughly 1.5 s for 1,000 files, and 8–10 s for 6,000 (upstream measurements).
+2. Review exact matches, game region, revision and header convention. The archive has no source ROM checksums, so the generated local SHA-256 cannot prove the patch author's intended revision. Unmatched, ambiguous, hacked, translated or unsupported filenames are reported rather than silently guessed. See the [catalog guide](cheats/README.md) for explicit mappings.
+3. Build the card database after review:
+
+   ```sh
+   python tools/cheatpack.py build --manifest cheats-local.json \
+       --rom-dir /path/to/SD --out CHEATS.DAT --accept-unverified-ips
+   ```
+
+4. Put `CHEATS.DAT` in the `XDP` folder (or the SD root). Open a game and press SELECT. RUN/II loads the highlighted group; I cancels. Normal Load remains cheat-free. Future edits only require replacing `CHEATS.DAT`, **not** `TOS.PCE` or `RGPOA.DAT`.
+
+### Cheat limits and compatibility
+
+- 1–4 named groups per game, up to 16 non-overlapping replacement bytes per launch, up to 1,023 game records.
+- Unheadered, 8 KiB-aligned `.pce`/`.sgx` ROM files up to 1 MiB; ASCII filename up to 51 characters. No SF2 special mapper, RAM pokes, IPS expansion/truncation or large translation patches.
+- Fixed-size IPS files and direct offset/value edits are supported. Each original byte affected by the group is checked before programming; the normal flash-loading path is retained if no cheat is selected.
+- Standalone `CHEATS.DAT` follows FAT cluster chains even if fragmented. A legacy embedded `RGPOA.DAT` cheat extension is used only if the standalone file is not found.
+- Emulator tests pass and v25 is reported working on hardware, but most individual cheats have not been tried in play and exact ROM revision compatibility is unverified. A rejected patch, absent database or unavailable cheat returns to the game actions without enabling cheats.
+
+Read [ROM cheat implementation and file format](docs/ROM_CHEATS.md) for details, custom entries and the external importer.
+
+## Installation and SD card structure
+
+Build `TOS.PCE` (see below), copy it to the SD root, select it in the browser and press RUN. The card layout is:
+
+```text
+SD root/
+  TOS.PCE       # OS update image
+  XDP/
+    RGPOA.DAT   # artwork and saved settings (optional)
+    CHEATS.DAT  # separate optional ROM cheat database
+  Roms/         # your own ROMs, organised into folders; opened at startup
+```
+
+Back up the entire SD card first. Never power off during the OS update. Each data file is looked up in `XDP` first and then in the SD root, so cards made for v24 and earlier keep working; v24 and earlier only look in the root. Without it, the firmware retains its built-in artwork and the independent cheat database but does not have stored artwork, favorites, recents or settings. The v3 `RGPOA.DAT` format is required; earlier v2 files are ignored. Legacy language byte `0` now defaults to English; select Portuguese explicitly in Menu > Language to preserve that preference. Byte `1` remains English, and `2` is explicit Portuguese.
+
+To restore the stock OS, use the matching original `tos.pce` from Krikzz, copied as `TOS.PCE` to the SD root, and select RUN. This is the upstream recovery procedure, not a guarantee of recovery from all flash failures.
+
+### Original OS limitations
+
+- The stock OS displays a maximum of **224 entries per folder**. Split large collections into subfolders; search may find an item beyond the limit but cannot navigate to it.
+- Global search scans all folders each time: roughly 1.5 s for 1,000 files, 8–10 s for 6,000 (upstream measurements).
 - After jumping to a game from favorites or recents, I returns to the root, rather than its parent folder.
 - Up to 56 favorites and 14 recent games.
 
-### Return to the original OS
-
-Use the matching original `tos.pce` from Krikzz (linked above), copy it to the SD root as `TOS.PCE`, select it and press RUN. This is the upstream procedure, not a guarantee of recovery from all flash failures.
-
 ## Safety
 
-Krikzz's OS programs the cartridge's OS flash when `TOS.PCE` is run. The original mod does not change this process.
+Krikzz's OS programs the cartridge's resident OS flash when `TOS.PCE` is run. The stock update path is retained, although shared loader and presentation routines have changed. The emulator records identical stock and mod update command sequences for a valid 128 KiB image; real flash timing and power-loss recovery are not verified. The cartridge and host packer both refuse cheat entries targeting `TOS.PCE`. See the [safe hardware testing plan](docs/HARDWARE_TESTING.md) and its standalone passive diagnostic before attempting any update.
 
-The mod writes only inside the first eleven sectors of `RGPOA.DAT`: sector 0 (settings), 1–8 (favorites), and 9–10 (recents). Before a write it rereads the sector and checks its signature and refuses sectors outside those eleven or outside FAT32 data. A fragmented DAT may fail this signature check and prevent writing. FAT and directories are never written. Always back up the SD card before installing firmware.
+The mod's only SD writes are within the first eleven sectors of `RGPOA.DAT`: sector 0 (settings), 1–8 (favorites), 9–10 (recents). Before a write it rereads the sector and verifies its signature (`RGPOA-DAT-v3` at sector 0, `RGPOA-SLOT` plus type and sector number elsewhere); it refuses sectors outside those eleven or outside FAT32 data. The legacy `RGPOA.DAT` expects contiguous sectors; a wrong signature prevents writes. The standalone cheat database and game ROMs are read-only to the mod. FAT and directories are never written. Nonetheless, always back up the card before installation.
 
-## Generate cover artwork for your games
+## Cover artwork: generate `RGPOA.DAT` for your games
 
-The upstream release includes a DAT for the author's `GAMES_PCENGINE` collection. To generate one for your own games:
+The upstream pack supports its `GAMES_PCENGINE` collection. To generate one for your own games:
 
 ```sh
 pip install pillow
 python tools/scrape.py <rom_folder> [another_folder ...]  # Match ROMs to covers
-python tools/artpack.py                                 # Generate out/RGPOA.DAT
-python tools/artpack.py --keep /path/to/SD/RGPOA.DAT      # Preserve settings and lists
+python tools/artpack.py                                   # out/RGPOA.DAT
+python tools/artpack.py --keep /path/to/SD/RGPOA.DAT       # Keep saved settings and lists
 ```
 
-The scraper first matches ROM CRC32 (No-Intro from libretro-database), then approximate titles. Cover artwork comes from [libretro-thumbnails](https://github.com/libretro-thumbnails) (PC Engine and SuperGrafx); downloaded images are stored in `art_cache/img/`.
+The scraper first matches ROM CRC32 (No-Intro from libretro-database), then approximate titles if needed. Covers come from [libretro-thumbnails](https://github.com/libretro-thumbnails) (PC Engine and SuperGrafx); downloaded images are in `art_cache/img/`. The cartridge identifies games by filename, so games with identical filenames in different folders use the same cover. Regenerate after adding or renaming ROMs; use `--keep` to preserve settings and lists. If the cover is already in the pack under another filename, `python tools/artlink.py IN.DAT artwork/links.json OUT.DAT` adds the new name to the index without rebuilding. Cheat matching is deliberately more conservative than artwork matching.
 
-The cartridge identifies games by filename, so games with identical filenames in different folders display the same cover. Regenerate after adding or renaming ROMs; use `--keep` to preserve the saved theme, favorites and recents.
-
-## Build the firmware
+## Build and test
 
 Requires Python 3 and Pillow. The matching original OS is downloaded automatically from Krikzz and checked against its MD5.
 
 ```sh
 python tools/build.py         # out/TOS.PCE
-python tools/run_tests.py     # All tests in parallel; or specify test names
-python tools/test_mod.py      # Headless emulator: splash, menu, about, themes, loading
-python tools/test_v3.py       # Artwork and theme persistence (needs sdcard_dump)
-python tools/test_v7.py       # Game actions, favorites and recents
-python tools/test_v8.py       # Menu, lists and game navigation
-python tools/test_v9.py       # II, SELECT (theme), splash
-python tools/test_v10.py      # Theme and banner data
-python tools/test_v11.py      # Global search
-python tools/test_v12.py      # Progress bar and flash-write regression
-python tools/test_v14.py      # Themed splash and progress bar
-python tools/test_v15.py      # Left/right in game actions
-python tools/test_v18.py      # Languages and persistence
-python tools/test_v19.py      # Theme panel
-python tools/test_v20.py      # Music toggle, persistence and loading
-python tools/screenshots.py   # Generate docs/screenshots/
+python tools/test_cheats.py    # Self-contained synthetic FAT32/ROM tests
+python tools/test_flash_paths.py  # Compare OS update and game-load command traces
+python tools/test_probe.py     # Passive diagnostic tests (two mapper scenarios)
+python tools/build_probe.py    # Standalone ordinary diagnostic HuCard, out/PROBE.PCE
+python tools/cheat_screenshots.py  # Current English UI previews, no game ROMs
+python tools/run_tests.py      # Upstream regression tests, in parallel
 ```
 
-For a new firmware version, increase `MOD_VERSION` in `tools/build.py`.
+The historical integration suite and `tools/screenshots.py` require the upstream local `sdcard_dump` fixture (not distributed here); `test_v12.py` also needs a previous-release image. Those tests cannot be claimed as passed without those inputs. The self-contained cheat/UI tests cover standalone and legacy databases, corrupted source bytes, direct and IPS edits, fragmented cheat data, no settings file, cancellation, clean loads, large synthetic ROMs, imported catalog structure, English default and Portuguese persistence, theme and cursor consistency. They do not model physical flash timing.
 
-Technical details are in [docs/TECNICO.md](docs/TECNICO.md); release history is in [CHANGELOG.md](CHANGELOG.md). English translations of those documents are available in the [development branch](../../tree/feature/rom-cheats).
+For upstream test details see `tools/test_v3.py` (covers/theme), `test_v7.py` (game actions/lists), `test_v8.py` (menu/navigation), `test_v9.py` (buttons/splash), `test_v10.py` (external themes/banners), `test_v11.py` (search), `test_v12.py` (progress), `test_v14.py` (theme splash), `test_v15.py` (previous/next), `test_v18.py` (languages), `test_v19.py` (theme panel), `test_v20.py` (music behavior). `MOD_VERSION` in `tools/build.py` identifies the fork build. The original graphics and optional bilingual theme assets are retained.
+
+See the [technical documentation](docs/TECNICO.md) (English translation, original filename retained), [cheat formats and implementation](docs/ROM_CHEATS.md), and [changelog](CHANGELOG.md).
 
 ## Credits and notices
 
-- Original mod: **Retrogamer POA**, by Antonio & The Nobre.
-- Original Turbo EverDrive OS, hardware and firmware: **Krikzz** (krikzz.com). This project is unofficial.
-- Covers: [libretro-thumbnails](https://github.com/libretro-thumbnails). Artwork belongs to its respective owners.
-- No game ROMs are distributed here.
-- The tools' source code (`tools/`) is under the MIT license ([LICENSE](LICENSE)).
+- Original mod: **Retrogamer POA**, by Antonio & The Nobre. The splash and About screens credit the original authors.
+- Original OS, Turbo EverDrive hardware and firmware: **Krikzz** (krikzz.com). Unofficial fork; not affiliated with Krikzz.
+- Cover artwork: [libretro-thumbnails](https://github.com/libretro-thumbnails); artwork belongs to its respective owners.
+- Cheat catalog: Kyle's [PC Engine Cheat Codes](https://www.pcengine-fx.com/forums/index.php?topic=15701.0). See [catalog provenance](cheats/README.md); the original IPS ZIP is not redistributed.
+- No game ROMs or stock OS binaries are distributed in this source branch.
+- Tools source code is MIT-licensed ([LICENSE](LICENSE)).

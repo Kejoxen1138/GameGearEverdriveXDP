@@ -61,7 +61,7 @@ sp0 = sp(m)
 m.press('RUN', 3, 10)
 for f in range(300):
     m.run_frames(2)
-    if any('Carregar' in l for l in txt(m)): break
+    if any('Load' in l for l in txt(m)): break
 print('after go, frames %d:' % (f * 2), txt(m, 2, 6), '| sp', hex(sp(m)))
 m.render(os.path.join(OUT, 'v8_go.png'))
 m.press('I', 3, 90)
@@ -72,7 +72,7 @@ print('I again -> root?', txt(m, 3, 6))
 m.press('I', 3, 60); m.press('DOWN', 2, 10); m.press('RUN', 3, 80)
 print('recents:', txt(m, 2, 8)); m.render(os.path.join(OUT, 'v8_recents.png'))
 m.press('I', 3, 40); m.press('DOWN', 2, 10); m.press('DOWN', 2, 10); m.press('RUN', 3, 60)
-print('about:', [l for l in txt(m) if 'Vers' in l])
-m.press('I', 3, 60); print('back to menu:', [l for l in txt(m) if 'Favoritos' in l or 'Sobre' in l])
+print('about:', [l for l in txt(m) if 'Version' in l])
+m.press('I', 3, 60); print('back to menu:', [l for l in txt(m) if 'Favorites' in l or 'About' in l])
 m.press('I', 3, 90); print('browser:', txt(m, 3, 6))
 print('writes (relative):', sorted({e[1] - lba0 for e in sd.log if e[0] == 'write'}))

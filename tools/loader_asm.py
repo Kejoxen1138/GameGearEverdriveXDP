@@ -261,6 +261,15 @@ prog_setup:             ; copy phase. X = number of 8 KB banks to copy
     jsr bar_frame
     sty LD_STEP_RAM     ; patch the routine's "lda #step"
     sty PCNT
+    ; bar_frame uses $2046, which is subsequently reused by the cheat helper.
+    tma #$08
+    pha
+    lda #CHEAT_BANK
+    tam #$08
+    jsr CHEAT_PREPARE
+    pla
+    tam #$08
+    jsr bf_addr         ; cheat_prepare uses the VDC; restore the bar write address
     rts
 
 prog_erase:             ; erase phase: a block walks along the empty bar while the chip works

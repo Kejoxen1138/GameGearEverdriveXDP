@@ -14,7 +14,7 @@ def check(what, ok):
     print(('ok   ' if ok else 'FAIL ') + what)
     if not ok: fails.append(what)
 
-def boot(lang=0, theme=None):
+def boot(lang=2, theme=None):
     dat = bytearray(open(os.path.join(OUT, 'RGPOA.DAT'), 'rb').read())
     dat[24] = lang
     if theme is not None: dat[16] = theme
@@ -52,7 +52,7 @@ def load_game(m):
     m.run_frames(200)
     return game, loading, h.hexdigest()
 
-# Portuguese (default): menu has the new option
+# Explicit Portuguese: menu has the new option
 m, sd, lba0, spl = boot()
 check('PT: MPR2 = bank 3', m.mpr[2] == 3)
 check('PT: help line', 'Abrir' in screen(m) and 'Tema' in screen(m))
@@ -81,7 +81,7 @@ check('EN search screen', 'Search game' in screen(m) and 'Space' in screen(m))
 m.press('I', 3, 60)                      # search -> menu
 for _ in range(2): m.press('DOWN', 2, 10)   # the cursor stays on Search: down to Language
 m.press('RUN', 3, 90)
-check('switch back: Portuguese, byte 24 = 0', 'Idioma: Portugu' in screen(m) and sd.block(lba0)[24] == 0 and m.mpr[2] == 3)
+check('switch back: Portuguese, byte 24 = 2', 'Idioma: Portugu' in screen(m) and sd.block(lba0)[24] == 2 and m.mpr[2] == 3)
 
 # English saved: boots in English; loading writes the same flash data as Portuguese
 e, _, _, spl_e = boot(lang=1)
@@ -90,7 +90,7 @@ check('EN boot: splash shown (%d frames)' % spl_e, spl_e > 100)
 import struct
 dat = open(os.path.join(OUT, 'RGPOA.DAT'), 'rb').read()
 tt = struct.unpack_from('<I', dat, 20)[0] * 512 + 32       # theme 1 (Retrochimp Games)
-for lang, off in ((0, 22), (1, 26)):
+for lang, off in ((2, 22), (1, 26)):
     t1, _, _, spl1 = boot(lang=lang, theme=1)
     sec = struct.unpack_from('<I', bytes(t1.ram[0x58:0x5c]))[0]
     check('theme 1 lang %d: splash sector %d (table %d), shown %d frames'
@@ -99,7 +99,7 @@ for lang, off in ((0, 22), (1, 26)):
 game_e, loading_e, he = load_game(e)
 check('EN game screen', 'Load' in game_e and 'Add to favorites' in game_e)
 check('EN loading screen', 'Loading...' in loading_e)
-p, _, _, _ = boot(lang=0)
+p, _, _, _ = boot(lang=2)
 game_p, loading_p, hp = load_game(p)
 check('PT game screen', 'Carregar' in game_p)
 check('same flash writes PT/EN', he == hp)

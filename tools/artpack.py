@@ -8,7 +8,7 @@ Layout v3 (512-byte sectors, offsets relative to the file start):
   1..8          favourites, 9..10 recents: "RGPOA-SLOT" kind('F'/'R') rel_sector 0 0 0 0,
                 then 7 entries x 64 bytes: dir cluster u32 (0 = empty), seq u16, file cluster u32, name[54]
   header byte 19 = number of themes, bytes 20-23 = sector of the theme table (0 = built-in themes),
-                byte 24 = language (0 Portuguese, 1 English; written by the cart)
+                byte 24 = language (0 legacy default -> English, 1 English, 2 explicit Portuguese)
   theme table   32 bytes per theme: 9 colours (u16, VCE format, slot order of build.SLOTS),
                 banner sector u32 (0 = default banner), splash sector u32 (0 = default),
                 English splash sector u32 (0 = same as the Portuguese one, always < 65536),
@@ -220,15 +220,15 @@ def build(sd, out, theme=0, keep=None):
     slots += [slot_sector('R', REC_BASE + i) for i in range(REC_SECTORS)]
     if keep:
         old = open(keep, 'rb').read()
-        lang = 0
-        if old[:11] == b'RGPOA-DAT-v': theme = old[16]; lang = old[24] & 1
+        lang = 1
+        if old[:11] == b'RGPOA-DAT-v': theme = old[16]; lang = 2 if old[24] == 2 else 1
         same = old[:12] == MAGIC[:12]  # slot entries changed format in v3
         if same:
             slots = [bytearray(old[(1 + i) * 512:(2 + i) * 512]) for i in range(len(slots))]
         print('kept from %s: theme %d, language %d%s' % (keep, theme, lang, ', favourites + recents' if same else ''))
     data = bytearray()
     hdr = bytearray(512); hdr[:16] = MAGIC; hdr[16] = theme; hdr[17] = nb; hdr[18] = 3
-    hdr[24] = lang if keep else 0
+    hdr[24] = lang if keep else 1
     data += hdr
     for sec in slots: data += sec
     for b in buckets:
@@ -242,14 +242,7 @@ def build(sd, out, theme=0, keep=None):
         hdr[:4] = ART_MAGIC
         for i, c in enumerate(colors): struct.pack_into('<H', hdr, 8 + i * 2, vce(c))
         data += hdr + artconv.sprite_cells(idx)
-    tsec = len(data) // 512
-    tdata, tcount = theme_section(tsec)
-    if tcount:
-        data += tdata
-        data[19] = tcount
-        struct.pack_into('<I', data, 20, tsec)
-        if theme >= tcount: data[16] = 0
-        print('themes: %d, theme data %d KB' % (tcount, len(tdata) // 1024))
+    data[16] = 0  # no legacy theme selection
     open(out, 'wb').write(data)
     print('%s: %d games, %d images, %d index sectors, %.1f MB'
           % (out, len(entries), len(order), nb, len(data) / 1e6))

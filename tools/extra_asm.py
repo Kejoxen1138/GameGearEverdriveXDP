@@ -75,7 +75,7 @@ gn_file:
     cla
     sta [$00],y
     lda NIDX
-    jsr div20
+    jsr div22
     ldy #$09
     sta [$00],y
     sta TMP

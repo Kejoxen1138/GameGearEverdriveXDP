@@ -1,104 +1,118 @@
-# Histórico
+# Changelog
 
-## PT-BR v20
-- **Música no menu**: trilha chiptune original (8 compassos em lá menor, 150 BPM, 4 canais: melodia, baixo, arpejo e bateria), tocando desde a abertura em todas as telas do OS. Para antes de carregar um jogo.
-- Menu > **Música: Ligada / Desligada**, salvo no `RGPOA.DAT` (byte 26). Vem ligada.
+## EN v25-dev — start folder and tidy card, reported working on hardware
+- The browser opens the `Roms` folder once at startup if the card has one. Back still returns to the SD root and stays there. Without a `Roms` folder it starts at the root as before.
+- `CHEATS.DAT` and `RGPOA.DAT` are looked up in the `XDP` folder first, then in the SD root. `TOS.PCE` stays in the root.
+- Fixed Favorites and Recent for a game that is alone in its folder: the wrong folder was saved, so choosing it went to the SD root. Entries saved wrongly by older versions must be added again.
+- `tools/artlink.py` adds filenames to the cover index for artwork already in the pack; `artwork/links.json` lists the 64 names used on the test card.
+
+## EN v21-dev — fork development, not a hardware-validated release
+- Reject the reserved OS-update filename in the on-cartridge cheat chooser. Added stock/mod flash command trace tests, a standalone passive mapper diagnostic and a staged hardware validation/recovery guide.
+- English is the default on fresh and legacy cards, while Portuguese remains selectable and persistent. `RGPOA.DAT` byte 24: 0 (legacy default) or 1 = English, 2 = explicitly selected Portuguese.
+- Game actions now offer SELECT to open a themed cheat chooser. The game name, original font/banner, existing menu palettes, visible `>` cursor and button footer are retained. The chooser also has Portuguese interface strings.
+- Checked ROM byte replacement during game loading, selectable fixed-size IPS groups, standalone read-only `CHEATS.DAT` and a compatible legacy DAT extension. Up to four groups per game, one enabled per launch, 16 changed bytes per group.
+- Imported Kyle's 154 IPS groups (125 source ROM names) into an external, editable JSON catalog; local ROM matching and SHA-256 binding tools build the card database, without adding game-specific data to firmware code.
+- English project documentation, cheat installation guide and current emulator screenshots. Self-contained emulator tests cover clean loading, cheat selection, source-byte rejection, FAT fragmentation, no settings file, and language/theme behavior. Real hardware timing remains unverified.
+
+## PT-BR v20 (upstream)
+- **Menu music** plays from startup on all OS screens and stops before game loading.
+- Menu > Music: On / Off is saved in `RGPOA.DAT` byte 26. On by default.
 
 ## PT-BR v19
-- **Quadro do tema no navegador**: um tema pode ter uma imagem 96×128 no `RGPOA.DAT` que aparece no lugar da capa quando o item selecionado não tem capa (pastas, raiz, jogos sem capa). O **Retrochimp Games** mostra o QR code do WhatsApp do ADM e a frase do grupo, em português ou inglês conforme o idioma.
-- Ao trocar de tema com SELECT, a capa / o quadro é recarregado.
+- **Browser theme panel**: a theme can include a 96×128 image in `RGPOA.DAT`, shown instead of a cover when the selected item has none (folders, root, games without artwork). Retrochimp Games shows the administrator's WhatsApp QR code and group text, in Portuguese or English.
+- Changing the theme with SELECT reloads the cover or panel.
 
-## PT-BR v18.1 (só o RGPOA.DAT)
-- Splash do tema **Retrochimp Games**: "Grupo para importação de jogos japoneses baratos! Contate o ADM no WhatsApp" + QR code do WhatsApp do ADM (português e inglês).
+## PT-BR v18.1 (`RGPOA.DAT` only)
+- Retrochimp Games splash: description of the group for importing inexpensive Japanese games, with the administrator's WhatsApp QR code (both languages).
 
 ## PT-BR v18
-- **Português e inglês no mesmo OS**: nova opção **Idioma / Language** no menu (I na raiz). RUN troca na hora e a escolha fica salva no `RGPOA.DAT` (byte 24); o console já liga no idioma salvo.
-- Em inglês mudam todas as telas: textos do OS original (de volta ao inglês original), menu, tela do jogo, listas, busca, Sobre, carregamento, linha de ajuda e as splashes (a padrão e as dos temas, que ganharam versão em inglês no `RGPOA.DAT`).
-- Testes ~8× mais rápidos: o emulador pula o laço em que o OS espera o próximo quadro (a bateria toda leva ~40 s).
+- **Portuguese and English in the same OS**: new Language option in the root Menu (I). RUN switches immediately; the choice is saved in `RGPOA.DAT` byte 24 and restored at startup.
+- English updates all screens, including original OS text, menu, game actions, lists, search, About, loading, help line and standard/theme splashes. Theme splash data gained an English version.
+- Tests approximately eight times faster: emulator skips the OS frame-wait loop; the upstream suite takes about 40 seconds.
 
-## PT-BR v17.1 (só o RGPOA.DAT)
-- Splash do tema **Retrochimp Games**: "Grupo criado pelo Arnaldo / Itens do Japão a preços baixos / Informações no WhatsApp".
+## PT-BR v17.1 (`RGPOA.DAT` only)
+- Retrochimp Games splash: group created by Arnaldo, low-priced Japanese items and WhatsApp information.
 
 ## PT-BR v17
-- **Corrige o carregamento de jogos, que estava quebrado na v15 e na v16** (a tela de carregar bugava e o jogo não iniciava). A rotina do OS que lia a data também faz parte da sequência que inicia o jogo, e as duas versões tinham mexido nela. Ela voltou a ser a original.
-- A data e a hora de compilação agora ficam no próprio OS (banco 12) e a tela Sobre lê de lá.
+- **Fixes game loading, which was broken in v15 and v16**. The loading screen malfunctioned and the game did not start. The original OS date-reading routine is also part of the launch sequence; both versions had modified it. It was restored.
+- Build date and time now reside in the OS itself (bank 12); About reads them there.
 
 ## PT-BR v16
-- **Data/Hora Compil.** corrigidas de novo: na v15 a leitura passou para o banco `$00` da flash, mas no cartucho esse banco também não é o OS (aparecia 09.12.2176 06:26:38). Agora a data e a hora ficam gravadas direto no código, sem ler a flash.
+- **Build date/time** fixed again: v15 read flash bank `$00`, which is not the OS on the cartridge either (it displayed 09.12.2176 06:26:38). This version embedded the date/time directly in the code, without reading flash.
 
 ## PT-BR v15
-- **Tela do jogo: ← / →** passam para o jogo anterior / seguinte da pasta (capa, favorito, Carregar e Voltar acompanham).
-- **Data/Hora Compil.** corrigidas no console: o OS lia esses bytes de uma área da flash que no cartucho é a do firmware (mostrava 31.07.2012). Agora são lidos do próprio OS.
-- Splash de 2 segundos.
+- **Game actions: Left/Right** moves to the previous/next game in the folder, updating cover, favorite, Load and Back.
+- **Build date/time** corrected on the console: the stock OS read bytes from the area containing the cartridge firmware, displaying 31.07.2012. This version read them from the OS.
+- Two-second splash.
 
 ## PT-BR v14
-- **Splash por tema**: cada tema pode ter a própria tela de abertura (PNG 256×224 no `RGPOA.DAT`). A release traz splash para 9 temas, incluindo **Retrochimp Games** e **Maddrugamers**; o Original continua com a splash padrão.
-- No boot o mod já lê o `RGPOA.DAT`, então o tema salvo (cores, banner e splash) aparece desde a abertura.
-- **Barra de progresso nas cores do tema**, e uma animação na barra enquanto a flash é apagada (antes a barra só aparecia quando a gravação começava).
-- Testes e screenshots em paralelo (`tools/run_tests.py`): a bateria toda leva ~2 min.
+- **Per-theme splash**: each theme can have its own 256×224 PNG startup screen in `RGPOA.DAT`. Splash assets were included for nine themes, including Retrochimp Games and Maddrugamers; Original retains the default splash.
+- At boot, the mod reads `RGPOA.DAT` early so saved theme colors, banner and splash appear from startup.
+- **Theme-colored progress bar**, with animation during flash erase (previously shown only during programming).
+- Parallel tests and screenshots (`tools/run_tests.py`); suite takes about two minutes.
 
-## PT-BR v13.1 (só o `RGPOA.DAT`)
-- Nova ordem dos temas: Original, Retrochimp Games, Maddrugamers e depois as variações Retrogamer POA.
+## PT-BR v13.1 (`RGPOA.DAT` only)
+- Reordered themes: Original, Retrochimp Games, Maddrugamers, then Retrogamer POA variants.
 
 ## PT-BR v13
-- Tela Sobre: **Data/Hora Compil.** mostram quando o firmware foi gerado (antes aparecia "31.15.2235", porque o OS original não preenche esses bytes).
-- Removida a linha "SELECT no menu: muda o tema" da tela Sobre.
+- About: build date/time show when the firmware was built (previously 31.15.2235 because the original OS does not fill these bytes).
+- Removed the About line explaining SELECT changes themes.
 
 ## PT-BR v12
-- **Barra de progresso** no "Carregando...": enche conforme cada bloco de 8 KB do jogo é gravado na flash.
-- `RGPOA.DAT` igual ao da v10/v11.
+- **Loading progress bar** fills as each 8 KB game bank is programmed into flash.
+- Same `RGPOA.DAT` as v10/v11.
 
 ## PT-BR v11
-- **Busca global** (menu > Buscar): teclado na tela, varredura de todas as pastas do cartão (só leitura), até 64 resultados; escolher um leva ao jogo.
-- Removido o "pular para letra" (SELECT + direção). SELECT volta a ser só o tema.
-- `RGPOA.DAT` igual ao da v10.
+- **Global search** (Menu > Search): on-screen keyboard, read-only scan of all card folders, up to 64 results; selecting one jumps to the game.
+- Removed letter jumping (SELECT + direction). SELECT changes themes only.
+- Same `RGPOA.DAT` as v10.
 
 ## PT-BR v10
-- **Temas e banners no `RGPOA.DAT`**: cada tema tem cores e, opcionalmente, um banner próprio (PNG 256×16, até 15 cores). Dá para criar e editar temas sem regravar o firmware (`themes/themes.json`).
-- 10 temas na release, todos com banner próprio exceto o Original. Inclui **Retrochimp Games** (grupo do Arnaldo) e **Maddrugamers**.
-- Compatível com o `RGPOA.DAT` da v8/v9 (sem temas, valem os 8 de fábrica) e vice-versa.
+- **Themes and banners in `RGPOA.DAT`**: each theme has colors and optional custom 256×16 PNG banner, up to 15 colors. Edit themes through `themes/themes.json` without reflashing.
+- Ten release themes, all with custom banners except Original, including Retrochimp Games and Maddrugamers.
+- Compatible with v8/v9 DAT files in both directions; when no theme table exists, use eight built-in themes.
 
 ## PT-BR v9
-- **II num jogo** abre a tela do jogo (antes só o RUN abria).
-- **Pular para uma letra:** SELECT + →/↓ (próxima) e SELECT + ←/↑ (anterior).
-- O tema agora troca ao **soltar** o SELECT (para não conflitar com o pulo de letra).
-- Splash de 1,5 segundo.
-- Banner, ícones e paletas movidos do banco 13 para o banco 15 (espaço para novas funções).
-- `RGPOA.DAT` continua no formato v3: favoritos, recentes e tema são mantidos.
+- **II on a game** opens the game screen (previously only RUN).
+- **Letter jump**: SELECT + Right/Down (next), SELECT + Left/Up (previous).
+- Theme changes on SELECT release to avoid conflict with letter jumping.
+- 1.5-second splash.
+- Banner, icons and palettes moved from bank 13 to bank 15 to free space.
+- `RGPOA.DAT` remains v3; favorites, recents and theme retained.
 
 ## PT-BR v8
-- **Menu** no botão I da raiz: Favoritos, Recentes e Sobre.
-- **Listas de favoritos e recentes** (recentes do mais novo para o mais antigo). Escolher um jogo faz o OS entrar na pasta dele, leva o cursor até o jogo e abre a tela do jogo.
-- Favoritos e recentes guardam também o cluster do arquivo; `RGPOA.DAT` passa para o formato v3 (é preciso trocar o arquivo).
+- **Menu** using I at root: Favorites, Recent and About.
+- **Favorites and recent lists** (newest recent first); selecting a game enters its folder, moves the cursor and opens its action screen.
+- Favorites and recents also store file cluster; new DAT v3 format requires replacing the old file.
 
 ## PT-BR v7
-- **Tela do jogo** ao apertar RUN num arquivo: nome, capa e as opções Carregar, Favoritar / Remover favorito e Voltar.
-- Favoritos (até 56) e recentes (últimos 14 jogos carregados) salvos no `RGPOA.DAT`.
-- `RGPOA.DAT` passa para o formato v2 (setores de favoritos e recentes); é preciso trocar o arquivo.
-- `artpack.py --keep` gera um `.dat` novo mantendo tema, favoritos e recentes do atual.
+- **Game screen** when pressing RUN on a file: name, cover, Load, Add to/Remove favorite, Back.
+- Favorites (56) and recent games (14) stored in `RGPOA.DAT`.
+- `RGPOA.DAT` v2 format adds list sectors and requires replacing the file.
+- `artpack.py --keep` generates a new DAT preserving theme and lists.
 
 ## PT-BR v6
-- Splash de 2 segundos (antes 3).
+- Two-second splash (previously three).
 
 ## PT-BR v5
-- Ícones dos botões na linha de ajuda com contorno escuro: agora aparecem também no tema Papel (fundo claro).
+- Dark outlines on button-help icons so they are visible on the light Paper theme.
 
 ## PT-BR v4
-- Splash de 3 segundos (antes 4).
-- `RGPOA.DAT` agora cobre o acervo `GAMES_PCENGINE` e jogos de SuperGrafx (`.sgx`): 2.372 nomes com capa.
-- O build baixa o OS original da Krikzz automaticamente.
+- Three-second splash (previously four).
+- `RGPOA.DAT` covers the `GAMES_PCENGINE` collection and SuperGrafx `.sgx` games: 2,372 filenames with artwork.
+- Build automatically downloads Krikzz's stock OS.
 
 ## PT-BR v3
-- Capa do jogo selecionado: painel de 96×128 feito com sprites. Os dados vêm do `RGPOA.DAT` na raiz do SD.
-- O tema escolhido com SELECT fica salvo no `RGPOA.DAT` e volta ao ligar.
-- Ajuda: "I Voltar" no lugar de "I Info".
+- Game cover: 96×128 sprite panel loaded from `RGPOA.DAT` at the SD root.
+- SELECT theme saved to DAT and restored on boot.
+- Help uses I Back rather than I Info.
 
 ## PT-BR v2
-- Splash screen no boot.
-- Banner Retrogamer POA no topo de todas as telas.
-- Linha de ajuda com ícones dos botões.
+- Startup splash.
+- Retrogamer POA banner at the top of every screen.
+- Button-icon help line.
 
 ## PT-BR v1
-- Tradução para português, com fonte acentuada.
-- 8 temas de cor com SELECT.
-- Créditos e versão do mod na tela Sobre.
+- Portuguese translation with accented font.
+- Eight color themes with SELECT.
+- Mod credits and version on About screen.

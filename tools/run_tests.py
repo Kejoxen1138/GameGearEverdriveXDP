@@ -24,11 +24,11 @@ def main():
         results = list(ex.map(run, tests))
     failed = 0
     for path, code, out, dt in results:
-        status = 'ok' if code == 0 else 'FALHOU (%d)' % code
+        status = 'ok' if code == 0 else 'FAILED (%d)' % code
         failed += code != 0
         print('=== %s  %s  %.0fs' % (path, status, dt))
         print(out.rstrip())
-    print('\n%d testes, %d falharam, %.0fs no total' % (len(results), failed, time.time() - t0))
+    print('\n%d tests, %d failed, %.0fs total' % (len(results), failed, time.time() - t0))
     sys.exit(1 if failed else 0)
 
 

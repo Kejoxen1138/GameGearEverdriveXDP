@@ -1,230 +1,266 @@
-# Documentação técnica
+# Technical documentation
 
-Notas da engenharia reversa do OS v4 do Turbo EverDrive v1 (`tos.pce`, 128 KB, MD5
-`38241a96caa1573f9caf20a2b52dd3e8`) e de como o mod foi construído.
+English translation of the reverse-engineering notes for Turbo EverDrive v1 OS v4 (`tos.pce`, 128 KB, MD5 `38241a96caa1573f9caf20a2b52dd3e8`) and the Retrogamer POA mod, updated for the English-first cheat-enabled development fork. Original technical observations and historical version labels are retained. The filename remains unchanged so existing links continue to work.
 
-## Visão geral do OS original
+## Stock OS overview
 
-- ROM de 16 bancos de 8 KB. O vetor de reset fica em `$E100` (banco 0).
-- Escrito em C com o compilador **HuC**: pilha C em `$00/$01`, pilha de argumentos em `$3F24+` indexada por `$02`, biblioteca HuC no banco 0.
-- Mapeamento durante o menu (MPR0..7): `FF F8 03 00 0C 0A 00 00`.
-  - Banco 3 (strings) fica em `$4000`.
-  - Banco 12 (trampolins) fica em `$8000`.
-  - O código C usa bancos 5–12 em `$A000`.
-- Textos: todos ficam numa tabela no banco 3 (`$4000–$4109`). `put_string(str, x, y)` está em `$EFD8`.
-- Fonte 1bpp em ROM (banco 1, offset 0, 96 glifos). É carregada por `$E495`/`$A92E`, chamado em `$E1AE` (boot) e `$EE5C` (`load_default_font`).
-  - Tile = caractere − `$20` + `$80`.
-  - Cor 1 = glifo, cor 2 = fundo da célula.
-- Paletas de texto, definidas em `main` (banco 11, `$AB8F`):
-  - pal 0: cursor e telas de texto (a cor 2 dela é o fundo da tela);
-  - pal 1: arquivos;
-  - pal 2: pastas;
-  - pal 3: barras de cima e de baixo. A cor `$32` (fundo da barra) é verde se `regs[7]&15 == 0` e cinza nos outros casos.
-- Laço de espera do navegador: banco 10, `$A4D1`. Lê `joy(0)` (`$F8E9`) a cada frame.
-  - `$222D` = botões recém-apertados (joytrg).
-  - `$2228` = botões segurados.
-- Botões: II abre a pasta, RUN roda o jogo, I volta para a raiz (na raiz abre a tela Sobre).
-  - SELECT sozinho não fazia nada; o OS só o lê como modificador ao lançar um jogo.
+- ROM: sixteen 8 KB banks. Reset vector at `$E100` (bank 0).
+- Written in C with **HuC**: C stack at `$00/$01`, argument stack at `$3F24+` indexed by `$02`, HuC library in bank 0.
+- Mapping during the stock menu (MPR0..7): `FF F8 03 00 0C 0A 00 00`.
+  - Bank 3 (strings) at `$4000`.
+  - Bank 12 (trampolines) at `$8000`.
+  - C code uses banks 5–12 at `$A000`.
+- Strings are in a table in bank 3 (`$4000–$4109`). `put_string(str, x, y)` is at `$EFD8`.
+- 1bpp font in ROM (bank 1, offset 0, 96 glyphs). Loaded by `$E495`/`$A92E`, called at `$E1AE` (boot) and `$EE5C` (`load_default_font`).
+  - Tile = character − `$20` + `$80`.
+  - Color 1 = glyph, color 2 = cell background.
+- Text palettes, defined in `main` (bank 11, `$AB8F`):
+  - palette 0: cursor and text screens (its color 2 is the screen background);
+  - palette 1: files;
+  - palette 2: folders;
+  - palette 3: top/bottom bars. Color `$32` (bar background) is green if `regs[7]&15 == 0`, otherwise grey.
+- Browser wait loop: bank 10, `$A4D1`; reads `joy(0)` (`$F8E9`) each frame.
+  - `$222D` = newly pressed buttons (joytrg).
+  - `$2228` = held buttons.
+- Stock controls: II opens folders, RUN launches games, I goes back to root (at root opens About). SELECT alone did nothing; stock OS reads it as a launch modifier.
 
-### Registradores do cartucho
-Ficam nos 16 primeiros bytes do banco 0 (`$E000–$E00F` com MPR7 = 0). O código C usa um ponteiro em `$2983` com valor `$E000`.
+### Cartridge registers
 
-| reg | uso |
+The first sixteen bytes of bank 0 (`$E000–$E00F` when MPR7 = 0). C code uses a pointer at `$2983` with value `$E000`.
+
+| Register | Use |
 |---|---|
-| 0 (e 1, espelho) | dado SPI: escrita = transfere byte; leitura = último byte. No modo auto-leitura, a leitura também dispara a próxima transferência (o OS lê setores com `TAI $E000`) |
-| 4 | status: bit 0 = SPI pronto, bit 1 = flash pronta, bit 3 = dado SD→flash |
-| 7 | info do firmware (nibble baixo) |
-| 8 | controle: bit 0 = CS (1 = desseleciona), bit 2 = auto-leitura |
-| 3, 5, 6, 10 | DMA SD→flash e mapeamento, usados ao carregar jogos e atualizar o OS |
+| 0 (and mirror 1) | SPI data: writing transfers a byte; reading returns the last byte. Auto-read mode also triggers the next transfer (stock reads sectors with `TAI $E000`). |
+| 4 | Status: bit 0 = SPI ready, bit 1 = flash ready, bit 3 = SD→flash data. |
+| 7 | Firmware information (low nibble). |
+| 8 | Control: bit 0 = CS (1 = deselect), bit 2 = auto-read. |
+| 3, 5, 6, 10 | SD→flash DMA and mapping, used for game loading and OS updates. |
 
-Os bancos `$40+` são a flash do cartucho, com comandos AMD (`$6AAA`/`$6555`). O OS se regrava ao rodar um arquivo chamado `TOS.PCE` (comparado com "TOS     PCE"), e só nesse momento.
+Banks `$40+` are cartridge flash, with AMD commands (`$6AAA`/`$6555`). The OS rewrites itself only when it runs a file named `TOS.PCE` (comparison with `TOS     PCE`).
 
-### Cartão SD
-- SPI puro. Para ler um setor o OS faz:
-  1. CMD12 (fecha o stream anterior);
-  2. CMD18 do setor;
-  3. lê **um** bloco;
-  4. deixa o stream aberto.
-- Flag do tipo de cartão: `$2985` bit 0 (1 = SDHC, endereçamento por bloco).
-- Estrutura FAT do OS (globais estáveis):
+### SD card
 
-| endereço | conteúdo |
+Pure SPI. To read a sector, the stock OS sends CMD12 (close previous stream), CMD18 for the sector, reads **one** block, and leaves the stream open. Card-type flag: `$2985` bit 0 (1 = SDHC, block addressing).
+
+Stable FAT globals:
+
+| Address | Contents |
 |---|---|
-| `$30A3` | LBA da partição |
-| `$30A7` | setores por FAT |
-| `$30B1` | LBA da FAT |
-| `$30B5` | LBA do cluster 2 (base de dados) |
-| `$30B9` | bytes por cluster |
-| `$30BD` | cluster da raiz |
-| `$30C1` | cluster da pasta atual |
+| `$30A3` | Partition LBA |
+| `$30A7` | Sectors per FAT |
+| `$30B1` | FAT LBA |
+| `$30B5` | Cluster 2 LBA (data base) |
+| `$30B9` | Bytes per cluster |
+| `$30BD` | Table, 224 x u32: cluster of the folder that contains each listed entry. Entry 0 is the current folder; 0 before the first listing |
+| `$30C1` | Entry 1 of that table: stale in a folder with a single item (used by mistake up to v24) |
 
-- Nomes longos (LFN): o OS mostra o **byte baixo** de cada unidade UTF-16 (时 U+65F6 → `$F6`). A barra inferior mostra até 60 caracteres (2 linhas de 30, BAT linhas 24–25).
+Long filenames (LFN): the stock OS displays the **low byte** of each UTF-16 unit (时 U+65F6 → `$F6`). The bottom bar shows up to 60 characters (two lines of 30, BAT rows 24–25).
 
-### RAM, VRAM e VCE
-- A RAM (`$2000–$3FFF`) é usada quase inteira em pastas grandes, por causa da lista de arquivos.
-- `$2020–$203F` só é tocado pelas rotinas de gravação da flash, que terminam em reset. O mod usa essa faixa como estado.
-- VRAM:
+### RAM, VRAM and VCE
 
-| faixa | uso |
+- RAM (`$2000–$3FFF`) is almost entirely occupied in large folders because of the file list.
+- `$2020–$203F` is otherwise used only by flash-programming routines ending in reset. The mod uses this range as state in the menu.
+
+| VRAM range | Use |
 |---|---|
-| `$0000–$07FF` | BAT 64×32 |
-| `$0800–$0FFF` | fonte |
-| `$7F00` | SATB, com DMA automático a cada frame (DCR = `$10`) |
+| `$0000–$07FF` | 64×32 BAT |
+| `$0800–$0FFF` | Font |
+| `$7F00` | SATB, automatic DMA each frame (DCR = `$10`) |
 
-  O resto da VRAM fica livre.
-- Registrador VDC selecionado: o OS guarda uma sombra em `$F7` e o IRQ de vsync a restaura. Qualquer acesso ao VDC fora do OS precisa manter isso coerente.
-- Scroll: o IRQ de vsync (`$E27B`) copia `$2210/$2211` (regiões de scroll do HuC) para o BYR a cada frame.
+The rest of VRAM is available. The OS keeps a selected-VDC-register shadow at `$F7`, restored by the vsync IRQ. Out-of-OS VDC access must leave that consistent. The stock vsync IRQ (`$E27B`) copies `$2210/$2211` (HuC scroll regions) to BYR each frame.
 
-## O que o mod muda
+## Mod changes
 
-| Mudança | Onde |
+| Change | Location |
 |---|---|
-| Fonte de 128 glifos (96 originais + 32 acentuados), carregada como 128 caracteres | banco 13 `$0000`; bytes do carregador em `$E1AE` e `$EE5C` |
-| Strings traduzidas (realocadas e recentralizadas) | banco 3 `$4110+` |
-| Gancho do laço do navegador (`jsr joy` → `joyhook`): ajuda, capas, SELECT | banco 0 `$FF63`; chamada em banco 10 `$A567` |
-| Gancho do `cls()` (`$EDA9` → `cls_new`): redesenha o banner e esconde a capa | banco 0 |
-| BG rolado 16 px: o IRQ grava BYR = 240 constante (`$E27D`); o banner fica nas linhas 30–31 do BAT | banco 0 |
-| Splash: gancho no `set_font_pal(0)` de `main` (`$AD54`) | banco 11 `$B6xx` → banco 13 |
-| Tela Sobre: versão em texto (no lugar de `put_number(4)`) + créditos | banco 11 `$B600` |
-| Tela do jogo: o início do caminho de carregamento (`$A96A`, RUN num arquivo) vira `jmp $BF63` | banco 10 `$BF63` → banco 0 `act_far` → banco 13 `action` |
-| Temas, banner, ajuda, splash, driver SD, capas | banco 13 `$C400+` (`tools/cart_asm.py`), chamado via MPR6 |
-| Tiles e mapa da splash | bancos 14 e 15 |
+| 128-glyph font (96 original + 32 accented), loaded as 128 characters | Bank 13 `$0000`; font loader bytes at `$E1AE` and `$EE5C` |
+| Relocated/recentered translated strings | Bank 3 `$4110+`; English counterparts at same addresses in bank 14 |
+| Browser-loop hook (`jsr joy` → `joyhook`): help, cover art, SELECT | Bank 0 `$FF63` area; call at bank 10 `$A567` |
+| `cls()` hook (`$EDA9` → `cls_new`): redraw banner and hide cover | Bank 0 |
+| Background scroll shifted 16 px: IRQ writes constant BYR = 240 (`$E27D`); banner in BAT rows 30–31 | Bank 0 |
+| Splash hook at `set_font_pal(0)` in `main` (`$AD54`) | Bank 11 `$B6xx` → bank 13 |
+| About uses text version in place of `put_number(4)`, with credits | Bank 11 `$B600` |
+| Game action hook at game-load entry (`$A96A`, RUN on a file) becomes `jmp $BF63` | Bank 10 `$BF63` → bank 0 `act_far` → bank 13 `action` |
+| Themes, banner, help, splash, SD driver, covers | Bank 13 `$C400+` (`tools/cart_asm.py`), via MPR6 |
+| Splash tiles and map | Banks 14/15 and bank 12 |
+| Cheat chooser, FAT lookup, preflight and overlay preparation | Previously unused bank 4, `$6100+` via MPR3 (`tools/cheat_asm.py`) |
+| Default English string-bank mapping | Stock boot `lda #3 / tam #$04` at `$E1F1`, checked and changed to bank 14 |
 
-O código do banco 13 roda com interrupções desligadas sempre que mexe no VDC ou no SD. No fim, devolve ao VDC o registrador da sombra `$F7`.
+Bank 13 code disables interrupts while manipulating VDC or SD, then restores the VDC register shadow `$F7` before returning.
 
-### Temas
-- O índice do tema fica na **CRAM `$1FF`** (cor 15 da paleta de sprite 15): bits 0–3 = tema, bit 8 = inicializado.
-- A **CRAM `$1FE`** guarda a cor de barra que o OS escolheu no boot, para o tema Original ficar idêntico ao OS de fábrica.
-- Cada tema define 9 cores: backdrop, fundo, cursor, arquivo, pasta, texto e fundo da barra.
+### Themes
 
-### Capas
-1. No primeiro frame ocioso, o mod lê a raiz (primeiro cluster) usando a estrutura FAT do OS e procura a entrada 8.3 `RGPOA   DAT`.
-2. Confere a assinatura do setor 0 e aplica o tema salvo.
-3. A cada frame calcula um hash do nome mostrado na barra inferior, lendo os tiles direto do BAT. São considerados só ASCII imprimível, ignorando `.`, espaço e caixa: `A += c; B += A`, ambos de 16 bits.
-4. Se o hash ficar estável por 12 frames, lê o bucket `(A ^ B) & máscara` do índice, acha o setor da capa, carrega a paleta na CRAM `$100` e os 12 setores de padrões na VRAM `$4000`.
-5. Liga 6 sprites de 32×64 (painel de 96×128 em x=152, y=40) escrevendo na SATB.
+- The theme index is stored in **CRAM `$1FF`** (sprite palette 15, color 15): bits 0–3 = theme, bit 8 = initialized.
+- **CRAM `$1FE`** stores the bar color chosen by the stock OS at boot, so Original matches the stock appearance.
+- Each theme supplies nine palette slots: backdrop, screen background, cursor, file and folder text, and bar foreground/background (background entries repeated per palette).
 
-### Tela do jogo, favoritos e recentes
-- Em `$A932` o OS testa o RUN; se o item não é pasta, vai para `$A96A`, que abre o arquivo (nome em `$3A64`) e decide entre atualizar o OS (`TOS.PCE`) e carregar o jogo.
-- O gancho em `$A96A` chama a tela do jogo, que retorna:
-  - **Carregar:** registra nos recentes, refaz as duas instruções substituídas (`lda <$00 / sec`) e segue em `$A96D`.
-  - **Voltar:** grava `$FFFF` em `$3B8E-$3B91` (a mesma coisa que o OS faz antes da tela Sobre, para forçar o redesenho completo) e salta para `$B2BF`, o fim do tratamento de teclas. A pilha C fica no mesmo ponto (`$3FE8`, conferido no emulador).
-- Estado da tela em `$2040-$2056`. Essa faixa só é gravada pela rotina de carregamento do jogo, que roda depois e termina em reset.
-- Cada favorito ou recente guarda o cluster da pasta (`$30C1`), um número de sequência e os 56 primeiros caracteres do nome. Assim a próxima etapa consegue ir até o jogo.
-- Recentes: quando a lista está cheia, o mais antigo (menor sequência) é substituído. O `TOS.PCE` não é registrado.
+### Cover art
 
-### Menu, listas e "ir ao jogo"
-- A chamada da tela Sobre (`$B0E9`, I na raiz) vira `jsr hub10b` (banco 10) → `hub_far` (banco 0) → `hub` (banco 13). "Sobre" no menu chama a tela original (`jsr $8144`).
-- Abrir arquivo do OS: `open(índice, $3A64 nome, $3B64, $3B68)` via `$810E` (banco 9 `$A000`; argumentos na pilha C e o último em X:A; a função desempilha). Preenche o nome, o cluster inicial (`$3B64`) e o tamanho (`$3B68`). O índice do cursor é a local `sp+$0E` do navegador.
-- A tela do jogo chama `open` para saber o cluster do arquivo selecionado; favoritos e recentes guardam cluster da pasta + cluster do arquivo.
-- Ordem de exibição: o OS monta em `$397D` um vetor de bytes "posição na lista → ordinal da entrada". O ordinal conta as entradas da pasta ignorando apagadas (`$E5`), `.`/`..`, partes de nome longo (attr `$0F`) e rótulo de volume. **Máximo de 224 itens por pasta.**
-- Ir ao jogo:
-  1. `$3B96` = cluster da pasta; `$30C1` = raiz; pilha de caminho (`$3C92`, profundidade `$3D12`) zerada.
-  2. A local de tecla (`sp+$0D`) vira II e o byte `sp+$08` vira 4 (o OS passa `$3B92 + esse byte` para `enterdir`, `$80EA`).
-  3. Salto para `$AF69`: o próprio OS entra na pasta e redesenha.
-  4. No primeiro frame ocioso, o mod acha o ordinal do arquivo varrendo a pasta (seguindo a FAT) e a posição dele em `$397D`, e confirma com `open(i)`.
-  5. O gancho do `joy(0)` devolve RIGHT × (i/20), DOWN × (i%20) e RUN, o que abre a tela do jogo.
+1. On the first idle frame, the mod reads the root (first cluster) through the OS FAT structure, looking for the 8.3 entry `RGPOA   DAT`.
+2. Verifies the sector 0 signature and applies the saved theme.
+3. Each frame hashes the name shown in the bottom bar by reading tiles directly from the BAT. Only printable ASCII is considered; periods, spaces and case are ignored: `A += c; B += A`, both 16-bit.
+4. After 12 stable frames, it reads index bucket `(A ^ B) & mask`, finds the cover sector, loads the palette into CRAM `$100` and twelve sectors of patterns into VRAM `$4000`.
+5. Enables six 32×64 sprites (96×128 panel at x=152, y=40) by writing the SATB.
 
-### II num jogo e pular para letra
-- O gancho do `joy(0)` passa a devolver o que o mod decidir: 0 = botões reais, `$FF` = nada (o SELECT nunca chega ao OS), outro valor = tecla injetada.
-- II sozinho: o mod chama `open(índice)`. Se o tamanho (`$3B68`) for diferente de 0 é arquivo, e o mod injeta RUN, que abre a tela do jogo. Pastas têm tamanho 0 e seguem o II normal.
-- SELECT: o tema troca quando o botão é solto sem nenhuma direção apertada. SELECT + direção pula de letra.
-- Pular letra: a ordenação do OS ignora maiúsculas/minúsculas (pastas primeiro, depois arquivos). O total de itens está em `$3A62`.
-  1. Uma busca binária com `open()` acha a fronteira pastas/arquivos.
-  2. Outra busca acha o início da próxima letra (ou da anterior), dentro do mesmo grupo.
-  3. O cursor chega lá pela mesma rotina de busca usada pelos favoritos, que a cada frame compara a página e o índice atuais (local `sp+$10` dentro da chamada do `joy`) com o alvo e injeta ←/→/↑/↓.
-- Dados do banner, ícones, linha de ajuda e paletas ficam no banco 15 (`$1000+`), lidos via MPR3 (`$7000+`).
+### Game screen, favorites and recents
 
-### Temas e banners do `RGPOA.DAT`
-- Cabeçalho: byte 19 = número de temas, bytes 20–23 = setor da tabela (relativo ao início do arquivo). O firmware anterior ignora esses bytes.
-- Tabela: 32 bytes por tema = 9 cores (u16, ordem de `SLOTS`), setor do banner (u32, 0 = banner padrão) e nome (10 bytes).
-- Banner: 5 setores, com a paleta (16 cores, vai para a paleta 6, CRAM `$60`) e 64 tiles em sequência, enviados para a VRAM `$1400` (tiles `$140-$17F`). O mapa não precisa ser guardado: a linha 30 do BAT recebe `$6140+i` e a linha 31 `$6160+i`.
-- Os ícones da linha de ajuda continuam na paleta 4 e nos tiles `$100+`, que o banner customizado não toca.
-- `theme_set`: se o `.dat` tem temas, lê as cores e o banner do cartão (até 6 setores) e redesenha as linhas do banner. A cada `cls()`, `banner_rows` escreve o banner ativo.
+- At `$A932`, the stock OS tests RUN. If the item is not a folder it goes to `$A96A`, opens the file (name at `$3A64`) and decides whether to update the OS (`TOS.PCE`) or load a game.
+- The hook at `$A96A` calls the game screen, which returns:
+  - **Load:** record in recents, execute the two replaced instructions (`lda <$00 / sec`) and continue at `$A96D`.
+  - **Back:** writes `$FFFF` at `$3B8E–$3B91` (as the OS does before About to force a complete redraw) and jumps to `$B2BF`, end of key handling. C stack remains at the same position (`$3FE8`, checked in emulator).
+  - **Cheats (SELECT):** far call to bank 4, select and validate a patch group, then follow Load; cancellation or rejection returns to the game actions. Normal Load clears the transient cheat arm marker.
+- Game-screen state at `$2040–$2056`. This range is otherwise overwritten by the game-loading routine, which runs later and ends in reset.
+- Each favorite/recent stores directory cluster (`$30BD`), sequence number and filename bytes; a file-cluster field in v3 allows the later navigation path to find the game. The serialized name field is 54 bytes.
+- When the recent list is full, the oldest (lowest sequence) is replaced. `TOS.PCE` is not recorded.
 
-### Busca global
-- Código no banco 15 (`$1800`), executado com o banco mapeado em `$6000` (MPR3); chamado pelo menu (`hub_search`).
-- Teclado: 40 teclas (A–Z, 0–9, `-'&.`) + Espaço / Apagar / Buscar. Até 16 caracteres, em maiúsculas.
-- Varredura em largura: fila de clusters de pasta na VRAM `$6000` (até 1.024 pastas), seguindo a cadeia da FAT de cada pasta.
-- Nomes longos remontados das entradas LFN (attr `$0F`, byte baixo de cada caractere UTF-16 nas posições 1,3,5,7,9,14,…,30); sem LFN, usa o 8.3.
-- Considera só arquivos `.PCE`/`.SGX`. Comparação de substring sem diferenciar maiúsculas.
-- Resultados na VRAM `$6800` (20 words cada: pasta, cluster do arquivo e 32 caracteres do nome), até 64.
-- Escolher um resultado preenche `GDIR`/`GFILE` e segue o mesmo caminho dos favoritos. Nenhuma gravação no SD.
+### Menu, lists and go-to-game navigation
 
-### Barra de progresso do carregamento
-- O OS grava o jogo na flash com uma rotina que antes copia para a RAM (`$2B8E`, 256 bytes: identificador + código), porque a flash não pode ser lida durante a gravação. Ela é chamada uma vez por jogo (`$FD54`), com o número de bancos de 8 KB em X:A.
-- O mod troca `$FD54` por `ld_hook` (banco 0), que chama `prog_setup` (banco 13):
-  1. Copia para a RAM a mesma rotina, remontada a partir do original (`tools/loader_asm.py`). Instruções redundantes foram removidas (`tax/cla/txa`, `cla`, `cmp #$00/#$01` após `and`, `clc/adc #1` → `inc a`), e foi incluído um bloco da barra por banco gravado.
-  2. Calcula quantos bancos valem um bloco (até 26 blocos), desenha a moldura vazia (tiles `$1C0/$1C1`, paleta 4) na linha 18 do BAT e deixa o VDC apontando para o início da barra com o registrador 2 selecionado.
-- Dentro da rotina, cada bloco é só `st1`/`st2` (escrita direta no VDC, que avança sozinho). Nada é lido da flash durante a gravação.
-- O teste `test_v12.py` confere no emulador que a sequência de gravações na flash é idêntica à do OS sem a barra.
+- About call (`$B0E9`, I at root) becomes `jsr hub10b` (bank 10) → `hub_far` (bank 0) → `hub` (bank 13). About in Menu calls the original screen (`jsr $8144`).
+- Stock file open: `open(index, $3A64 name, $3B64, $3B68)` via `$810E` (bank 9 at `$A000`; arguments on C stack, last in X:A, function pops them). Fills name, starting cluster (`$3B64`) and size (`$3B68`). Cursor index is browser local `sp+$0E`.
+- Game actions call `open` to obtain the selected file cluster. Favorites/recents retain directory and file clusters.
+- Display order: stock creates a byte array at `$397D` mapping list position to directory-entry ordinal. Ordinal counts entries, skipping deleted (`$E5`), `.`/`..`, long-filename parts (attr `$0F`) and volume labels. **Maximum 224 entries per directory.**
+- Go to game:
+  1. `$3B96` = directory cluster; `$30BD` = root; clear path stack (`$3C92`, depth `$3D12`).
+  2. Key local (`sp+$0D`) becomes II, and byte `sp+$08` becomes 4 (OS passes `$3B92 + byte` to `enterdir`, `$80EA`).
+  3. Jump to `$AF69`: stock OS enters folder and redraws.
+  4. On first idle frame, scan directory following FAT, match file cluster and ordinal, locate in `$397D`, and confirm via `open(i)`.
+  5. The `joy(0)` hook returns RIGHT × (i/20), DOWN × (i%20), then RUN to open game actions.
 
-### Data e hora de compilação
-- No boot, o OS (`$FF29`) lê 4 bytes do banco de flash `$40`, offset `$F4`, e guarda em `$2B8A`–`$2B8D`; só a tela Sobre usa esses valores. No console, esse banco é a área do firmware do cartucho (mostrava 31.07.2012 16:42:54, a data do firmware), não o OS. **Essa rotina não pode ser alterada:** o OS também a chama (banco 5, `$B8A3`) logo depois de configurar os registradores do cartucho para iniciar o jogo, e essa leitura da flash faz parte da sequência de início. Na v15 (banco `$00`) e na v16 (sem leitura) os jogos pararam de iniciar. Desde a v17, a rotina é a original e o build grava a data em 4 bytes no banco 12 (`$9FF0`, sempre mapeado em `$8000`); as 22 leituras de `$2B8A`–`$2B8D` da tela Sobre (banco 11) passam a apontar para lá. O build confere que `$FF29` continua idêntico ao original.
-- Formato (big-endian): data no padrão FAT (dia bits 0–4, mês 5–8, ano − 1980 nos bits 9–15); hora = segundos desde a meia-noite ÷ 2. O OS original deixa `FF FF FF FF`, por isso mostrava "31.15.2235".
-- `build.py` grava ali o momento da compilação.
+### II on a game and historical letter jumping
 
-### Splash por tema
-- Tabela de temas: bytes 22–25 = setor da splash (u32, 0 = splash padrão da ROM); o nome passou a ter 6 bytes (26–31).
-- Bloco da splash: setor 0 = paleta (16 cores, vai para a paleta 5) + número de setores de tiles (u16 no byte 32); 8 setores com o BAT inteiro (32×64 words, já na ordem do scroll de 16 px); depois os tiles (até 512, VRAM `$2000`).
-- Na abertura (`splash`), o mod chama `dat_init` na hora: o OS já montou a partição, mas ainda não preencheu o cluster da raiz (`$30BD`); nesse caso ele é lido do setor de boot da partição (`$30A3`, offset `$2C`). O tema salvo é aplicado (cores, banner) e, se tiver splash, ela é carregada do cartão (~22 setores).
+- The `joy(0)` hook returns the mod's chosen value: 0 = genuine keys, `$FF` = nothing (SELECT is not passed to stock), other value = injected key.
+- II alone: call `open(index)`. File size (`$3B68`) non-zero means a file; inject RUN, opening game actions. Directory size 0 follows normal II.
+- SELECT changes theme on release in the browser. The v9 historical letter-jump behavior used SELECT + direction; it was removed in v11 in favor of global search.
+- The former letter-jump algorithm used the stock case-insensitive ordering (folders first, then files; total `$3A62`): binary search via `open()` for folder/file boundary, then boundary of next/previous letter in that group. The same seek routine as favorites compared current page/index (`sp+$10` inside `joy`) to the target, injecting directional keys.
+- Banner, icon, help-line and palette data sit in bank 15 (`$1000+`), accessed through MPR3 (`$7000+`).
 
-### Barra nas cores do tema e animação no apagar
-- Os tiles da barra usam a paleta 7, preenchida (`bar_frame`) com as cores atuais do tema: fundo da barra (CRAM `$32`), fundo da tela (`$02`), pastas (`$21`) e cursor (`$01`).
-- Antes de gravar, o OS apaga a flash com outra rotina em RAM (`$FB0D`, id `$04`): ela envia o comando de apagar para cada banco e espera num laço único até o chip terminar. Como não há andamento real para medir, o mod troca a rotina (`er_hook` → `prog_erase`) por uma cópia com uma animação: a cada 65.536 consultas ao status (~0,15 s), um bloco anda uma posição na barra vazia. Só escrita no VDC, nada é lido da flash.
+### Themes and banners in `RGPOA.DAT`
 
-### ← / → na tela do jogo
-- Código no banco 12 (`$8200`, `tools/extra_asm.py`): o OS mantém esse banco sempre em `$8000` (MPR4), então ele é chamado direto, sem trocar de banco.
-- `game_nav` usa as variáveis locais do navegador: índice (`sp+$0E`), linha (`sp+$09`) e início da página (`sp+$0B`). Também usa o total de itens (`$3A62`, máximo 224).
-- Abre o item vizinho com `open()` do OS; se for pasta (tamanho 0), não anda e reabre o item atual. Se for arquivo, atualiza as três variáveis, o cluster do arquivo, a capa (hash calculado do nome em `$3A64`) e o estado de favorito, e redesenha a tela. "Carregar" e "Voltar" passam a usar o jogo novo.
+- Header byte 19 = number of themes, bytes 20–23 = theme-table sector relative to file start. Older firmware ignores these bytes.
+- Historical table (v10): 32 bytes per theme = nine u16 colors (`SLOTS` order), banner sector (u32, 0 = default), ten-byte name. Later versions reuse the former name field for splash and panel sectors (below).
+- Banner: five sectors containing palette (16 colors, palette 6 / CRAM `$60`) and 64 sequential tiles, loaded into VRAM `$1400` (tiles `$140–$17F`). Map need not be stored: BAT row 30 receives `$6140+i`, row 31 `$6160+i`.
+- Button-help icons remain in palette 4 / tiles `$100+`; custom banners leave these untouched.
+- `theme_set` reads DAT colors and banner (up to six sectors) and redraws banner rows. Each `cls()` calls `banner_rows` to write the current banner.
 
-### Idiomas (v18)
-- Todo texto que o OS ou o mod imprime fica num **banco de textos** mapeado em `$4000` (MPR2): banco 3 = português, banco 14 = inglês, **nos mesmos endereços**. O idioma é só qual dos dois está mapeado; não há variável de idioma (`lang_cur` lê o MPR2 com `tma #$04`).
-- O OS só põe 3 no MPR2 uma vez, no boot (`$E1F3`); as funções do banco 1 que mexem no MPR2 devolvem o valor salvo na pilha. Assim a troca vale até o próximo reset.
-- Layout dos dois bancos: `$4000`–`$410F` = strings originais (em inglês nos dois); `$4110+` = slots com o mesmo endereço nos dois bancos, cada um do tamanho do maior dos dois textos: traduções do OS, strings do mod (menu, tela do jogo, busca), a linha de ajuda (64 bytes) e as linhas de texto da splash padrão. Textos centralizados usam um único x e o mais curto ganha espaços à esquerda.
-- A splash padrão tem os tiles dos dois idiomas num conjunto só (parte no banco 14 depois dos textos, o resto no banco 12 em `$9000`); o mapa do banco 15 é o português, e as linhas que mudam são copiadas do banco de textos por cima.
-- `RGPOA.DAT`: byte 24 do setor 0 = idioma (0 português, 1 inglês), lido no `dat_init` antes do tema e gravado pela opção do menu (`dat_save_lang`, mesma rotina de "ler, conferir a assinatura, mudar uma word, gravar" do tema). Na tabela de temas, bytes 26–29 = setor da splash em inglês (0 = usa a mesma). Um setor do arquivo é sempre < 65536; `.dat` antigos têm o nome do tema nesses bytes (letras), então o OS só usa o valor se os 2 bytes altos forem 0.
+### Global search
 
-### Quadro do tema (v19)
-- Tabela de temas, bytes 30–31: setor (u16) de um bloco no formato de capa (13 setores: `RGA1` + paleta + 6 sprites 32×64). O bloco em inglês vem logo depois (+13).
-- No `art_tick`, quando a busca da capa falha (`art_load` com C=1), `theme_panel` carrega esse bloco com o mesmo código da capa (`al_found`) e mostra o painel. Valores ≥ 8192 são ignorados: nos `.dat` antigos esses bytes têm 2 letras do nome do tema (sempre ≥ `$2020`), e o arquivo tem bem menos de 8192 setores.
-- O setor fica em `PANSEC` (`$205D`), lido no `theme_dat`. Ao trocar de tema (`theme_next`), o painel é escondido e a seleção esquecida, para recarregar.
+- Bank 15 (`$1800` file offset, mapped at `$6000` through MPR3), called by Menu (`hub_search`).
+- On-screen keyboard: 40 keys (A–Z, 0–9, `-'&.`) plus Space / Delete / Search. Up to 16 uppercase characters.
+- Breadth-first scan: queue of folder clusters in VRAM `$6000` (up to 1,024 folders), following each directory's FAT chain.
+- Long names reconstructed from LFN entries (attr `$0F`, low UTF-16 bytes at positions 1,3,5,7,9,14,…,30); otherwise 8.3.
+- Only `.PCE`/`.SGX`; case-insensitive substring comparison.
+- Results in VRAM `$6800` (20 words each: directory cluster, file cluster and 32 filename characters), up to 64.
+- Selecting a result fills `GDIR`/`GFILE` and follows the favorites navigation path. No SD writes.
 
-### Música (v20)
-- O IRQ de vsync do HuC tem um gancho do usuário que o OS não usa: com o bit 4 de `$F5` ligado, ele faz `jmp [$2208]` a cada quadro, em qualquer tela. O mod aponta `$2208` para `mus_irq` (banco 0, `$FF63`), e **o próprio bit 4 é o estado "música ligada"**.
-- `mus_irq` só chama o player se o MPR4 for o banco 12: algumas rotinas do banco 1 trocam o MPR4 por um instante; nesses quadros o tick é pulado.
-- Player no banco 12 (`tools/extra_asm.py`, dados de `tools/music.py`): 4 canais (PSG 0–2 com formas de onda próprias, PSG 4 em ruído para a bateria). Eventos `nota, quadros`, `$FF` volta ao início; envelope por canal (volume inicial, passo, quadros por passo, piso). Usa o ponteiro de página zero `$3E/$3F`, salvo e restaurado dentro do IRQ.
-- RAM do player: `$2C60+`, dentro da área das rotinas de gravar a flash (`$2B8E`–`$2C8D`). `prog_setup` e `prog_erase` chamam `music_stop` (desliga o bit 4 e silencia os 6 canais) antes de copiar as rotinas por cima.
-- Ponto de entrada no banco 12: tabela de saltos em `$8200` (`game_nav`, `music_tick`, `music_start`, `music_stop`).
-- `RGPOA.DAT` byte 26: 1 = música desligada (0, o padrão dos `.dat` antigos, = ligada). Lido no `dat_init` (na abertura) e gravado pela opção do menu.
-- `tools/machine.py` registra as escritas no PSG (`psg_log`); `tools/music.py` as transforma em WAV, e `test_v20` confere que as notas tocadas batem com a composição.
+### Loading progress bar
 
-### Salvamento do tema
-- Toda gravação passa por `write_scr` (CMD24). Ela só aceita os setores 0–10 do `RGPOA.DAT` e recusa o arquivo se ele estiver antes de `$30B5`.
-- Antes de gravar, quem chama relê o setor e confere a assinatura dele.
-- O tema altera só o byte 16 do setor 0.
-- Depois relê o setor, para deixar um stream de leitura aberto como o OS espera.
+- Stock programs game flash using a routine first copied to RAM (`$2B8E`, 256 bytes including ID), because flash cannot be read during programming. Called once per game (`$FD54`), number of 8 KB banks in X:A.
+- The mod replaces `$FD54` with `ld_hook` (bank 0), calling `prog_setup` (bank 13): copies a reconstructed routine derived from the stock code (`tools/loader_asm.py`), removes redundant instructions (`tax/cla/txa`, `cla`, `cmp #$00/#$01` after `and`, `clc/adc #1` → `inc a`) and adds progress per bank. Calculates banks per bar block (up to 26 blocks), draws empty frame (tiles `$1C0/$1C1`, active palette 7) at BAT row 18, leaves VDC on the starting address with register 2 selected.
+- Each full block is just `st1`/`st2` (direct VDC writes advancing automatically). No flash reads during programming.
+- The upstream `test_v12.py` compares flash writes against the previous OS without the bar. The new synthetic tests also compare normal and selectively modified payloads.
 
-## Formato do `RGPOA.DAT`
+### ROM cheats (development fork)
 
-Setores de 512 bytes, contados a partir do início do arquivo.
+- The runtime ROM-cheat menu is in bank 4, mapped in MPR3 at `$6100` only during browsing/preparation. It reuses the active themed banner, existing `prt` renderer, file/folder/cursor palettes, `>` marker and the same game-name layout/footer as other menus. The cover panel is hidden to keep the 32-column list unobstructed. System text follows the English/Portuguese selector; group names come from external data.
+- Standalone root `CHEATS.DAT` is optional and separately replaceable. The reader follows FAT chains for both root and the data file, verifies `CHD2`, game count and exact file length, and scans `CHT1` records by case-normalized filename and size. Legacy `CHDB` extension in `RGPOA.DAT` is a fallback if the independent file is absent. No database or game-specific patch table is compiled into the OS.
+- Record limit: 1,023 games, four selectable groups per game, up to 16 byte changes per group, one active group per launch. Group records contain sorted flash bank/address, expected and replacement byte. Only unheadered, 8 KiB-aligned ROMs up to 1 MiB are supported by the host packer.
+- `verify_all` traverses the selected ROM's FAT chain and verifies all affected original bytes before arming the patch. It saves the selected records at VRAM `$7401` and a transient count/magic at `$7400`. Normal loading clears that marker; rejection returns to the game screen before any game flash writes.
+- After `bar_frame` prepares progress (it temporarily uses `$2046`), `cheat_prepare` copies a 60-byte payload helper to `$2040` and up to 80 bytes of patch-table data to `$2080`. It changes only four payload `LDA $E000` reads in the RAM loader to `JSR $2040` on a selected launch. The helper substitutes a replacement only when current flash bank/address and expected byte match; token/CRC reads and flash command sequence are unchanged. The marker is cleared after preparation; the VDC bar pointer is restored. The original 255-byte loading routine remains unchanged in ROM.
+- `tools/cheatcatalog.py` imports the external Kyle IPS data and produces a reviewable manifest for local ROMs; `tools/cheatpack.py` compiles direct offsets and fixed-size IPS files into the database and verifies local SHA-256. IPS contains no hash of the patch author's intended original ROM, so reviewing ROM revision is required. The cartridge validates touched bytes, not the entire ROM hash.
+- Flash/SPI timing is not proven on real cartridges. The helper introduces extra CPU cycles while a cheat is active. Self-contained emulator tests exercise both formats, fragmented DAT, exact replacement payloads, rejection, cancellation, subsequent clean loads and the normal directory/theme UI. No development firmware release binary is distributed.
 
-| setor | conteúdo |
+See [ROM_CHEATS.md](ROM_CHEATS.md) for the full input format and host build procedure and [catalog guide](../cheats/README.md) for source provenance.
+
+### Build date/time
+
+- At boot, stock OS (`$FF29`) reads four bytes from flash bank `$40`, offset `$F4`, into `$2B8A–$2B8D`. Only About uses the values. On real hardware this bank is cartridge firmware (e.g. 31.07.2012 16:42:54), not OS. **Do not change this routine:** the OS also calls it (bank 5, `$B8A3`) after setting cartridge registers to boot the game, and the flash read is part of the launch sequence. v15 (bank `$00`) and v16 (no read) broke game launching. Since v17 the routine is stock: build date is written to four bytes at bank 12 `$9FF0` (always mapped at `$8000`), and the 22 About reads of `$2B8A–$2B8D` (bank 11) point there. Build verifies `$FF29` matches stock.
+- Big-endian format: FAT date (day bits 0–4, month 5–8, year −1980 bits 9–15); time = seconds since midnight / 2. Stock leaves `FF FF FF FF`, displaying 31.15.2235. `build.py` stores the actual build time.
+
+### Per-theme splash
+
+- Theme table: bytes 22–25 = splash sector (u32, 0 = default ROM splash); historical name shortened to six bytes at 26–31, later reused for English splash and theme panel.
+- Splash block: sector 0 = 16-color palette (palette 5) and tile-sector count (u16 at byte 32), eight sectors containing full BAT (32×64 words in 16px scroll order), then tiles (up to 512, VRAM `$2000`).
+- At startup `splash` immediately calls `dat_init`: partition already mounted, but stock root cluster `$30BD` not yet populated; read it from partition boot sector (`$30A3`, offset `$2C`). Apply saved theme and load its splash if present (roughly 22 sectors).
+
+### Theme-colored loading and erase animation
+
+- Bar tiles use palette 7, filled by `bar_frame` with active theme colors: bar background (CRAM `$32`), screen background (`$02`), folder (`$21`) and cursor (`$01`).
+- Before programming, stock erases flash with another RAM routine (`$FB0D`, ID `$04`): issue erase for each bank and poll until chip finishes. Since real progress cannot be measured, mod replaces it (`er_hook` → `prog_erase`) with an animated copy: every 65,536 status polls (approximately 0.15 s), advance one block along the empty bar. VDC writes only, no flash reads.
+
+### Previous/next game
+
+- Bank 12 (`$8200`, `tools/extra_asm.py`), always mapped at `$8000` (MPR4), called directly.
+- `game_nav` uses browser locals index (`sp+$0E`), row (`sp+$09`) and page start (`sp+$0B`), plus total items (`$3A62`, max 224).
+- Open neighboring item via OS `open()`: if directory (size zero), stay and reopen current item. Otherwise update three locals, file cluster, cover (name hash from `$3A64`), favorite state and screen. Load/Back now refer to new game.
+
+### Languages (upstream v18 and fork v21-dev)
+
+- All stock/mod printed text is in a **string bank** mapped at `$4000` (MPR2): bank 3 Portuguese, bank 14 English, **at identical addresses**. The language is the mapped bank; `lang_cur` uses `tma #$04`, no standalone language RAM variable. Cheat-screen strings in bank 4 select the same language explicitly via `lang_cur`.
+- Stock sets MPR2 once during boot (`lda #3` at `$E1F1`, `tam` at `$E1F3`). The fork changes it to bank 14 with a checked patch so English boots with no DAT. Bank 1 functions that change MPR2 restore the saved value.
+- Both banks: `$4000–$410F` original English strings; `$4110+` common-address slots sized to the larger translation: stock/mod UI strings, button help (64 bytes) and default splash text rows. Centered strings use common x, with leading spaces in the shorter string.
+- Default splash shares tiles across languages (bank 14 after strings and bank 12 `$9000`); bank 15 map is Portuguese, with changed rows copied from active string bank over it.
+- `RGPOA.DAT` sector 0 byte 24: upstream 0 Portuguese / 1 English. **Fork migration:** legacy 0 or unknown defaults to English; 1 remains English; 2 means explicitly selected Portuguese. The upstream bit-0 reader also interprets 2 as Portuguese. `dat_init` selects language before applying theme; `dat_save_lang` checks header and updates only the selected low byte. Packer emits 1 by default, preserves explicit 2 with `--keep`.
+- Theme table bytes 26–29 = English splash sector (0 = use same splash). File sectors below 65536; old DATs contain name letters in these bytes, so the OS accepts only when both high bytes are zero.
+
+### Theme panel (v19)
+
+- Theme table bytes 30–31 = sector (u16) of a cover-format block (13 sectors: `RGA1` + palette + six 32×64 sprites). English block follows at +13.
+- In `art_tick`, if `art_load` fails with C=1, `theme_panel` loads the block through cover routine `al_found`. Values ≥8192 ignored (old DAT names have two letters there, at least `$2020`; file is much smaller than 8192 sectors).
+- Sector stored at `PANSEC` (`$205D`), read by `theme_dat`. `theme_next` hides panel and forgets selection to trigger refresh.
+
+### Menu music (upstream v20)
+
+- HuC vsync IRQ provides an unused user hook: bit 4 of `$F5` triggers `jmp [$2208]` each frame on every screen. Mod points `$2208` to `mus_irq` (bank 0 `$FF63`); bit 4 itself is the music-on state.
+- `mus_irq` calls player only when MPR4 maps bank 12; transient remaps by bank 1 functions skip a tick.
+- Existing player code/data are in bank 12 (`tools/extra_asm.py`, `tools/music.py`). Player RAM `$2C60+` overlaps flash routines (`$2B8E–$2C8D`); `prog_setup` and `prog_erase` call `music_stop` (clears bit 4 and silences all channels) before copying the flash routines.
+- Bank 12 entry jump table at `$8200`: `game_nav`, `music_tick`, `music_start`, `music_stop`. `RGPOA.DAT` byte 26: 1 = disabled, 0 (old DAT default) = enabled. Read at startup and saved by Menu.
+- `tools/machine.py` logs PSG writes (`psg_log`); upstream player tooling and `test_v20` check playback state and stopping before programming. No audio assets changed by the cheat fork.
+
+### Saving settings
+
+- All SD writes go through `write_scr` (CMD24). Only `RGPOA.DAT` sectors 0–10 are accepted, and the file is refused if before `$30B5`.
+- Caller rereads and verifies sector signature before each write.
+- Theme changes only header byte 16; language byte 24; music byte 26.
+- Rereads afterwards so the read stream is left open as expected by stock OS.
+
+## `RGPOA.DAT` format
+
+512-byte sectors relative to file start. The standalone cheat database is separate (below).
+
+| Sector | Contents |
 |---|---|
-| 0 | `RGPOA-DAT-v3` + 4 zeros (16 bytes), tema (byte 16), nº de buckets (byte 17, potência de 2), versão (byte 18) |
-| 1 .. 8 | favoritos; 9 .. 10 recentes: `RGPOA-SLOT`, tipo (`F`/`R`), nº do setor, 4 zeros; depois 7 entradas de 64 bytes: `cluster da pasta u32` (0 = vazia), `seq u16`, `cluster do arquivo u32`, `nome[54]` |
-| 11 .. 10+nb | buckets: 64 entradas de 8 bytes `hashA u16, hashB u16, setor u32` (setor 0 = fim) |
-| resto | capas, 13 setores cada: `"RGA1"`, 4 bytes reservados, 16 cores (u16 no formato do VCE: `GGGRRRBBB`), depois 6.144 bytes de padrões de sprite (6 sprites 32×64, células 16×16 com 4 planos) |
+| 0 | `RGPOA-DAT-v3` + four zero bytes (16 bytes), theme (byte 16), number of buckets (byte 17, power of 2), version (byte 18), theme count (19), theme table sector (20–23), language (24), music (26), optional legacy cheat extension (32–41) |
+| 1–8 / 9–10 | Favorites / recents: `RGPOA-SLOT`, type (`F`/`R`), sector number, four zero bytes; seven 64-byte entries: directory cluster u32 (0 = empty), sequence u16, file cluster u32, name[54] |
+| 11–10+nb | Buckets: 64 entries of eight bytes `hashA u16, hashB u16, sector u32` (sector 0 = end) |
+| Remaining | Cover artwork, themes/banners/splashes/panels; each cover 13 sectors: `RGA1`, four reserved bytes, sixteen u16 VCE colors (`GGGRRRBBB`), 6,144 bytes of sprite patterns (six 32×64 sprites, 16×16 cells with four planes) |
 
-## Ferramentas
+## Standalone `CHEATS.DAT` format
 
-| arquivo | função |
+512-byte sectors. Header sector: bytes 0–3 `CHD2`, bytes 4–5 little-endian u16 number of game records (1–1023), remainder reserved. Exact file length = `(count + 1) * 512`. Game records start at sector 1. Legacy extension: RGPOA sector 0 byte 32 `CHDB`, followed by start-sector u32 and count u16; same records appended to DAT.
+
+| Game record offset | Contents |
 |---|---|
-| `tools/build.py` | gera `out/TOS.PCE` a partir do original (baixa e confere o MD5); cada patch confere os bytes originais |
-| `tools/asm.py`, `tools/huc6280.py` | assembler e disassembler HuC6280 próprios |
-| `tools/cart_asm.py` | código do banco 13 |
-| `tools/art.py` | banner, ícones dos botões, linha de ajuda, splash (arte original) |
-| `tools/scrape.py`, `tools/artconv.py`, `tools/artpack.py` | scraper, conversão para 96×128/15 cores, gerador do `RGPOA.DAT` |
-| `tools/machine.py`, `tools/cpu.py` | emulador headless (HuC6280, VDC/VCE, sprites, joypad, SD em SPI sobre uma imagem de cartão; gravações vão para um overlay em memória). Quando o OS está parado no laço de espera do vsync (`$FAA5`, com A igual ao contador `$2241`), o emulador avança direto até o fim da linha em vez de executar o laço, e soma as voltas no contador `$2743`; o resultado na tela é idêntico e os testes ficam ~8× mais rápidos (`fast_idle = False` desliga) |
-| `tools/fatinject.py` | coloca um arquivo na raiz do cartão emulado (só em memória) |
-| `tools/test_mod.py`, `tools/test_v3.py`, `tools/screenshots.py` | testes e capturas |
+| 0–3 | `CHT1` |
+| 4–7 | ROM byte size, u32 little-endian |
+| 8 | Number of groups (1–4) |
+| 9–11 | Reserved |
+| 12–63 | Canonical uppercase ASCII filename, NUL-padded (52 bytes) |
+| 64–511 | Four 112-byte group slots |
+
+Group: 24-byte NUL-padded label; count byte (1–16); seven reserved bytes; sixteen five-byte records sorted by file offset: u8 flash bank (`$40+offset/8192`), u16 CPU address (`$6000+offset%8192`), expected byte, replacement byte. No scores, ROM images, author code or cheat data embedded in firmware. File is read-only at runtime, even when fragmented.
+
+## Tools
+
+| File | Purpose |
+|---|---|
+| `tools/build.py` | Produces `out/TOS.PCE` from stock (download and MD5 check); patches verify original bytes |
+| `tools/asm.py`, `tools/huc6280.py` | Custom HuC6280 assembler and disassembler |
+| `tools/cart_asm.py` | Bank 13 code |
+| `tools/art.py` | Banner, button icons, help, splash (original art) |
+| `tools/scrape.py`, `tools/artconv.py`, `tools/artpack.py` | Cover scraper, 96×128/15-color conversion, RGPOA.DAT generator |
+| `tools/machine.py`, `tools/cpu.py` | Headless emulator (HuC6280, VDC/VCE, sprites, joypad, SD/SPI over card image; writes go to in-memory overlay). When OS waits in vsync loop (`$FAA5`, A equals counter `$2241`), emulator advances to end of scanline and accumulates iterations in `$2743`; same display, ~8× faster tests. `fast_idle = False` disables. |
+| `tools/fatinject.py` | Inject files into emulated SD root (memory only) |
+| `tools/test_mod.py`, `tools/test_v*.py`, `tools/screenshots.py` | Historical tests/captures, require local SD-card fixture |
+| `tools/cheat_asm.py` | Bank 4 cheat file lookup, menu, validation and RAM overlay helper |
+| `tools/cheatcatalog.py`, `tools/cheatpack.py` | External catalog import, local ROM binding and binary database builder |
+| `tools/test_cheats.py`, `tools/cheat_screenshots.py` | Self-contained synthetic regression tests and English themed UI screenshots |

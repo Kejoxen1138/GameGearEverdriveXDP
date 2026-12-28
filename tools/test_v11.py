@@ -24,7 +24,7 @@ n = len(m.sd.log)
 m.press('RUN', 3, 2)
 for f in range(1200):
     m.run_frames(5)
-    if any('Resultados' in l or 'Nenhum' in l for l in txt(m)): break
+    if any('Results' in l or 'No games' in l for l in txt(m)): break
 print('search took %d frames (%.1f s), sd commands %d' % (f * 5, f * 5 / 60, len(m.sd.log) - n))
 print('\n'.join(txt(m)[:12])); m.render(os.path.join(OUT, 'v11_results.png'))
 writes = [e for e in m.sd.log[n:] if e[0] == 'write']
@@ -34,5 +34,5 @@ pick = [l for l in txt(m) if '>' in l][0]
 m.press('II', 3, 10)
 for f in range(400):
     m.run_frames(3)
-    if any('Carregar' in l for l in txt(m)): break
+    if any('Load' in l for l in txt(m)): break
 print('picked', pick, '-> game screen after %d frames:' % (f * 3), txt(m)[2:3])

@@ -28,6 +28,6 @@ for f in range(300):
 m.run_frames(400)
 print('II on folder (USA):'); m.press('DOWN', 2, 4); m.press('DOWN', 2, 4); m.press('II', 3, 120); print(' ', txt(m)[2:4])
 for k in ['DOWN'] * 3: m.press(k, 2, 4)
-m.press('II', 3, 60); print('II on game:', [l for l in txt(m) if 'Carregar' in l or '.pce' in l][:2])
+m.press('II', 3, 60); print('II on game:', [l for l in txt(m) if 'Load' in l or '.pce' in l][:2])
 m.press('I', 3, 90)
 t0 = theme(m); m.press('SEL', 3, 20); print('SELECT tap theme', t0, '->', theme(m))

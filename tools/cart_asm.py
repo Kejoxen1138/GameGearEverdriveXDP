@@ -10,41 +10,10 @@ Conventions
 """
 
 THEME = """
-; Theme state lives in VCE CRAM $1FF (sprite pal 15 col 15): bits 0-3 = index, bit 8 = initialised.
-; CRAM $1FE keeps the stock bar colour picked by the OS at boot.
 VCE_A = $0402
 VCE_AH = $0403
 VCE_D = $0404
 VCE_DH = $0405
-
-theme_cur:              ; -> X = current theme (first call also saves the stock bar colour)
-    lda #$ff
-    sta VCE_A
-    lda #$01
-    sta VCE_AH
-    lda VCE_D
-    and #$0f
-    tax
-    lda VCE_DH
-    and #$01
-    bne tc_done
-    lda #$32
-    sta VCE_A
-    stz VCE_AH
-    ldy VCE_D
-    lda VCE_DH
-    and #$01
-    pha
-    lda #$fe
-    sta VCE_A
-    lda #$01
-    sta VCE_AH
-    sty VCE_D
-    pla
-    sta VCE_DH
-    clx
-tc_done:
-    rts
 
 theme_set:              ; X = theme index: remember it and load its colours
     lda #$ff
@@ -74,51 +43,12 @@ ts_loop:
     cpy #NSLOTS
     bne ts_loop
     plx
-    bne ts_done
-    lda #$fe            ; theme 0: put back the stock bar colour
-    sta VCE_A
-    lda #$01
-    sta VCE_AH
-    ldy VCE_D
-    lda VCE_DH
-    and #$01
-    pha
-    lda #$32
-    sta VCE_A
-    stz VCE_AH
-    sty VCE_D
-    pla
-    sta VCE_DH
-ts_done:
     rts
 
-theme_next:             ; SELECT pressed in the browser
-    php
-    sei
-    jsr theme_cur
-    inx
-    jsr theme_count
-    sta TMP
-    cpx TMP
-    bcc tn_ok
-    clx
-tn_ok:
-    phx
-    jsr theme_set
-    jsr panel_hide      ; reload the cover / theme panel for the new theme
-    lda #$ff
-    sta SEL
-    stz STABLE
-    plx
-    jsr dat_save_theme
-    lda <$f7
-    sta $0000
-    plp
-    rts
 """
 
 GFX = """
-banner_draw:            ; cls() hook: palette 4 + tiles at VRAM $1000 + BAT rows 30-31; hide art
+ui_draw:            ; cls() hook: button glyphs and blank header; hide art
     php
     sei
     tma #$08            ; graphics data lives in bank 15
@@ -133,10 +63,23 @@ banner_draw:            ; cls() hook: palette 4 + tiles at VRAM $1000 + BAT rows
     st1 #$00
     st2 #$10
     st0 #$02
-    tia B15_BANTILES,$0002,BAN_TILES_LEN
+    lda #CHEAT_BANK
+    tam #$08
+    tia XDP_TILES,$0002,BAN_TILES_LEN
     pla
     tam #$08
-    jsr banner_rows
+    ; OS4 may change the bar colour. Force white on navy on each redraw.
+    lda #$31
+    sta VCE_A
+    stz VCE_AH
+    lda #$ff
+    sta VCE_D
+    lda #1
+    sta VCE_DH
+    lda #$43
+    sta VCE_D
+    stz VCE_DH
+    jsr clear_header
     jsr panel_hide
     lda #$ff            ; forget the selection so the art reloads after the redraw
     sta SEL
@@ -146,10 +89,10 @@ banner_draw:            ; cls() hook: palette 4 + tiles at VRAM $1000 + BAT rows
     plp
     rts
 
-help_check:             ; draw the help line in BAT row 0 unless it is already there
+help_check:             ; draw the help line in BAT row 30 unless it is already there
     st0 #$01
-    st1 #HELP_PROBE_COL
-    st2 #$00
+    st1 #$80+HELP_PROBE_COL
+    st2 #$07
     st0 #$02
     lda $0002
     cmp #lo(HELP_PROBE)
@@ -163,8 +106,8 @@ hc_draw:
     lda #$0f
     tam #$08
     st0 #$00
-    st1 #$00
-    st2 #$00
+    st1 #$80
+    st2 #$07
     st0 #$02
     tia B15_HELPMAP,$0002,64
     pla
@@ -182,14 +125,16 @@ idle:                   ; every frame of the browser's wait-for-key loop
     jsr dat_init
 id_init_done:
     stz INJ
+    lda FLAGS           ; once per boot: open the Roms folder, if there is one
+    and #$04
+    bne id_started
+    jsr roms_start
+id_started:
     jsr goto_tick
     lda INJ
     bne id_noinput
     jsr input_tick
 id_noinput:
-    lda FLAGS
-    and #$02
-    beq id_out
     jsr art_tick
 id_out:
     lda <$f7
@@ -206,6 +151,13 @@ splash:                 ; boot splash: the theme's (RGPOA.DAT) or the default (b
     bne sp_known
     jsr dat_init
 sp_known:
+    tma #$08
+    pha
+    lda #CHEAT_BANK
+    tam #$08
+    jsr CHEAT_BADGE+3
+    pla
+    tam #$08
     lda SPLSEC
     ora SPLSEC+1
     ora SPLSEC+2
@@ -267,11 +219,11 @@ sp_go:
 SDART = """
 ; ---------------------------------------------------------------- state: RAM $2020-$203f (zero page area, absolute addressing)
 DAT = $2020               ; LBA of RGPOA.DAT sector 0 (4 bytes)
-FLAGS = $2024             ; bit0 lookup done, bit1 file valid
+FLAGS = $2024             ; bit0 lookup done, bit1 file valid, bit2 start folder handled
 NBMASK = $2025
 SEL = $2026               ; hash of the selection being tracked (4 bytes)
 STABLE = $202a            ; frames the selection has been stable
-SHOWN = $202b
+SHOWN = $202b           ; bit 0: last complete buffer, bit 1: browser cover visible
 LBA = $202c               ; 4 bytes
 ARG = $2030               ; 4 bytes, SD command argument
 H = $2034                 ; 4 bytes, computed hash
@@ -287,7 +239,7 @@ SD_CTRL = $e008
 CARDTYPE = $2985        ; OS: bit0 = block addressing (SDHC)
 FS_DATA = $30b5         ; OS FAT: LBA of cluster 2
 FS_BPC = $30b9          ; OS FAT: bytes per cluster
-FS_ROOT = $30bd         ; OS FAT: root directory cluster
+FS_ROOT = $30bd         ; the same table: 0 before the first listing, the root while the root is listed
 FS_PART = $30a3         ; OS FAT: LBA of the partition (boot sector)
 SCR = $7c00             ; VRAM scratch for one sector
 ART_VRAM = $4000        ; sprite patterns
@@ -527,11 +479,30 @@ cl_add:
     sta LBA+3
     rts
 
-; ---------------------------------------------------------------- RGPOA.DAT lookup (root directory)
+; ---------------------------------------------------------------- RGPOA.DAT lookup (XDP folder, then root directory)
+WANT = $20e9              ; attribute wanted by di_scan: $10 = the XDP folder, 0 = RGPOA.DAT
 dat_init:
     lda FLAGS
     ora #$01
     sta FLAGS
+    lda #$10
+    sta WANT
+    jsr di_rootcl
+    jcs di_fail
+    jsr di_scan
+    bcs di_plain        ; no XDP folder
+    stz WANT
+    jsr di_scan
+    jcc di_found
+di_plain:                 ; cards made before v25 keep the file in the root
+    stz WANT
+    jsr di_rootcl
+    jcs di_fail
+    jsr di_scan
+    jcs di_fail
+    jmp di_found
+
+di_rootcl:                ; T = root cluster. C=1 on error
     lda FS_ROOT
     sta T
     lda FS_ROOT+1
@@ -543,7 +514,7 @@ dat_init:
     ora T
     ora T+1
     ora T+2
-    bne di_root
+    bne di_rootok
     ldx #$03            ; at boot the OS has not set the root cluster yet: read it from the
 di_bpb:                 ; partition's boot sector (offset $2c)
     lda FS_PART,x
@@ -551,7 +522,7 @@ di_bpb:                 ; partition's boot sector (offset $2c)
     dex
     bpl di_bpb
     jsr read_scr
-    jcs di_fail
+    bcs di_fail
     ldx #lo(SCR+22)
     lda #hi(SCR)
     jsr vram_r
@@ -563,7 +534,11 @@ di_bpb:                 ; partition's boot sector (offset $2c)
     sta T+2
     lda $0003
     sta T+3
-di_root:
+di_rootok:
+    clc
+    rts
+
+di_scan:                  ; T = directory cluster -> C=0, T = cluster of the entry wanted
     jsr clus2lba
     lda #ROOT_SECTORS
     sta R
@@ -590,13 +565,14 @@ di_bytes:
     lda R2
     bne di_fail
     lda TMP
-    beq di_found
+    beq di_rootok
     dey
     bne di_entry
     jsr lba_inc
     dec R
     bne di_sector
 di_fail:
+    sec
     rts
 
 di_byte:                ; A = byte X of a directory entry
@@ -608,13 +584,23 @@ di_byte:                ; A = byte X of a directory entry
 db_name:
     cpx #$0b
     bcs db_attr
+    pha
+    lda WANT
+    bne db_dir
+    pla
     cmp name83,x
+    bra db_cmp
+db_dir:
+    pla
+    cmp xdp83,x
+db_cmp:
     beq db_ret
     inc TMP
     rts
 db_attr:
     bne db_c20
     and #$18            ; directory or volume label
+    cmp WANT
     beq db_ret
     inc TMP
     rts
@@ -662,6 +648,11 @@ di_found:
     sta NBMASK
     lda $0002           ; word 9: version, theme count
     lda $0003
+    ; A single explicit custom artwork slot only. Ignore legacy collections.
+    cmp #1
+    beq di_single
+    cla
+di_single:
     sta TCOUNT
     lda $0002           ; words 10-11: theme table sector
     sta TTAB
@@ -671,20 +662,21 @@ di_found:
     sta TTAB+2
     lda $0003
     sta TTAB+3
-    lda $0002           ; word 12: language
-    and #$01
+    lda $0002           ; word 12: 0 legacy default / 1 English / 2 explicit Portuguese
+    cmp #$02
+    beq di_lang_pt
+    lda #$01
+    bra di_lang
+di_lang_pt:
+    cla
+di_lang:
     jsr lang_set
     lda $0003
     lda $0002           ; word 13: 1 = music off
     bne di_nomus
     jsr MUSIC_START
 di_nomus:
-    jsr theme_cur       ; saves the stock bar colour on first use
-    jsr theme_count
-    sta TMP
-    ldx R2
-    cpx TMP
-    bcs di_done
+    clx
     jsr theme_set
 di_done:
     rts
@@ -823,11 +815,12 @@ dsm_off:
     bra ds_word
 dat_save_lang:          ; current language -> byte 24 of sector 0
     jsr lang_cur
+    bne dsl_store
+    lda #$02            ; explicit Portuguese; legacy zero migrates to English
+dsl_store:
     tax
     ldy #12
     bra ds_word
-dat_save_theme:         ; X = theme -> byte 16 of sector 0
-    ldy #8
 ds_word:                ; X -> low byte of header word Y (the high byte is kept)
     lda FLAGS
     and #$02
@@ -932,15 +925,48 @@ at_cmp:
     beq at_ret
     inc STABLE
     lda STABLE
+    cmp #6
+    bne at_art
+    ; The badge is a hint only. No OS file open or database I/O here.
+    lda GSTATE
+    bne at_ret
+    tma #$08
+    pha
+    lda #CHEAT_BANK
+    tam #$08
+    jsr CHEAT_BADGE
+    pla
+    tam #$08
+    rts
+at_art:
     cmp #ART_DELAY
     bne at_ret
+    lda FLAGS
+    and #$02
+    beq at_ret
     jsr art_load
     bcc at_show
     jsr theme_panel     ; no cover: the theme's own panel, if it has one
-    bcs at_ret
+    bcc at_show
+    lda SHOWN
+    and #2
+    beq at_ret
+    jmp panel_hide
 at_show:
     jmp panel_show
 at_changed:
+    ; Empty gap between page and size fields.
+    ldx #$cc
+    lda #7
+    jsr vram_w
+    ldx #8
+at_erase:
+    lda #$80
+    sta $0002
+    lda #$30
+    sta $0003
+    dex
+    bne at_erase
     ldx #$03
 at_copy:
     lda H,x
@@ -948,9 +974,7 @@ at_copy:
     dex
     bpl at_copy
     stz STABLE
-    lda SHOWN
-    beq at_ret
-    jmp panel_hide
+    ; Hold the last complete cover while scrolling.
 at_ret:
     rts
 
@@ -1035,7 +1059,15 @@ al_found:
     lda $0003
     lda $0002
     lda $0003
-    lda #$00            ; sprite palette 0 = CRAM $100
+    ; Never stream SD data over a live sprite. Alternate 12-sector
+    ; pattern buffers and their palettes. Commit only after a full read.
+    lda SHOWN
+    and #1
+    eor #1
+    asl a
+    asl a
+    asl a
+    asl a
     sta VCE_A
     lda #$01
     sta VCE_AH
@@ -1049,10 +1081,23 @@ al_pal:
     bne al_pal
     jsr lba_inc
     ldx #lo(ART_VRAM)
+    lda SHOWN
+    and #1
+    bne al_first
+    lda #$50
+    bra al_write
+al_first:
     lda #hi(ART_VRAM)
+al_write:
     jsr vram_w
     ldx #ART_SPR_SECTORS
     jsr read_blocks
+    bcs al_done
+    lda SHOWN
+    eor #1
+    and #1
+    sta SHOWN
+al_done:
     rts
 
 theme_panel:            ; PANSEC (Portuguese; English = +13) -> loaded like a cover. C=1 if none
@@ -1082,8 +1127,16 @@ panel_show:
     ldx #$00
     lda #$7f
     jsr vram_w
+    lda SHOWN
+    and #1
+    beq sat_on_first
+    tia sat_on_alt,$0002,48
+    bra sat_on_done
+sat_on_first:
     tia sat_on,$0002,48
-    lda #$01
+sat_on_done:
+    lda SHOWN
+    ora #2
     sta SHOWN
     rts
 
@@ -1092,16 +1145,18 @@ panel_hide:
     lda #$7f
     jsr vram_w
     tia sat_off,$0002,48
-    stz SHOWN
+    lda SHOWN
+    and #1
+    sta SHOWN
     rts
 """
 
 
-def sat(x, y):
+def sat(x, y, slot=0):
     words = []
     for s in range(6):
         sr, sc = divmod(s, 3)
-        words += [y + sr * 64 + 64, x + sc * 32 + 32, (0x4000 + s * 0x200) >> 5, 0x3180]
+        words += [y + sr * 64 + 64, x + sc * 32 + 32, (0x4000 + slot * 0x1000 + s * 0x200) >> 5, 0x3180 | slot]
     return ','.join(str(w) for w in words)
 
 
@@ -1110,8 +1165,12 @@ def tables(enc):
     db = lambda b: ','.join(str(x) for x in b)
     t = '\nsat_on: .dw ' + sat(152, 40)
     t += '\nsat_act: .dw ' + sat(8, 40)
+    t += '\nsat_on_alt: .dw ' + sat(152, 40, 1)
+    t += '\nsat_act_alt: .dw ' + sat(8, 40, 1)
     t += '\nsat_off: .dw ' + ','.join('0' for _ in range(24))
     t += '\nname83: .db "RGPOA   DAT"'
+    t += '\nxdp83: .db "XDP        "'
+    t += '\nroms_name: .db "ROMS"'
     t += '\ndat_magic: .db "RGPOA-DAT-v3",0,0,0,0'
     t += '\nslot_magic: .db "RGPOA-SLOT"'
     t += '\nopt_row: .db 5,8,11'
@@ -1129,7 +1188,7 @@ MENU_STRINGS = {  # padded so a shorter text erases a longer one
     's_unfav':   '  Remover favorito',
     's_back':    '  Voltar          ',
     's_cur':     '>',
-    's_hint':    'RUN/II:ok  I:voltar  <>:outro',
+    's_hint':    'RUN:OK I:voltar SEL:trapaças',
     's_added':   'Adicionado aos favoritos!     ',
     's_removed': 'Removido dos favoritos.       ',
     's_full':    'Favoritos cheios (56).        ',
@@ -1155,7 +1214,7 @@ MENU_STRINGS_EN = {
     's_unfav':   '  Remove favorite ',
     's_back':    '  Back            ',
     's_cur':     '>',
-    's_hint':    'RUN/II:ok  I:back  <>:other  ',
+    's_hint':    'RUN:OK I:Back SEL:Cheats',
     's_added':   'Added to favorites!           ',
     's_removed': 'Removed from favorites.       ',
     's_full':    'Favorites full (56).          ',
@@ -1180,7 +1239,7 @@ MENU_STRINGS_EN = {
 ACTION = """
 ; ---------------------------------------------------------------- action screen (RUN on a file)
 NAMEBUF = $3a64         ; OS: name of the selected entry
-CURDIR = $30c1          ; OS: cluster of the current directory
+CURDIR = $30bd          ; OS: table with the parent folder cluster of each listed entry; entry 0 = this folder
 ACUR = $2040            ; menu cursor 0..2
 AFAV = $2041            ; selected file is a favourite
 AART = $2042            ; cover loaded
@@ -1253,7 +1312,14 @@ ac_cls:
     ldx #$00
     lda #$7f
     jsr vram_w
+    lda SHOWN
+    and #1
+    beq sat_act_first
+    tia sat_act_alt,$0002,48
+    bra sat_act_done
+sat_act_first:
     tia sat_act,$0002,48
+sat_act_done:
 ac_nopanel:
     lda <$f7
     sta $0000
@@ -1265,6 +1331,8 @@ ac_loop:
     jsr $f01a
     lda $222d
     beq ac_loop
+    bit #$04
+    jne ac_cheat
     bit #$10            ; up
     bne ac_up
     bit #$40            ; down
@@ -1315,7 +1383,26 @@ ac_ok:
     sta $0000
     cli
     bra ac_loop
+ac_cheat:
+    tma #$08
+    pha
+    lda #CHEAT_BANK
+    tam #$08
+    jsr CHEAT_MENU
+    tay
+    pla
+    tam #$08
+    tya
+    jne ac_cls
+    bra ac_selected
 ac_load:
+    sei
+    ldx #lo(CHEAT_ARM)
+    lda #hi(CHEAT_ARM)
+    jsr vram_w
+    stz $0002
+    stz $0003
+ac_selected:
     sei
     jsr recent_add
     lda <$f7
@@ -1819,7 +1906,7 @@ LTOP = $205a
 LKIND = $205b           ; 0 favourites, 1 recents
 GSTATE = $205c          ; 0 nothing, 1 find the game in the folder just entered, 2 inject keys
 GTGT = $20df           ; seek: target display index
-GRUN = $20e0           ; seek: press RUN when there
+GRUN = $20e0           ; seek: when there press 1 = RUN, 2 = II, 0 = nothing
 GCOUNT = $20e1         ; seek: step limit
 SELHELD = $20e2
 SELUSED = $20e3
@@ -2541,10 +2628,10 @@ gt_seek:                ; move the cursor one step towards GTGT (pages first)
     beq gt_stop
     jsr cur_index
     txa
-    jsr div20
+    jsr div22
     sty TMP             ; current page
     lda GTGT
-    jsr div20
+    jsr div22
     cpy TMP
     beq gt_samepage
     bcs gt_right
@@ -2570,7 +2657,10 @@ gt_down:
 gt_there:
     lda GRUN
     beq gt_stop
+    cmp #$02
+    beq gt_press        ; II: enter the folder
     lda #$08            ; RUN: open the game screen
+gt_press:
     sta INJ
 gt_stop:
     stz GSTATE
@@ -2584,12 +2674,46 @@ seek_start:             ; GTGT set: start moving the cursor
     sta GCOUNT
     rts
 
-div20:                  ; A -> Y = A / 20, A = A % 20
+roms_start:             ; first idle frame, listing the root: move to the Roms folder and press II
+    lda FLAGS
+    ora #$04
+    sta FLAGS
+    stz GTGT
+rs_next:
+    lda GTGT
+    cmp $3a62           ; entries in the list
+    bcs rs_ret
+    jsr entry_info
+    lda ISDIR           ; folders are listed first
+    beq rs_ret
+    ldx #$03
+rs_cmp:
+    lda NAMEBUF,x
+    and #$df
+    cmp roms_name,x
+    bne rs_other
+    dex
+    bpl rs_cmp
+    lda NAMEBUF+4       ; whole name: long names end in 0, short ones are space padded
+    beq rs_found
+    cmp #$20
+    beq rs_found
+rs_other:
+    inc GTGT
+    bra rs_next
+rs_found:
+    lda #$02
+    sta GRUN
+    bra seek_start
+rs_ret:
+    rts
+
+div22:                  ; A -> Y = A / 22, A = A % 22
     ldy #$00
 dv_l:
-    cmp #20
+    cmp #22
     bcc dv_r
-    sbc #20
+    sbc #22
     iny
     bra dv_l
 dv_r:
@@ -2601,21 +2725,15 @@ cur_index:              ; browser cursor (index local; the joy() call pushed 2 b
     tax
     rts
 
-; ---------------------------------------------------------------- SELECT (theme on release), II on a game
+; ---------------------------------------------------------------- Ignore browser SELECT, II on a game
 input_tick:
     lda $2228           ; held buttons
     and #$04
     beq it_nosel
     lda #$ff            ; the OS never sees SELECT
     sta INJ
-    lda #$01
-    sta SELHELD
     rts
 it_nosel:
-    lda SELHELD
-    beq it_ii
-    stz SELHELD
-    jsr theme_next      ; SELECT released
 it_ii:
     lda $222d           ; II alone on a game: open the game screen like RUN
     cmp #$02
@@ -2803,16 +2921,8 @@ THEMES_DAT = """
 ; ---------------------------------------------------------------- themes and banners from RGPOA.DAT
 TCOUNT = $20e4          ; themes in RGPOA.DAT (0 = built-in)
 TTAB = $20e5            ; theme table sector (relative, 4 bytes)
-BANCUST = $20e9         ; 1 = the active theme has its own banner (tiles $140+, palette 6)
 SPLSEC = $2058          ; splash sector of the active theme (0 = default splash)
 PANSEC = $205d          ; panel sector of the active theme (u16, 0 = none)
-
-theme_count:            ; -> A = number of themes
-    lda TCOUNT
-    bne tcn_r
-    lda #NTHEMES
-tcn_r:
-    rts
 
 theme_dat:              ; X = theme: 9 colours from the table, then the optional banner
     txa                 ; sector = TTAB + X / 16
@@ -2858,14 +2968,11 @@ td_col:
     iny
     cpy #NSLOTS
     bne td_col
-    lda $0002           ; banner sector
-    sta T
-    lda $0003
-    sta T+1
+    ; Skip any legacy title pointer. These rows belong to browser navigation.
     lda $0002
-    sta T+2
     lda $0003
-    sta T+3
+    lda $0002
+    lda $0003
     ldx #$00            ; splash sector
 td_sp:
     lda $0002
@@ -2905,39 +3012,6 @@ td_spc:
     dex
     bpl td_spc
 td_spl:
-    stz BANCUST
-    lda T+3
-    ora T
-    ora T+1
-    ora T+2
-    beq td_rows
-    jsr lba_from_dat    ; palette sector -> CRAM $60 (palette 6)
-    jsr read_scr
-    bcs td_rows
-    ldx #lo(SCR)
-    lda #hi(SCR)
-    jsr vram_r
-    lda #$60
-    sta VCE_A
-    stz VCE_AH
-    ldx #$10
-td_pal:
-    lda $0002
-    sta VCE_D
-    lda $0003
-    sta VCE_DH
-    dex
-    bne td_pal
-    jsr lba_inc         ; 64 tiles -> VRAM $1400
-    ldx #$00
-    lda #$14
-    jsr vram_w
-    ldx #$04
-    jsr read_blocks
-    bcs td_rows
-    inc BANCUST
-td_rows:
-    jmp banner_rows
 td_ret:
     rts
 
@@ -3002,52 +3076,18 @@ dsp_lba:                ; LBA = DAT + SPLSEC + A
     sta T+3
     jmp lba_from_dat
 
-banner_rows:            ; BAT rows 30-31 (the top of the screen): custom or default banner
+clear_header:            ; clear former title rows, including after splash
     st0 #$00
     st1 #$80
     st2 #$07
     st0 #$02
-    lda BANCUST
-    beq br_def
-    clx
-br_r1:
-    txa
-    clc
-    adc #$40
+    ldx #128
+clear_top:
+    lda #$80
     sta $0002
-    lda #$61            ; palette 6, tile $140 + i
-    sta $0003
-    inx
-    cpx #32
-    bne br_r1
-    st0 #$00
-    st1 #$c0
-    st2 #$07
-    st0 #$02
-br_r2:
-    txa
-    clc
-    adc #$40
-    sta $0002
-    lda #$61
-    sta $0003
-    inx
-    cpx #64
-    bne br_r2
-    rts
-br_def:
-    tma #$08
-    pha
-    lda #$0f
-    tam #$08
-    tia B15_BANMAP,$0002,64
-    st0 #$00
-    st1 #$c0
-    st2 #$07
-    st0 #$02
-    tia B15_BANMAP+64,$0002,64
-    pla
-    tam #$08
+    stz $0003
+    dex
+    bne clear_top
     rts
 """
 
