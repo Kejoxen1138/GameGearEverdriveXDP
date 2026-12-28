@@ -1,5 +1,14 @@
 # Changelog
 
+## EN v27 — one-command setup, louder music and RAM codes, awaiting hardware test
+- New `tools/make_card.py` prepares the firmware, cheats and covers for your own ROMs. Cheats are matched by ROM contents.
+- `cheats/xdp-cheats.json` replaces `cheats/import-04.json`: 201 games, 360 cheats.
+- `tools/run_tests.py` runs the self-contained tests one at a time and skips those that need the undistributed card image.
+- The About and splash screens show the project address.
+- Menu music is 6 dB louder with the same mix.
+- The English button line at the top is centred.
+- New `tools/ramhook.py` converts RAM codes into ROM patches that run from the game's own per-frame interrupt. Firmware and `CHEATS.DAT` format are unchanged.
+
 ## EN v26-dev — SELECT menu, awaiting hardware test
 - SELECT opens the menu from any folder; I or SELECT closes it and returns to the same folder and game. The top line shows it. I at the root still opens the menu, and SELECT on a game's screen still opens Cheats.
 - Back after a jump from Favorites, Recent or Search goes to the game's parent folder with the cursor on the folder just left. It used to go straight to the SD root.

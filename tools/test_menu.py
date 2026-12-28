@@ -4,6 +4,7 @@ import unittest
 import music
 from machine import Machine
 from test_cheats import fixture_card, inject, make_rom
+from build import VERSION_STR_EN
 from test_folders import ROOT_LBA, art_dat, boot, cheats, folder, nest
 
 SATB = 0x7f00
@@ -100,6 +101,10 @@ class Menu(unittest.TestCase):
             row = boot(sd).text(rows=28).splitlines()[0]
             for w in words:
                 self.assertIn(w, row)
+            if lang == 1:                           # English is centred: equal margins, give or take one cell
+                m = boot(sd); st = [m.vram[30 * 64 + x] & 0x7ff for x in range(32)]
+                used = [x for x, t in enumerate(st) if t != 0x80]
+                self.assertLessEqual(abs(used[0] - (31 - used[-1])), 1, st)
 
     def test_select_in_folder(self):
         m = boot(card())
@@ -175,7 +180,7 @@ class Menu(unittest.TestCase):
         m = boot(card())
         self.open_c(m, 1)
         self.key(m, 'SEL', 'DOWN', 'DOWN', 'DOWN', 'RUN')
-        self.assertIn('v26-dev', m.text(rows=28))
+        self.assertIn(VERSION_STR_EN, m.text(rows=28))
         self.key(m, 'I')
         self.assertMenu(m)
         self.key(m, 'DOWN', 'RUN', 'I')             # Language: Portuguese

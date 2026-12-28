@@ -146,8 +146,11 @@ WAVES = [
     harmonic_wave(11,2.6,-1.7),
 ]
 # A tiny bit of attack on the bass and keys, long mellow sustain on the lead.
-ENV = [(25,1,5,20), (26,1,5,18), (23,2,5,12), (0,3,1,0)]
-DRUM = {1:(3,21), 2:(15,15), 3:(23,12)}
+# LOUDER raises everything equally (1.5 dB per step), so the mix stays the same.
+LOUDER = 4
+ENV = [(v+LOUDER,s,r,f+LOUDER) for v,s,r,f in ((25,1,5,20), (26,1,5,18), (23,2,5,12))] + [(0,3,1,0)]
+DRUM = {d:(n,v+LOUDER) for d,(n,v) in {1:(3,21), 2:(15,15), 3:(23,12)}.items()}
+assert max([e[0] for e in ENV]+[v for _,v in DRUM.values()]) <= 31
 
 
 def tables():

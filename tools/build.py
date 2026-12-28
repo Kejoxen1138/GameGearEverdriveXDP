@@ -15,9 +15,9 @@ import extra_asm
 import music
 
 PRODUCT = 'TurboEverdriveXDP'
-MOD_VERSION = 26
-VERSION_STR = 'PT-BR v%d-dev' % MOD_VERSION
-VERSION_STR_EN = 'EN v%d-dev' % MOD_VERSION
+MOD_VERSION = 27
+VERSION_STR = 'PT-BR v%d' % MOD_VERSION
+VERSION_STR_EN = 'EN v%d' % MOD_VERSION
 STOCK_MD5 = '38241a96caa1573f9caf20a2b52dd3e8'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -115,8 +115,8 @@ EXTRA = {  # new strings used by the mod's own code: (Portuguese, English)
     'str_ver': (VERSION_STR, VERSION_STR_EN),
     'str_title': (PRODUCT, PRODUCT),
     'str_author': ('Versão XDP por Matt Pearson', 'XDP by Matt Pearson'),
-    'str_features': ('Trapaças em conjunto', 'Multi-cheat selection'),
-    'str_browse': ('Indicador de trapaças', 'Browser cheat indicator'),
+    'str_features': ('Trapaças, capas e pesquisa', 'Cheats, covers and search'),
+    'str_browse': ('github.com/Kejoxen1138',)*2,
     'str_base': ('Turbo EverDrive OS4 - Krikzz',)*2,
     'str_c1': ('Mod original - Retrogamer POA', 'Original mod - Retrogamer POA'),
     'str_c2': ('por Antonio & The Nobre', 'by Antonio & The Nobre'),
@@ -442,6 +442,7 @@ def build(src, dst):
         os.makedirs(os.path.dirname(src), exist_ok=True)
         print('downloading stock OS from', STOCK_URL)
         open(src, 'wb').write(urllib.request.urlopen(STOCK_URL, timeout=60).read())
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     data = open(src, 'rb').read()
     if hashlib.md5(data).hexdigest() != STOCK_MD5:
         raise SystemExit('input is not the stock OS v4 tos.pce')
@@ -461,9 +462,9 @@ def build(src, dst):
     # 2. graphics: banner/icons (bank 13), splash (banks 14-15), both languages
     font128 = bytes(rom.d[foff(13, 0):foff(13, 0) + 0x400])
     ts, icons = art.build_icons()
-    help_row = art.help_line(icons, enc, HELP, text_pal=0)
-    pad = next(i for i, w in enumerate(help_row) if w != 0x80)   # same left margin: same probe icon
-    help_row_en = art.help_line(icons, enc, HELP_EN, text_pal=0, pad=pad)
+    help_row_en = art.help_line(icons, enc, HELP_EN, text_pal=0)      # English is centred
+    pad = next(i for i, w in enumerate(help_row_en) if w != 0x80)    # same left margin: same probe icon
+    help_row = art.help_line(icons, enc, HELP, text_pal=0, pad=pad)
     probe_col = next(i for i, w in enumerate(help_row) if w >> 12 == art.BANNER_PAL_NO)
     assert help_row_en[probe_col] == help_row[probe_col], 'help lines must share the probe icon'
     sts, sbat, spl_can = art.build_splash(font128, enc, SPLASH_LINES, PRODUCT[:-3], PRODUCT[-3:])
