@@ -1,16 +1,16 @@
-"""Menu music: an original chiptune loop for the PSG, the player's data tables, and a preview.
+"""Neon Last Call: original late-night noir groove for the PC Engine PSG.
 
-Song: 8 bars in A minor (Am F C G | Am F G E), 150 BPM, a sixteenth = 6 frames at 60 Hz.
-Channels: 0 lead, 1 bass, 2 arpeggio (PSG channels 0-2, wavetable), 3 drums (PSG channel 4, noise).
+Song: 16 bars in D Dorian, 112.5 BPM, subtly swung sixteenths at 60 Hz.
+Channels: 0 lead, 1 bass, 2 harmonic countervoice (PSG channels 0-2, wavetable), 3 drums (PSG channel 4, noise).
 
 Event stream per channel: note, frames ... and $ff = back to the start of that channel.
 note 0 = rest; tone channels: note = MIDI - 26 (index into `periods`); drums: 1 kick, 2 snare, 3 hat.
 
-usage: python music.py            -> out/musica.wav (rendered from the real player in the emulator)
+usage: python music.py            -> out/musica.wav (from the assembled player; no SD dump needed)
 """
 import os, struct, math
 
-STEP = 6                         # frames per sixteenth
+STEP = 8                         # frames per sixteenth
 PSG_CLOCK = 3579545
 NOTE_BASE = 26                   # table index 1 = MIDI 27 (D#1); 64 notes
 
@@ -27,23 +27,59 @@ def period(m):
     return round(PSG_CLOCK / (32 * 440 * 2 ** ((m - 69) / 12)))
 
 
-CHORDS = [  # root (bass octave), chord tones for the arpeggio
-    ('A1', ['A4', 'C5', 'E5', 'A5']), ('F1', ['F4', 'A4', 'C5', 'F5']),
-    ('C2', ['C5', 'E5', 'G5', 'C6']), ('G1', ['G4', 'B4', 'D5', 'G5']),
-    ('A1', ['A4', 'C5', 'E5', 'A5']), ('F1', ['F4', 'A4', 'C5', 'F5']),
-    ('G1', ['G4', 'B4', 'D5', 'G5']), ('E1', ['E4', 'G#4', 'B4', 'E5']),
+# Dorian/extended-chord colours: city lights and movement, not a sad theme.
+# Bass root, then inner voices drawn from the harmony.
+CHORDS = [
+    ('D2', ['F3','C4','E4']),   # Dm9
+    ('G1', ['B3','E4','F4']),   # G13
+    ('D2', ['F3','A3','E4']),   # Dm9
+    ('G1', ['F3','B3','E4']),   # G13
+    ('F1', ['A3','E4','B3']),   # Fmaj7#11
+    ('E1', ['G3','D4','B3']),   # Em7
+    ('D2', ['F3','C4','E4']),   # Dm9
+    ('A1', ['G3','D4','E4']),   # A7sus4
+    ('D2', ['F3','C4','E4']),   # Dm9
+    ('G1', ['B3','E4','F4']),   # G13
+    ('C2', ['E3','B3','D4']),   # Cmaj9
+    ('F1', ['A3','E4','B3']),   # Fmaj7#11
+    ('E1', ['G3','D4','B3']),   # Em7
+    ('A1', ['G3','C#4','F#4']), # A13
+    ('D2', ['F3','A3','E4']),   # Dm9
+    ('G1', ['F3','C4','E4']),   # G13sus
 ]
-LEAD = [  # (note or None, sixteenths); 16 per bar
-    [('E5', 2), ('A5', 2), ('B5', 2), ('C6', 4), ('B5', 2), ('A5', 2), ('G5', 2)],
-    [('A5', 6), ('F5', 2), ('C5', 2), ('F5', 2), ('A5', 4)],
-    [('G5', 2), ('E5', 2), ('G5', 2), ('C6', 6), ('B5', 2), ('C6', 2)],
-    [('D6', 4), ('B5', 4), ('G5', 4), (None, 4)],
-    [('E5', 2), ('A5', 2), ('B5', 2), ('C6', 4), ('D6', 2), ('E6', 4)],
-    [('F6', 4), ('E6', 2), ('D6', 2), ('C6', 4), ('A5', 4)],
-    [('B5', 2), ('C6', 2), ('D6', 4), ('G5', 4), ('B5', 4)],
-    [('G#5', 6), ('B5', 2), ('E6', 4), (None, 4)],
+
+# Relaxed, purposeful noir phrases. Syncopation gives a jazzy, smoky quality.
+LEAD = [
+    [(None,3),('A3',3),('C4',2),('E4',4),('D4',2),(None,2)],
+    [('B3',4),(None,3),('D4',1),('E4',4),('B3',2),(None,2)],
+    [(None,2),('F4',3),('E4',1),('C4',4),('A3',4),(None,2)],
+    [(None,4),('B3',3),('D4',1),('F4',4),('E4',2),(None,2)],
+    [('E4',5),('G4',2),('E4',3),('B3',4),(None,2)],
+    [(None,3),('B3',3),('D4',2),('F#4',4),('E4',2),(None,2)],
+    [('A3',3),(None,1),('C4',3),('E4',1),('F4',4),('E4',2),(None,2)],
+    [('G4',4),('E4',3),('D4',1),('E4',5),(None,3)],
+    [(None,3),('A3',3),('C4',2),('E4',3),('F4',3),(None,2)],
+    [('A4',4),('G4',2),('E4',3),(None,1),('B3',4),(None,2)],
+    [(None,2),('E4',4),('D4',2),('B3',4),('G3',2),(None,2)],
+    [(None,4),('A3',2),('C4',2),('E4',4),('B3',2),(None,2)],
+    [('G3',4),('B3',2),('D4',2),('F#4',4),(None,4)],
+    [(None,2),('E4',3),('F#4',1),('G4',4),('C#4',4),(None,2)],
+    [('D4',6),(None,1),('E4',1),('F4',4),('C4',2),(None,2)],
+    [(None,3),('D4',3),('C4',2),('A3',4),('B3',2),(None,2)],
 ]
-DRUMS = [1, 0, 3, 0, 2, 0, 3, 0, 1, 0, 1, 3, 2, 0, 3, 3]   # one bar of sixteenths
+
+# Gentle offbeat bass rolls; each bar has 16 subdivisions.
+# NEXT anticipates the next bar with a chromatic approach from above.
+BASS = [
+    [(0,3),(None,1),(7,2),(0,2),(12,3),(None,1),(7,2),(0,2)],
+    [(0,4),(None,2),(12,2),(7,3),(None,1),(0,2),('NEXT',2)],
+    [(0,3),(None,1),(0,2),(7,2),(12,2),(7,2),(0,2),(None,2)],
+    [(0,4),(7,2),(None,2),(0,3),(None,1),(7,2),('NEXT',2)],
+]
+
+# Mild swing: 9 + 7 frames per two sixteenths (straight is 8 + 8).
+def subdivision_frame(step):
+    return STEP * step + (1 if step%2 else 0)
 
 
 def tone(m):
@@ -53,22 +89,40 @@ def tone(m):
 
 
 def channels():
-    """-> four event lists [(note, frames)]"""
-    lead, bass, arp, drums = [], [], [], []
-    for bar, ((root, tones), mel) in enumerate(zip(CHORDS, LEAD)):
-        assert sum(n for _, n in mel) == 16, bar
-        for name, n in mel:
-            if name is None: lead.append((0, n * STEP))
-            else:                    # a short gap between notes keeps them articulated
-                lead += [(tone(midi(name)), n * STEP - 1), (0, 1)]
-        r = midi(root)
-        for i in range(8):           # octave bass in eighths
-            bass += [(tone(r + (12 if i % 2 else 0)), 2 * STEP - 2), (0, 2)]
-        for i in range(16):          # arpeggio up and down
-            arp.append((tone(midi(tones[(0, 1, 2, 3, 2, 1, 2, 3)[i % 8]])), STEP))
-        for d in DRUMS:
-            drums.append((d, STEP))
-    return [lead, bass, arp, drums]
+    """Four streams, 16 bars, one frame-synchronised groove."""
+    lead, bass, keys, drums = [], [], [], []
+    def phrase(events, notes, gap):
+        cursor=0
+        for pitch,steps in notes:
+            frames=subdivision_frame(cursor+steps)-subdivision_frame(cursor)
+            cursor+=steps
+            if pitch is None:
+                events.append((0,frames))
+            else:
+                g=min(gap,frames-1)
+                events.extend([(tone(pitch),frames-g),(0,g)])
+        assert cursor==16
+    for bar, ((root, colour), melody) in enumerate(zip(CHORDS, LEAD)):
+        phrase(lead,[(midi(n) if n else None,d) for n,d in melody],2)
+        r=midi(root)
+        nxt=midi(CHORDS[(bar+1)%len(CHORDS)][0])+1
+        phrase(bass,[(nxt if o=='NEXT' else (r+o if o is not None else None),n)
+                     for o,n in BASS[bar%4]],2)
+        # Velvet chord-colour stabs on the offbeats, never a treadmill arp.
+        if bar%2==0:
+            k=[(None,2),(midi(colour[0]),4),(None,2),(midi(colour[1]),4),(midi(colour[2]),3),(None,1)]
+        else:
+            k=[(midi(colour[0]),4),(None,2),(midi(colour[1]),3),(None,1),(midi(colour[2]),5),(None,1)]
+        phrase(keys,k,2)
+        # Low kick, soft brushed backbeat. Leave space between.
+        beat=[1,0,0,0,2,0,0,0,1,0,0,0,2,0,0,0]
+        if bar%4==1: beat[10]=1
+        if bar%4==3: beat[14]=1
+        drums.extend((d,subdivision_frame(i+1)-subdivision_frame(i)) for i,d in enumerate(beat))
+    tracks=[lead,bass,keys,drums]
+    assert len(LEAD)==len(CHORDS)==16
+    assert all(sum(n for _,n in track)==16*16*STEP for track in tracks)
+    return tracks
 
 
 def merge(ev):
@@ -80,15 +134,20 @@ def merge(ev):
     return out
 
 
-# lead: square-ish pulse, bass: triangle, arpeggio: thin pulse (5-bit samples)
+# Rounded brass-like lead, woody bass and velvet electric-key inner voice.
+def harmonic_wave(fundamental, second, third):
+    return [max(0,min(31,round(15.5 + fundamental*math.sin(2*math.pi*i/32)
+                       + second*math.sin(4*math.pi*i/32)
+                       + third*math.sin(6*math.pi*i/32)))) for i in range(32)]
+
 WAVES = [
-    [26] * 10 + [5] * 22,
-    [round(abs(15.5 - ((i * 2) % 32 if i < 16 else 62 - i * 2)) * 2) for i in range(32)],
-    [22] * 6 + [9] * 26,
+    harmonic_wave(12,2.4,1.8),
+    harmonic_wave(13,3.8,1.2),
+    harmonic_wave(11,2.6,-1.7),
 ]
-# per channel: start volume (0-31), decay step, frames per step, floor
-ENV = [(29, 1, 4, 20), (27, 1, 6, 22), (19, 1, 2, 9), (0, 3, 1, 0)]
-DRUM = {1: (4, 29), 2: (26, 26), 3: (31, 16)}   # drum -> (noise frequency 0-31, start volume)
+# A tiny bit of attack on the bass and keys, long mellow sustain on the lead.
+ENV = [(25,1,5,20), (26,1,5,18), (23,2,5,12), (0,3,1,0)]
+DRUM = {1:(3,21), 2:(15,15), 3:(23,12)}
 
 
 def tables():
@@ -160,18 +219,41 @@ def render(log, path, seconds, cpu_hz=455 * 263 * 60, rate=32000):
                 + b'data' + struct.pack('<I', len(out)) + bytes(out))
 
 
-if __name__ == '__main__':
+def player_preview(rom_path, output_path, loops=1):
+    """Call the actual assembled player once per video frame, then synthesize its PSG log."""
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from machine import Machine, SDCard
-    from fatinject import inject
+    from machine import Machine, CYC_LINE, LINES
+    from extra_asm import ENTRY
+    machine = Machine(open(rom_path, 'rb').read())
+    machine.mpr[4] = 12  # player bank at $8000
+    machine.cpu.irq_pending = None
+    machine.psg_log = []
+    frame_cycles = CYC_LINE * LINES
+    def call(address):
+        cpu = machine.cpu
+        sentinel = 0x7ff0
+        cpu.push(((sentinel-1) >> 8) & 255)
+        cpu.push((sentinel-1) & 255)
+        cpu.pc = address
+        for _ in range(10000):
+            if cpu.pc == sentinel: return
+            cpu.step()
+        raise RuntimeError("PSG player did not return")
+    call(ENTRY["MUSIC_START"])
+    frames = sum(n for _, n in channels()[0]) * loops
+    for frame in range(frames):
+        machine.cpu.cycles = (frame+1)*frame_cycles
+        call(ENTRY["MUSIC_TICK"])
+    seconds = (frames+1)/60
+    render(machine.psg_log, output_path, seconds)
+    print("%d actual PSG writes -> %s (%.1f s)" %
+          (len(machine.psg_log), output_path, seconds))
+
+
+if __name__ == '__main__':
+    import sys
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    sd = SDCard(os.path.join(root, 'sdcard_dump'))
-    inject(sd, b'RGPOA   DAT', open(os.path.join(root, 'out', 'RGPOA.DAT'), 'rb').read())
-    m = Machine(open(os.path.join(root, 'out', 'TOS.PCE'), 'rb').read(), sd)
-    m.psg_log = []
-    secs = 2 * 8 * 16 * STEP / 60 + 1
-    m.run_frames(int(secs * 60) + 30)
-    out = os.path.join(root, 'out', 'musica.wav')
-    render(m.psg_log, out, secs)
-    print('%d PSG writes -> %s (%.1f s)' % (len(m.psg_log), out, secs))
+    rom = sys.argv[1] if len(sys.argv)>1 else os.path.join(root, 'out', 'TOS.PCE')
+    out = sys.argv[2] if len(sys.argv)>2 else os.path.join(root, 'out', 'musica.wav')
+    player_preview(rom, out)

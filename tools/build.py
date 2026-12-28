@@ -15,7 +15,7 @@ import extra_asm
 import music
 
 PRODUCT = 'TurboEverdriveXDP'
-MOD_VERSION = 25
+MOD_VERSION = 26
 VERSION_STR = 'PT-BR v%d-dev' % MOD_VERSION
 VERSION_STR_EN = 'EN v%d-dev' % MOD_VERSION
 STOCK_MD5 = '38241a96caa1573f9caf20a2b52dd3e8'
@@ -121,8 +121,8 @@ EXTRA = {  # new strings used by the mod's own code: (Portuguese, English)
     'str_c1': ('Mod original - Retrogamer POA', 'Original mod - Retrogamer POA'),
     'str_c2': ('por Antonio & The Nobre', 'by Antonio & The Nobre'),
 }
-HELP = [('II', 'Abrir'), ('RUN', 'Jogar'), ('I', 'Voltar')]  # top help line
-HELP_EN = [('II', 'Open'), ('RUN', 'Play'), ('I', 'Back')]
+HELP = [('II', 'Abrir'), ('RUN', 'Jogar'), ('I', 'Voltar'), ('SEL', 'Menu')]  # top help line
+HELP_EN = [('II', 'Open'), ('RUN', 'Play'), ('I', 'Back'), ('SEL', 'Menu')]
 def splash_lines(lang):
     return [(EXTRA[key][lang], colour) for key, colour in (
         ('str_ver',11), ('str_author',2), ('str_features',5),
@@ -257,6 +257,43 @@ act_far:                ; action screen in bank 13 -> A = 0 load, 1 back
     rts
 """
 
+TURBO_AT = 0xb400        # bank 1 free space ($a000 while the OS reads the pads)
+TURBO_FRAMES = 5         # frames I / II must stay released before the OS sees the release
+TURBO = """
+; Pad turbo switches: I and II flicker while held and every flicker would be a new press. The press
+; is passed on at once; the release only after TURBO_FRAMES frames, so a turbo button counts as held.
+; Replaces "lda $2228,y" in the per-frame pad code: A = buttons of pad Y. Uses X.
+HOLD = $2c78             ; 2 bytes next to the music player's RAM (not used while flashing: no IRQs)
+turbo:
+    cpy #$00            ; the OS only listens to the first pad
+    bne tb_out
+    clx
+tb_l:
+    lda $2228
+    and tb_bit,x
+    beq tb_up
+    lda #TURBO_FRAMES
+    sta HOLD,x
+    bra tb_n
+tb_up:
+    lda HOLD,x
+    beq tb_n
+    dec a
+    sta HOLD,x
+    beq tb_n
+    lda $2228
+    ora tb_bit,x
+    sta $2228
+tb_n:
+    inx
+    cpx #$02
+    bne tb_l
+tb_out:
+    lda $2228,y
+    rts
+tb_bit: .db 1,2
+"""
+
 HOOK10 = """
 ; bank 10 free space. RUN on a file jumps here instead of starting to load it.
 hook10:
@@ -280,16 +317,33 @@ hub10b:                 ; replaces "jsr about" at $b0e9 (I at the root)
     cmp #$00
     bne hb_go
     rts                 ; back to the OS, which continues with jmp $b2bf
-hb_go:
+hb_go:                  ; A = depth * 4
+    tax
     pla                 ; not returning: enter the game's folder with the OS's own code
     pla
     lda #$02            ; the key local becomes II, as if the user opened a folder
     ldy #$0d
     sta [$00],y
-    lda #$04            ; the OS passes $3b92 + this local to enterdir: point it at $3b96
+    txa                 ; the OS passes $3b92 + this local to enterdir
     ldy #$08
     sta [$00],y
+    cla                 ; cursor saved for the parent folder: first item
+    ldy #$0e
+    sta [$00],y
+    iny
+    sta [$00],y
     jmp $af69
+
+hub10c:                 ; replaces the root test at $b0bf (key I)
+    lda INJ             ; a key pressed by the mod: SELECT, menu from any folder
+    cmp #$01
+    beq hc_menu
+    ldy #$08
+    lda [$00],y
+    beq hc_menu
+    jmp $b0ef           ; parent folder
+hc_menu:
+    jmp $b0d5
 """
 
 def puts(label, x, y):
@@ -593,15 +647,21 @@ def build(src, dst):
     assert jsym['mus_irq'] == MUS_IRQ
     if 0xff63 + len(jcode) > 0xfff6: raise SystemExit('bank 0 hook overflow')
     rom.put(foff(0, 0xff63), jcode)
+    rom.expect(foff(1, 0x106c), 'b9 28 22 59 32 22 39 28 22 99 2d 22')   # new presses = now & ~before
+    ucode, usym = assemble(TURBO, TURBO_AT, {'TURBO_FRAMES': TURBO_FRAMES})
+    rom.put(foff(1, TURBO_AT & 0x1fff), ucode)
+    rom.d[foff(1, 0x106c):foff(1, 0x106f)] = bytes([0x20, usym['turbo'] & 0xff, usym['turbo'] >> 8])
     rom.expect(foff(10, 0xa567), '20 e9 f8')
     rom.d[foff(10, 0xa568):foff(10, 0xa56a)] = bytes([jsym['joyhook'] & 0xff, jsym['joyhook'] >> 8])
-    hcode, hsym = assemble(HOOK10, 0xbf63, {'act_far': jsym['act_far'], 'hub_far': jsym['hub_far']})
+    hcode, hsym = assemble(HOOK10, 0xbf63, {'act_far': jsym['act_far'], 'hub_far': jsym['hub_far'], 'INJ': tsym['INJ']})
     if 0xbf63 + len(hcode) > 0xc000: raise SystemExit('bank 10 hook overflow')
     rom.put(foff(10, 0xbf63), hcode)
     rom.expect(foff(10, 0xa96a), 'a5 00 38 e9 02')   # RUN on a file: start of the load path
     rom.d[foff(10, 0xa96a):foff(10, 0xa96d)] = bytes([0x4c, 0x63, 0xbf])
     rom.expect(foff(10, 0xb0e9), '20 44 81')   # I at the root: jsr about
     rom.d[foff(10, 0xb0ea):foff(10, 0xb0ec)] = bytes([hsym['hub10b'] & 0xff, hsym['hub10b'] >> 8])
+    rom.expect(foff(10, 0xb0bf), 'a0 08 b1 00 aa 62 86 03 85 04 a2 00 a9 00 20 43 e9 d0 03 4c ef b0')   # key I: at the root?
+    rom.d[foff(10, 0xb0bf):foff(10, 0xb0c2)] = bytes([0x4c, hsym['hub10c'] & 0xff, hsym['hub10c'] >> 8])
     rom.expect(0x1d54, '78 ad 8e 2b c9 01 f0 07 73 66 fd 8e 2b 00 01 4c 8f 2b')  # copy game to flash
     rom.d[0x1d54:0x1d57] = bytes([0x4c, jsym['ld_hook'] & 0xff, jsym['ld_hook'] >> 8])
     rom.expect(0x1b0d, '78 73 18 fb 8e 2b 00 01 4c 8f 2b')  # erase flash

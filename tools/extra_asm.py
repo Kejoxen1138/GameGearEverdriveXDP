@@ -14,7 +14,8 @@ The player's RAM ($2c60+) is inside the flash routines' RAM area: those stop the
 
 ORG = 0x8200
 END = 0x9000            # the default splash's last tiles start here
-ENTRY = {'GAME_NAV': ORG, 'MUSIC_TICK': ORG + 3, 'MUSIC_START': ORG + 6, 'MUSIC_STOP': ORG + 9}
+ENTRY = {'GAME_NAV': ORG, 'MUSIC_TICK': ORG + 3, 'MUSIC_START': ORG + 6, 'MUSIC_STOP': ORG + 9,
+         'GO_PATH': ORG + 12, 'BACK_ARM': ORG + 15}
 
 SRC = r'''
 NIDX = $2057            ; target index (free while the game screen is up)
@@ -24,6 +25,148 @@ NKEY = $2046
     jmp music_tick
     jmp music_start
     jmp music_stop
+    jmp go_path
+    jmp back_arm
+
+; ---------------------------------------------------------------- folder path for favourites, recents and search
+; The OS keeps the clusters of the open folders at $3b92 (64 x u32, entry 0 = root), the cursor of
+; each one at $3c92 (u16) and the depth at $3d12. Rebuild it from the '..' entries of GDIR.
+OSPATH = $3b92
+OSCURS = $3c92
+OSDEPTH = $3d12
+OSROOT = $30ad          ; cluster of the root folder
+
+go_path:                ; GDIR -> path; A = depth * 4 (the browser's path local, for hb_go)
+    sei
+    ldx #$03
+gp_c:
+    lda GDIR,x
+    sta DCL,x
+    dex
+    bpl gp_c
+    ldx #$fc            ; collected from the end of the table, deepest folder first
+gp_l:
+    lda DCL
+    sta OSPATH,x
+    sta T
+    lda DCL+1
+    sta OSPATH+1,x
+    sta T+1
+    lda DCL+2
+    sta OSPATH+2,x
+    sta T+2
+    lda DCL+3
+    sta OSPATH+3,x
+    sta T+3
+    phx
+    jsr clus2lba
+    jsr read_scr
+    plx
+    bcs gp_one
+    phx
+    ldx #$10            ; second directory entry (byte 32)
+    lda #hi(SCR)
+    jsr vram_r
+    clx
+gp_rd:
+    lda $0002
+    sta LINE,x
+    inx
+    lda $0003
+    sta LINE,x
+    inx
+    cpx #$20
+    bne gp_rd
+    plx
+    lda LINE            ; no '..': this is the root
+    cmp #$2e
+    bne gp_done
+    lda LINE+1
+    cmp #$2e
+    bne gp_done
+    lda LINE+26
+    sta DCL
+    lda LINE+27
+    sta DCL+1
+    lda LINE+20
+    sta DCL+2
+    lda LINE+21
+    and #$0f
+    sta DCL+3
+    ora DCL+2
+    ora DCL+1
+    ora DCL
+    beq gp_done         ; 0 = the root
+    ldy #$03
+gp_r:
+    lda DCL,y
+    cmp OSROOT,y
+    bne gp_up
+    dey
+    bpl gp_r
+    bra gp_done
+gp_up:
+    dex
+    dex
+    dex
+    dex
+    cpx #$c0            ; at most 15 levels
+    jne gp_l
+gp_one:                 ; unreadable or too deep: only the game's folder, so I leads to the root
+    ldx #$fc
+gp_done:
+    ldy #$04
+gp_m:
+    lda OSPATH,x
+    sta OSPATH,y
+    iny
+    inx
+    bne gp_m
+    tya
+    sec
+    sbc #$04
+    pha
+    lsr a
+    lsr a
+    sta BACKN
+    dec a               ; the OS adds the last level itself
+    sta OSDEPTH
+    stz OSDEPTH+1
+    ldx #$1f            ; cursors unknown: first item, then back_arm finds the folder
+gp_z:
+    stz OSCURS,x
+    dex
+    bpl gp_z
+    lda #$02            ; start from the root
+    sta CURDIR
+    stz CURDIR+1
+    stz CURDIR+2
+    stz CURDIR+3
+    lda #$01
+    sta GSTATE
+    lda <$f7
+    sta $0000
+    cli
+    pla
+    rts
+
+back_arm:               ; I in the browser: after a jump, look for this folder in its parent
+    lda OSDEPTH
+    beq ba_ret
+    cmp BACKN
+    beq ba_go
+    bcs ba_ret
+ba_go:
+    ldx #$03
+ba_c:
+    lda CURDIR,x
+    sta GFILE,x
+    dex
+    bpl ba_c
+    lda #$03
+    sta GSTATE
+ba_ret:
+    rts
 
 game_nav:               ; A = $80 LEFT / $20 RIGHT -> C=0 if another game was opened
     sta NKEY

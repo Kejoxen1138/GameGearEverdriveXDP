@@ -1,6 +1,6 @@
 # ROM cheats — development branch of Retrogamer POA v20
 
-**Experimental: emulator-tested, not verified on real Turbo EverDrive / Flashmaster V1 hardware. Do not treat this as a ready-to-flash release.** Keep the original working OS and DAT. The fork modifies the existing OS4-based Retrogamer POA v20 loader, not the cartridge's FPGA firmware. No game ROMs or original third-party IPS archive is distributed here. A normalized, attributed external catalog of numeric offsets is provided in `cheats/`.
+**Development firmware.** Cheat loading is reported working on one PC Engine GT with a V1 cartridge; other cartridges and consoles are untested, and most individual cheats have not been tried in play. Keep the original working OS and DAT. The fork modifies the existing OS4-based Retrogamer POA v20 loader, not the cartridge's FPGA firmware. No game ROMs or original third-party IPS archive is distributed here. A normalized, attributed external catalog of numeric offsets is provided in `cheats/`.
 
 ## What the cartridge supports
 
@@ -83,7 +83,8 @@ See [hardware testing and recovery](HARDWARE_TESTING.md) for the emulator flash-
 The active tools use cheats/compatibility.json. New Adventure Island (U) was
 tested on a PC Engine GT with standalone copies adjusted by -512 bytes.
 This applies only to the listed SHA-256. The original IPS author's ROM hash
-remains unknown. The menu loader is still untested on hardware.
+remains unknown. Loading cheats from the menu is reported working on that
+console since v23.
 
 Bind first, then filter the games array to compatibility == reviewed for a
 normal build. The packer independently checks the profile, corrected edits,

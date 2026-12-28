@@ -1,4 +1,4 @@
-> **v25-dev** — [Roms start folder and XDP data folder](docs/V25.md) · [Controls, expanded database and test limits](docs/V22.md).
+> **v26-dev** — [SELECT menu, Back after jumps, pad turbo filter and new music](docs/V26.md) · [Card layout](docs/V25.md) · [Controls, expanded database and test limits](docs/V22.md).
 
 # TurboEverdriveXDP
 
@@ -7,7 +7,7 @@ Firmware (OS) for **EverDrive / Turbo EverDrive / Turbo ED / FlashMaster / Turbo
 Original project: https://pcengine.antonioscartezzini.com.br/  
 Stock OS v4: https://krikzz.com/pub/support/turbo-everdrive/v1/os/v4/
 
-**TurboEverdriveXDP v25-dev by Matt Pearson** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
+**TurboEverdriveXDP v26-dev by Matt Pearson** · English by default, Portuguese optional (Menu > Language) · Original mod: **Retrogamer POA**, by **Antonio & The Nobre**.
 
 > **Development firmware — emulator-tested and reported working on one physical v1 cartridge setup.** Other cartridges and clones are untested, and the cheat loader changes flash-programming timing. Keep your working firmware and SD card backed up.
 
@@ -23,9 +23,9 @@ Stock OS v4: https://krikzz.com/pub/support/turbo-everdrive/v1/os/v4/
 | ![English browser](docs/screenshots/browser_en_current.png) | **English interface**, using the original PC Engine font and Retrogamer POA banner and button hints. Portuguese is still available, including the accented glyphs. |
 | ![Game cover](docs/screenshots/capa.png) | **Game cover artwork** appears when the cursor pauses. The upstream artwork database covers 2,372 PC Engine and SuperGrafx filenames, including hacks, translations and Sounds. |
 | ![Game actions](docs/screenshots/game_actions_en.png) | **Game action screen** (RUN or II): Load, Add to favorites / Remove favorite, Back. Left/right moves to the previous/next game in the folder. Loaded games appear in Recent. SELECT opens Cheats. |
-| ![Cheats](docs/screenshots/cheats_en.png) | **Selectable ROM cheats and IPS patches**: choose a group per game, then load with that patch. Original ROM files remain unchanged. The standalone `CHEATS.DAT` is separate from the firmware and settings. The included catalog contains 154 patch groups for 125 source ROM names. |
-| ![Main menu](docs/screenshots/menu_en_current.png) | **Menu** (I at the root): Favorites, Recent, Search, About, Language and Music. |
-| | **Menu music**: the original chiptune plays from startup through the OS screens, and stops automatically before loading a game. Toggle Menu > Music: On / Off; the choice is stored in `RGPOA.DAT`. [Original project preview](docs/musica.wav). |
+| ![Cheats](docs/screenshots/cheats_en.png) | **Selectable ROM cheats and IPS patches**: choose a group per game, then load with that patch. Original ROM files remain unchanged. The standalone `CHEATS.DAT` is separate from the firmware and settings. The included Kyle catalog has 154 patch groups for 125 source ROM names; the extended import manifest covers 165 games and 288 cheats. |
+| ![Main menu](docs/screenshots/menu_en_current.png) | **Menu** (SELECT in any folder, or I at the root): Favorites, Recent, Search, About, Language and Music. |
+| | **Menu music**: *Neon Last Call*, a 34-second PSG loop, plays from startup through the OS screens, and stops automatically before loading a game. Toggle Menu > Music: On / Off; the choice is stored in `RGPOA.DAT`. [Preview](docs/musica.wav). |
 | ![Language menu](docs/screenshots/menu_en.png) | **Two languages**: English is the default even on older cards. Menu > Language switches immediately between English and Portuguese, and the choice is saved in `RGPOA.DAT` for next boot, including the splash screen. |
 | | **Favorites and recent games**: choose an entry to jump to the folder, highlight the game and open its action screen. Stored in `RGPOA.DAT`. |
 | ![Search keyboard](docs/screenshots/search_en_current.png) | **Whole-card search**: type part of a name with the on-screen keyboard (D-pad + II; I deletes; RUN searches). All folders are scanned read-only. |
@@ -43,6 +43,7 @@ TurboEverdriveXDP ships with one built-in splash. The optional cover database st
 |---|---|---|
 | Browser | **II / RUN** | Open a folder (II); open a game's action screen (II or RUN). |
 | Browser | **I** | Parent folder; at the root, open Menu. |
+| Browser | **SELECT** | Open Menu from any folder. I or SELECT closes it and returns to the same place. |
 | Browser | **D-pad** | Navigate; left/right change page. |
 | Game actions | **RUN / II** | Confirm highlighted action. Load starts the game without cheats. |
 | Game actions | **SELECT** | Open the cheat chooser for the selected game. |
@@ -81,7 +82,7 @@ The [external Kyle PC Engine catalog](cheats/kyle-pce-cheats.json) has **125 sou
 - Unheadered, 8 KiB-aligned `.pce`/`.sgx` ROM files up to 1 MiB; ASCII filename up to 51 characters. No SF2 special mapper, RAM pokes, IPS expansion/truncation or large translation patches.
 - Fixed-size IPS files and direct offset/value edits are supported. Each original byte affected by the group is checked before programming; the normal flash-loading path is retained if no cheat is selected.
 - Standalone `CHEATS.DAT` follows FAT cluster chains even if fragmented. A legacy embedded `RGPOA.DAT` cheat extension is used only if the standalone file is not found.
-- Emulator tests pass and v25 is reported working on hardware, but most individual cheats have not been tried in play and exact ROM revision compatibility is unverified. A rejected patch, absent database or unavailable cheat returns to the game actions without enabling cheats.
+- Emulator tests pass and v25 is reported working on hardware (v26 is awaiting its hardware test), but most individual cheats have not been tried in play and exact ROM revision compatibility is unverified. A rejected patch, absent database or unavailable cheat returns to the game actions without enabling cheats.
 
 Read [ROM cheat implementation and file format](docs/ROM_CHEATS.md) for details, custom entries and the external importer.
 
@@ -106,7 +107,7 @@ To restore the stock OS, use the matching original `tos.pce` from Krikzz, copied
 
 - The stock OS displays a maximum of **224 entries per folder**. Split large collections into subfolders; search may find an item beyond the limit but cannot navigate to it.
 - Global search scans all folders each time: roughly 1.5 s for 1,000 files, 8–10 s for 6,000 (upstream measurements).
-- After jumping to a game from favorites or recents, I returns to the root, rather than its parent folder.
+- Holding I keeps going up: it reaches the root and then opens Menu.
 - Up to 56 favorites and 14 recent games.
 
 ## Safety
