@@ -1412,6 +1412,7 @@ ac_selected:
     cla
     rts
 ac_back:
+    jsr wait_rel
     jsr $eda9
     lda #$01
     rts
@@ -1904,11 +1905,11 @@ LCOUNT = $2058
 LCUR = $2059
 LTOP = $205a
 LKIND = $205b           ; 0 favourites, 1 recents
-GSTATE = $205c          ; 0 nothing, 1 find the game in the folder just entered, 2 inject keys
+GSTATE = $205c          ; 0 nothing, 1 find the game in the folder just entered, 2 inject keys, 3 find the folder just left
 GTGT = $20df           ; seek: target display index
 GRUN = $20e0           ; seek: when there press 1 = RUN, 2 = II, 0 = nothing
 GCOUNT = $20e1         ; seek: step limit
-SELHELD = $20e2
+BACKN = $20e2           ; folder levels entered by a jump: Back still has to find the cursor there
 SELUSED = $20e3
 LDIR = $20b8           ; letter jump temporaries (inside LINE, unused while jumping)
 LN = $20b9
@@ -1970,6 +1971,16 @@ os_open:                ; OS open(index): X = lo, A = hi -> name at $3a64, clust
     lda #$3b
     jmp $810e
 
+wait_rel:               ; until I, II, SELECT and RUN are up: the browser would act on a held button
+    ldx #$01
+    cla
+    ldy #$01
+    jsr $f01a
+    lda $2228
+    and #$0f
+    bne wait_rel
+    rts
+
 wait_key:               ; -> A = buttons newly pressed
     ldx #$01
     cla
@@ -1996,7 +2007,7 @@ hub_loop:
     bne hub_dn
     bit #$0a
     bne hub_ok
-    bit #$01
+    bit #$05            ; I, or SELECT again
     jne hub_back
     bra hub_loop
 hub_up:
@@ -2037,22 +2048,7 @@ hub_ok:
 hub_picked:
     cmp #$00
     jeq hub_redraw
-    ldx #$03            ; go: the OS's "enter folder" code reads the cluster at $3b96
-hub_go:
-    lda GDIR,x
-    sta $3b96,x
-    dex
-    bpl hub_go
-    lda #$02            ; start from the root with an empty path, so I leads back to it
-    sta CURDIR
-    stz CURDIR+1
-    stz CURDIR+2
-    stz CURDIR+3
-    stz $3d12
-    stz $3d13
-    lda #$01
-    sta GSTATE
-    rts
+    jmp GO_PATH         ; go: build the OS's folder path in bank 12 -> A = its depth * 4
 hub_about:
     jsr $8144           ; the OS about screen
     jmp hub_redraw
@@ -2068,6 +2064,7 @@ hub_search:             ; search module in bank 14, run through MPR3 at $6000
     tya
     bra hub_picked
 hub_back:
+    jsr wait_rel
     jsr $eda9
     cla
     rts
@@ -2578,9 +2575,12 @@ goto_tick:              ; called every idle frame; sets INJ
     bne gt_on
     rts
 gt_on:
-    cmp #$01
-    jne gt_seek
+    cmp #$02
+    jeq gt_seek
     stz GSTATE
+    stz GRUN
+    bcs gt_back
+    inc GRUN            ; the game: press RUN when there
     ldx #$03            ; did the OS enter the folder?
 gt_dir:
     lda CURDIR,x
@@ -2588,6 +2588,7 @@ gt_dir:
     jne gt_ret
     dex
     bpl gt_dir
+gt_scan:
     jsr dir_ordinal     ; ORD = ordinal of GFILE among the folder's entries
     jcs gt_ret
     lda ORD+1
@@ -2620,9 +2621,20 @@ gt_nx:
     rts
 gt_found:
     stx GTGT
-    lda #$01
-    sta GRUN
     jmp seek_start
+gt_back:                ; I after a jump: put the cursor on the folder just left (GFILE)
+    ldx #$03
+gt_b:
+    lda CURDIR,x
+    cmp GFILE,x
+    bne gt_left
+    dex
+    bpl gt_b
+    rts                 ; the OS has not acted on the key yet
+gt_left:
+    lda $3d12
+    sta BACKN
+    bra gt_scan
 gt_seek:                ; move the cursor one step towards GTGT (pages first)
     dec GCOUNT
     beq gt_stop
@@ -2725,15 +2737,28 @@ cur_index:              ; browser cursor (index local; the joy() call pushed 2 b
     tax
     rts
 
-; ---------------------------------------------------------------- Ignore browser SELECT, II on a game
+; ---------------------------------------------------------------- SELECT opens the menu, II on a game
 input_tick:
     lda $2228           ; held buttons
     and #$04
     beq it_nosel
     lda #$ff            ; the OS never sees SELECT
     sta INJ
+    lda $222d           ; SELECT alone, newly pressed: a mod-made I means "menu" (hub10c in bank 10)
+    cmp #$04
+    bne it_ret
+    lda $2228
+    and #$fc            ; I / II may still count as held just after their release
+    cmp #$04
+    bne it_ret
+    lda #$01
+    sta INJ
     rts
 it_nosel:
+    lda $2228
+    cmp #$01
+    bne it_ii
+    jmp BACK_ARM
 it_ii:
     lda $222d           ; II alone on a game: open the game screen like RUN
     cmp #$02

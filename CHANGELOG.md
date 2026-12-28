@@ -1,5 +1,22 @@
 # Changelog
 
+## EN v27 — one-command setup, louder music and RAM codes, reported working on hardware
+- New `tools/make_card.py` prepares the firmware, cheats and covers for your own ROMs. Cheats are matched by ROM contents.
+- `cheats/xdp-cheats.json` replaces `cheats/import-04.json`: 201 games, 360 cheats.
+- `tools/run_tests.py` runs the self-contained tests one at a time and skips those that need the undistributed card image.
+- The About and splash screens show the project address.
+- Menu music is 6 dB louder with the same mix.
+- The English button line at the top is centred.
+- New `tools/ramhook.py` converts RAM codes into ROM patches that run from the game's own per-frame interrupt. Firmware and `CHEATS.DAT` format are unchanged.
+
+## EN v26-dev — SELECT menu
+- SELECT opens the menu from any folder; I or SELECT closes it and returns to the same folder and game. The top line shows it. I at the root still opens the menu, and SELECT on a game's screen still opens Cheats.
+- Back after a jump from Favorites, Recent or Search goes to the game's parent folder with the cursor on the folder just left. It used to go straight to the SD root.
+- Pad turbo switches no longer cause repeated presses: a turbo I or II counts as held.
+- The menu and game screens wait for the button to be released before closing, so a longer press no longer reopens the menu or climbs an extra folder.
+- New menu music: *Neon Last Call*.
+- Documentation, screenshots and music preview updated.
+
 ## EN v25-dev — start folder and tidy card, reported working on hardware
 - The browser opens the `Roms` folder once at startup if the card has one. Back still returns to the SD root and stays there. Without a `Roms` folder it starts at the root as before.
 - `CHEATS.DAT` and `RGPOA.DAT` are looked up in the `XDP` folder first, then in the SD root. `TOS.PCE` stays in the root.

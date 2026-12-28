@@ -1,14 +1,26 @@
 # ROM cheats — development branch of Retrogamer POA v20
 
-**Experimental: emulator-tested, not verified on real Turbo EverDrive / Flashmaster V1 hardware. Do not treat this as a ready-to-flash release.** Keep the original working OS and DAT. The fork modifies the existing OS4-based Retrogamer POA v20 loader, not the cartridge's FPGA firmware. No game ROMs or original third-party IPS archive is distributed here. A normalized, attributed external catalog of numeric offsets is provided in `cheats/`.
+**Development firmware.** Cheat loading is reported working on one PC Engine GT with a V1 cartridge; other cartridges and consoles are untested, and most individual cheats have not been tried in play. Keep the original working OS and DAT. The fork modifies the existing OS4-based Retrogamer POA v20 loader, not the cartridge's FPGA firmware. No game ROMs or original third-party IPS archive is distributed here. A normalized, attributed external catalog of numeric offsets is provided in `cheats/`.
 
 ## What the cartridge supports
 
 - On the game's action screen, SELECT opens a per-game cheat menu; Up/Down selects a group, RUN/II loads with it, I returns to the action screen. English is now the default language; Portuguese is optional. The chooser reuses the original font, active banner and menu palettes, displays the ROM name with the original two-line layout and uses a visible `>` cursor. System labels are localised; group names come from the SD database. The ordinary Load option loads without cheats. The cartridge refuses cheat selection for the reserved OS-update filename `TOS.PCE`, even if an external database has been manually modified.
 - A group consists of replacement bytes at physical, zero-based ROM file offsets. This is equivalent to Game Genie ROM substitution for those offsets, not freezing RAM while the game runs. The original SD ROM remains untouched. Fixed-size IPS files are compiled into the same representation on a computer.
-- First iteration limits: 1–4 named groups per game, one group selected per launch, 1–16 effective changed bytes per group, up to 1023 game entries. Supports ordinary unheadered `.pce`/`.sgx` files of at most 1 MiB, aligned to 8 KiB. No SF2 special mapper, RAM pokes, IPS expansion/truncation, full-size translation hacks, or automatic ROM revision conversion. Combine compatible byte edits into one group if wanted.
+- First iteration limits: 1–4 named groups per game, one group selected per launch, 1–16 effective changed bytes per group, up to 1023 game entries. Supports ordinary unheadered `.pce`/`.sgx` files of at most 1 MiB, aligned to 8 KiB. No SF2 special mapper, direct RAM pokes (see [RAM codes](#ram-codes)), IPS expansion/truncation, full-size translation hacks, or automatic ROM revision conversion. Combine compatible byte edits into one group if wanted.
 - ROM name (case-insensitive ASCII, maximum 51 characters) and size match the database. Short FAT filenames are normalized to `NAME.EXT`; use the actual filename seen by the OS. Ambiguous same-name, same-size ROMs are rejected by the packer. The packer checks SHA-256; the cartridge checks every original byte to be changed before flash programming. This is not a full-ROM hash check on the cartridge.
 - An IPS generally has no checksum of the original ROM. A locally generated manifest hash confirms which local ROM was used, not which revision the patch author intended. Match region, revision and header convention to the original source before use. In particular, some old PC Engine patches refer to ROMs with a 512-byte header or to old GoodPCE dumps. Never blindly apply offsets from such files to No-Intro dumps.
+
+## RAM codes
+
+`tools/ramhook.py` converts codes that hold a value in RAM into ordinary groups. It points the game's IRQ1 vector (`$FFF8`) at a short routine in unused space of ROM bank 0. Every time the interrupt runs, the routine writes the values and continues to the game's own handler.
+
+- One value takes 11 or 12 bytes and two addresses with the same value take up to 15, within the 16-byte limit.
+- Every converted code changes the same vector, so only one per game can be on at a time. The cheat menu rejects overlapping edits.
+- The game needs a few unused bytes in bank 0 and the interrupt enabled. The converter runs each routine on its own and checks that it writes only the intended addresses, keeps the registers and reaches the original handler. That does not show what the code does in play.
+
+    python tools/ramhook.py codes.txt manifest.json ROMS out-folder
+
+The header of the script describes `codes.txt`.
 
 ## Build and create a database
 
@@ -83,7 +95,8 @@ See [hardware testing and recovery](HARDWARE_TESTING.md) for the emulator flash-
 The active tools use cheats/compatibility.json. New Adventure Island (U) was
 tested on a PC Engine GT with standalone copies adjusted by -512 bytes.
 This applies only to the listed SHA-256. The original IPS author's ROM hash
-remains unknown. The menu loader is still untested on hardware.
+remains unknown. Loading cheats from the menu is reported working on that
+console since v23.
 
 Bind first, then filter the games array to compatibility == reviewed for a
 normal build. The packer independently checks the profile, corrected edits,

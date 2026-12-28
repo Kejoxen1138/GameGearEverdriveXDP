@@ -84,6 +84,7 @@ The rest of VRAM is available. The OS keeps a selected-VDC-register shadow at `$
 | Themes, banner, help, splash, SD driver, covers | Bank 13 `$C400+` (`tools/cart_asm.py`), via MPR6 |
 | Splash tiles and map | Banks 14/15 and bank 12 |
 | Cheat chooser, FAT lookup, preflight and overlay preparation | Previously unused bank 4, `$6100+` via MPR3 (`tools/cheat_asm.py`) |
+| Pad turbo filter for I / II | Bank 1 `$B400`, called from `$B06C` |
 | Default English string-bank mapping | Stock boot `lda #3 / tam #$04` at `$E1F1`, checked and changed to bank 14 |
 
 Bank 13 code disables interrupts while manipulating VDC or SD, then restores the VDC register shadow `$F7` before returning.
@@ -120,17 +121,27 @@ Bank 13 code disables interrupts while manipulating VDC or SD, then restores the
 - Game actions call `open` to obtain the selected file cluster. Favorites/recents retain directory and file clusters.
 - Display order: stock creates a byte array at `$397D` mapping list position to directory-entry ordinal. Ordinal counts entries, skipping deleted (`$E5`), `.`/`..`, long-filename parts (attr `$0F`) and volume labels. **Maximum 224 entries per directory.**
 - Go to game:
-  1. `$3B96` = directory cluster; `$30BD` = root; clear path stack (`$3C92`, depth `$3D12`).
-  2. Key local (`sp+$0D`) becomes II, and byte `sp+$08` becomes 4 (OS passes `$3B92 + byte` to `enterdir`, `$80EA`).
+  1. `go_path` (bank 12) follows the `..` entries up from the game's folder and rebuilds the OS path: folder clusters at `$3B92` (u32, entry 0 = root), saved cursors at `$3C92` (u16, all 0), depth at `$3D12`. At most 15 levels; if a sector cannot be read, only the game's folder is used and I leads to the root, as before v26.
+  2. Key local (`sp+$0D`) becomes II, and byte `sp+$08` becomes depth x 4 (OS passes `$3B92 + byte` to `enterdir`, `$80EA`).
   3. Jump to `$AF69`: stock OS enters folder and redraws.
   4. On first idle frame, scan directory following FAT, match file cluster and ordinal, locate in `$397D`, and confirm via `open(i)`.
   5. The `joy(0)` hook returns RIGHT × (i/20), DOWN × (i%20), then RUN to open game actions.
+
+### Back after a jump (v26)
+
+The saved cursors are unknown after a jump. When I is pressed at a depth covered by the jump (`BACKN`), `back_arm` remembers the current folder; once the OS has listed the parent, `goto_tick` finds that folder in the list and moves the cursor to it with the same seek used for games.
+
+### Pad turbo filter (v26)
+
+- The pad's turbo switches flicker I and II with a counter clocked by the scans. The OS scans twice per frame, so a turbo button alternates every 1–2 frames and each flicker was a new press: Back climbed several folders and II went through the game screen into Load.
+- `turbo` (bank 1 `$B400`, called in place of `lda $2228,y` at `$B06C`) passes presses on at once and reports I / II as released only after 5 frames without them (`TURBO_FRAMES`, about 83 ms). A turbo button therefore behaves like a held one. RUN, SELECT and the D-pad are not filtered, nor are games.
+- The filter counts pad scans. A pad with its own turbo clock can still slip through while the firmware is busy changing screens.
 
 ### II on a game and historical letter jumping
 
 - The `joy(0)` hook returns the mod's chosen value: 0 = genuine keys, `$FF` = nothing (SELECT is not passed to stock), other value = injected key.
 - II alone: call `open(index)`. File size (`$3B68`) non-zero means a file; inject RUN, opening game actions. Directory size 0 follows normal II.
-- SELECT changes theme on release in the browser. The v9 historical letter-jump behavior used SELECT + direction; it was removed in v11 in favor of global search.
+- SELECT (v26): opens the menu. `input_tick` injects I; the test for the root at `$B0BF` (bank 10) goes to `hub10c`, which opens the menu when `INJ` = 1 (a key made by the mod) in any folder. The menu returns through the stock redraw, so folder, page and cursor are kept. Up to v20 SELECT changed the theme. The v9 historical letter-jump behavior used SELECT + direction; it was removed in v11 in favor of global search.
 - The former letter-jump algorithm used the stock case-insensitive ordering (folders first, then files; total `$3A62`): binary search via `open()` for folder/file boundary, then boundary of next/previous letter in that group. The same seek routine as favorites compared current page/index (`sp+$10` inside `joy`) to the target, injecting directional keys.
 - Banner, icon, help-line and palette data sit in bank 15 (`$1000+`), accessed through MPR3 (`$7000+`).
 
@@ -212,9 +223,9 @@ See [ROM_CHEATS.md](ROM_CHEATS.md) for the full input format and host build proc
 
 - HuC vsync IRQ provides an unused user hook: bit 4 of `$F5` triggers `jmp [$2208]` each frame on every screen. Mod points `$2208` to `mus_irq` (bank 0 `$FF63`); bit 4 itself is the music-on state.
 - `mus_irq` calls player only when MPR4 maps bank 12; transient remaps by bank 1 functions skip a tick.
-- Existing player code/data are in bank 12 (`tools/extra_asm.py`, `tools/music.py`). Player RAM `$2C60+` overlaps flash routines (`$2B8E–$2C8D`); `prog_setup` and `prog_erase` call `music_stop` (clears bit 4 and silences all channels) before copying the flash routines.
+- Existing player code/data are in bank 12 (`tools/extra_asm.py`, `tools/music.py`). Player RAM `$2C60+` (and the turbo filter's `$2C78–$2C79`) overlaps flash routines (`$2B8E–$2C8D`); `prog_setup` and `prog_erase` call `music_stop` (clears bit 4 and silences all channels) before copying the flash routines.
 - Bank 12 entry jump table at `$8200`: `game_nav`, `music_tick`, `music_start`, `music_stop`. `RGPOA.DAT` byte 26: 1 = disabled, 0 (old DAT default) = enabled. Read at startup and saved by Menu.
-- `tools/machine.py` logs PSG writes (`psg_log`); upstream player tooling and `test_v20` check playback state and stopping before programming. No audio assets changed by the cheat fork.
+- `tools/machine.py` logs PSG writes (`psg_log`); upstream player tooling and `test_v20` check playback state and stopping before programming. v26 replaces the upstream tune with *Neon Last Call* (`tools/music.py`); the player is unchanged.
 
 ### Saving settings
 

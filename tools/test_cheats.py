@@ -264,6 +264,8 @@ class Cheats(unittest.TestCase):
             m.press('SEL',3,20)
             self.assertNotIn('Theme',m.text(rows=4))
             self.assertEqual(before,m.cram[:0x40])
+            self.assertIn('Favorites',m.text(rows=28))  # v26: SELECT opens the menu
+            m.press('I',3,30)
             action(m)
             colors=list(m.cram[:0x40]); banner=list(m.vram[30*64:32*64])
             m.press('SEL',3,20)

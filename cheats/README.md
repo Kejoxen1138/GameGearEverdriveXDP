@@ -1,4 +1,10 @@
-# External PC Engine cheat catalog
+# Cheat lists
+
+- `xdp-cheats.json`: the ready-to-use list, 201 games and 360 cheats. Each entry holds the ROM's SHA-256, the bytes to change and the source. `python tools/make_card.py ROM_FOLDER` turns it into a `CHEATS.DAT` for your ROMs.
+- `ram-codes.txt`: the RAM codes from Libretro that `tools/ramhook.py` converted for that list. Libretro's database is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its codes here, and the ROM patches made from them, stay under that license.
+- `kyle-pce-cheats.json` and `expanded.json`: source catalogs for the import tools described below.
+
+## External PC Engine cheat catalog
 
 `kyle-pce-cheats.json` contains the **normalized numeric ROM offset/replacement data** extracted from Kyle's original PC Engine IPS cheat collection. It is not executable firmware or a game ROM. The collection has 154 selectable IPS groups across 125 source ROM names (180 changed bytes in total, one to three bytes per group). The original ZIP is not redistributed here. The catalog retains original patch filenames and attribution; the upstream archive did not include a license, so the repository's software license should not be read as a license to redistribute the original IPS archive.
 
@@ -38,4 +44,4 @@ python tools/cheatcatalog.py extract --download --out kyle-pce-cheats.json
 python tools/cheatcatalog.py extract --archive pcecheat.zip --out kyle-pce-cheats.json
 ```
 
-The importer verifies the archive SHA-256. It does not execute any upstream code. Copy the generated `CHEATS.DAT` to the root of the SD card **after physical cartridge validation of this experimental branch**. `TOS.PCE` remains unchanged on subsequent database updates; `RGPOA.DAT` remains a separate settings/artwork file. An existing legacy embedded cheat database is read only if a standalone file cannot be found.
+The importer verifies the archive SHA-256. It does not execute any upstream code. Copy the generated `CHEATS.DAT` to the `XDP` folder on the SD card. `TOS.PCE` remains unchanged on subsequent database updates; `RGPOA.DAT` remains a separate settings/artwork file. An existing legacy embedded cheat database is read only if a standalone file cannot be found.

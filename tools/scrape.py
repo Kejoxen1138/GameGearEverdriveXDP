@@ -11,6 +11,7 @@ import difflib, json, os, re, sys, urllib.parse, urllib.request, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'art_cache')
+ALIASES = json.load(open(os.path.join(ROOT, 'artwork', 'links.json'), encoding='utf-8'))  # ROM file name -> other title
 KINDS = ('Named_Boxarts', 'Named_Titles', 'Named_Snaps')  # preference order
 SYSTEMS = {  # extension -> (dat, tree json, thumbnail repo)
     '.pce': ('nointro.dat', 'tree.json', 'NEC_-_PC_Engine_-_TurboGrafx_16'),
@@ -111,7 +112,7 @@ def match_file(systems, path, f):
             res = sysm.pick(nm) or sysm.first_with_art(
                 sorted(sysm.by_norm.get(norm(nm), []), key=lambda n: region_rank(n, nm)))
             if res: return sysm, res, 'crc'
-    for key in variants(f):
+    for key in variants(f) + variants(ALIASES.get(f, '')):
         for sysm in order:
             best = difflib.get_close_matches(key, sysm.keys, n=1, cutoff=0.82)
             if best:
