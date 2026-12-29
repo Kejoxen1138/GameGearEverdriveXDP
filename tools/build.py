@@ -15,7 +15,7 @@ import extra_asm
 import music
 
 PRODUCT = 'TurboEverdriveXDP'
-MOD_VERSION = 27
+MOD_VERSION = 28
 VERSION_STR = 'PT-BR v%d' % MOD_VERSION
 VERSION_STR_EN = 'EN v%d' % MOD_VERSION
 STOCK_MD5 = '38241a96caa1573f9caf20a2b52dd3e8'
@@ -123,15 +123,16 @@ EXTRA = {  # new strings used by the mod's own code: (Portuguese, English)
 }
 HELP = [('II', 'Abrir'), ('RUN', 'Jogar'), ('I', 'Voltar'), ('SEL', 'Menu')]  # top help line
 HELP_EN = [('II', 'Open'), ('RUN', 'Play'), ('I', 'Back'), ('SEL', 'Menu')]
+SPLASH_PRESS = ('Aperte um botão', 'Press any button')
 def splash_lines(lang):
-    return [(EXTRA[key][lang], colour) for key, colour in (
-        ('str_ver',11), ('str_author',2), ('str_features',5),
-        ('str_browse',5), ('str_base',3), ('str_c1',3), ('str_c2',3))]
+    text = lambda *keys: [(EXTRA[key][lang], colour) for key, colour in keys]
+    return (text(('str_ver',11), ('str_author',2), ('str_features',5), ('str_browse',5))
+            + [(SPLASH_PRESS[lang],2)] + text(('str_base',3), ('str_c1',3), ('str_c2',3)))
 
 
 SPLASH_LINES = splash_lines(0)
 SPLASH_LINES_EN = splash_lines(1)
-SPLASH_FRAMES = 120      # preserve the original boot and reset timing
+SPLASH_FRAMES = 1800     # about 30 s; any button ends it sooner
 BG_SCROLL = 240          # BAT row 30 is the top screen row: rows 30-31 hold the banner
 SPLASH_BANKS = (14, 15)  # tiles, BAT map
 STR_BASE = 0x4110  # free space in bank 3 (mapped at $4000 by the OS)
@@ -551,7 +552,7 @@ def build(src, dst):
     tsym.update({'NTHEMES': len(THEMES), 'NSLOTS': len(SLOTS), 'BAN_TILES_LEN': len(ts.blob()),
             'HELP_PROBE_COL': probe_col, 'HELP_PROBE': help_row[probe_col],
             'SPL_TILES_LEN': len(spl_tiles), 'SPL_TILE_BANK': SPLASH_BANKS[0],
-            'SPL_MAP_BANK': SPLASH_BANKS[1], 'SPLASH_FRAMES': SPLASH_FRAMES,
+            'SPL_MAP_BANK': SPLASH_BANKS[1], 'SPLASH_LO': SPLASH_FRAMES & 0xff, 'SPLASH_HI': (SPLASH_FRAMES >> 8) + (SPLASH_FRAMES & 0xff != 0),
             'SPL_TILES_AT': 0x6000 + tiles_off, 'SPL_TILES_LEN': len(part1),
             'SPL_TILES2_AT': TILES2_AT, 'SPL_TILES2_LEN': len(part2), 'SPL_ROW0': row0, 'SPL_ROWS_LEN': (row1 - row0 + 1) * 128,
             'STR_SPLROWS': sym['str_splrows'], 'STRBANK_PT': STRBANK_PT, 'STRBANK_EN': STRBANK_EN})

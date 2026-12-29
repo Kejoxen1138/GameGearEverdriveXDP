@@ -268,7 +268,7 @@ def build_splash(font, enc, lines, title='TurboEverdrive', sub='XDP', ts=None):
     for i, col in enumerate((14, 6, 5, 9, 10)):
         c.rect(0, 114 + i * 3, 256, 2, col)
     # Tile-aligned rows let both languages reuse the same font tiles.
-    rows = (136, 152, 160, 168, 184, 200, 208)
+    rows = (136, 144, 152, 160, 176, 192, 200, 208)
     assert len(lines) <= len(rows)
     for y, (text, colr) in zip(rows, lines):
         if text:

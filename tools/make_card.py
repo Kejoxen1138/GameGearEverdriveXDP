@@ -98,7 +98,8 @@ Done: %s
 1. Back up your SD card, including its TOS.PCE.
 2. Copy TOS.PCE and the XDP folder to the root of the card.
 3. Put your ROMs in a folder called Roms on the card, with the same file names as here.
-4. On the console, select TOS.PCE and press RUN. Do not switch off during the update.""" % out)
+4. On the console, select TOS.PCE and press RUN. Do not switch off during the update.
+5. When it has finished, switch the console off and on again. An error message before that is normal.""" % out)
 
 
 if __name__ == '__main__':

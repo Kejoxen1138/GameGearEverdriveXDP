@@ -129,6 +129,8 @@ class Machine:
         self.timer_on = 0
         self.timer_cnt = 0
         self.timer_acc = 0
+        self.skip_splash = True  # tap I once the boot splash has been up for a second, so tests need not sit through it
+        self.splash_seen = 0
         self.pad = 0  # bitmask of pressed: 0 I,1 II,2 SEL,3 RUN,4 UP,5 RIGHT,6 DOWN,7 LEFT
         self.pad_sel = 0
         self.pad_idx = 0
@@ -388,8 +390,16 @@ class Machine:
             self.vdc_status |= 0x04
             self.irq_status |= 2
 
+    def splash_visible(self):
+        return sum(self.vram[r * 64 + c] >> 12 == 5 for r in range(32) for c in range(32)) > 500
+
     def run_frames(self, n):
         for _ in range(n):
+            if self.skip_splash and self.frame < 600:
+                if not self.splash_seen:
+                    if self.frame % 5 == 0 and self.splash_visible(): self.splash_seen = self.frame
+                elif self.frame == self.splash_seen + 60 and not self.pad: self.pad = 1
+                elif self.frame >= self.splash_seen + 63 and self.pad == 1: self.pad = 0; self.skip_splash = False
             self.run_cycles(CYC_LINE * LINES)
 
     # ---------------- rendering

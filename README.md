@@ -9,7 +9,7 @@ By **Matt Pearson**. It is a fork of **Retrogamer POA** by **Antonio & The Nobre
 | ![Splash screen](docs/screenshots/splash_en_current.png) | ![Browser](docs/screenshots/browser_en_current.png) |
 | ![Cheats](docs/screenshots/cheats_en.png) | ![Game screen with cover](docs/screenshots/capa.png) |
 
-> **Status: v27.** All included emulator tests pass. v27 is reported working on one console with one v1 cartridge. Other consoles and clones are untested. Installing it rewrites the cartridge's OS, so **back up your SD card and keep a copy of your working `TOS.PCE` first**. You use it at your own risk.
+> **Status: v28.** All included emulator tests pass. v28 is reported working on one console with one v1 cartridge. Other consoles and clones are untested. Installing it rewrites the cartridge's OS, so **back up your SD card and keep a copy of your working `TOS.PCE` first**. You use it at your own risk.
 
 ## Quick start
 
@@ -41,7 +41,9 @@ You need a computer with [Python 3.10 or later](https://www.python.org/downloads
      Roms/            your games, in subfolders if you like
    ```
 
-5. On the console, select `TOS.PCE` and press RUN. **Do not switch off until the update has finished.** Menu > About should then show **EN v27**.
+5. On the console, select `TOS.PCE` and press RUN. **Do not switch off until the update has finished.**
+
+6. **Reset after the update:** once it has finished, switch the console off and on again. Until you do, it is normal to see an error message (for example `ERROR:110`). It does not mean the update failed. After the reset, Menu > About should show **EN v28**.
 
 **Updating or adding games later:** run step 3 again with a new folder name, and pass your current data file to keep your settings, favorites and recent games: `--out card2 --keep path/to/SD/XDP/RGPOA.DAT`. Do the same after renaming ROMs, because the cartridge finds cheats and covers by file name.
 
@@ -51,6 +53,7 @@ You need a computer with [Python 3.10 or later](https://www.python.org/downloads
 
 | Where | Button | Action |
 |---|---|---|
+| Startup screen | Any button | Continue. It also closes by itself after about 30 seconds |
 | Game list | **II** or **RUN** | Open a folder (II) or a game's screen (either) |
 | Game list | **I** | Go up a folder; at the top, open the menu |
 | Game list | **SELECT** | Open or close the menu from any folder |

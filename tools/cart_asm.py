@@ -200,17 +200,22 @@ sp_shown:
     lda <$f7
     sta $0000
     plp
-    lda #SPLASH_FRAMES
+    ldx #SPLASH_HI
+    lda #SPLASH_LO
 sp_wait:
+    phx
     pha
     ldx #$01            ; vsync(1)
     cla
     ldy #$01
     jsr $f01a
     pla
-    ldx $222d           ; any button newly pressed?
+    plx
+    ldy $222d           ; any button newly pressed?
     bne sp_go
     dec a
+    bne sp_wait
+    dex
     bne sp_wait
 sp_go:
     jmp $eda9           ; cls (draws the banner) and return to main

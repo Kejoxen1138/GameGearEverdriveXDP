@@ -1,5 +1,10 @@
 # Changelog
 
+## EN v28 — longer startup screen, reported working on hardware
+- The README and `make_card.py` explain that the console must be reset after an update.
+- The startup screen stays for about 30 seconds instead of two, and says "Press any button".
+- New `tools/test_splash.py`: the time limit, and that the button press does nothing on the next screen.
+
 ## EN v27 — one-command setup, louder music and RAM codes, reported working on hardware
 - New `tools/make_card.py` prepares the firmware, cheats and covers for your own ROMs. Cheats are matched by ROM contents.
 - `cheats/xdp-cheats.json` replaces `cheats/import-04.json`: 201 games, 360 cheats.

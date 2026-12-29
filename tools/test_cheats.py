@@ -331,6 +331,8 @@ class Cheats(unittest.TestCase):
             patched = bytearray(make_rom()); patched[17] = 0x99
             self.assertEqual(bytes(x[2] for x in payload(w)), bytes(patched))
             # After a patched load, a normal load must not reuse the overlay.
+            # The emulator restarts the OS instead of the game, so the splash is up again.
+            self.assertTrue(m.splash_visible()); m.press('I',3,120)
             action(m); w.clear(); m.press('RUN',3,150)
             self.assertEqual(bytes(x[2] for x in payload(w)),make_rom())
             # Cancel the cheat menu and return to normal loading.
