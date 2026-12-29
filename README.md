@@ -43,7 +43,7 @@ You need a computer with [Python 3.10 or later](https://www.python.org/downloads
 
 5. On the console, select `TOS.PCE` and press RUN. **Do not switch off until the update has finished.**
 
-6. **Reset after the update:** once it has finished, switch the console off and on again. Until you do, it is normal to see an error message (for example `ERROR:110`). It does not mean the update failed. After the reset, Menu > About should show **EN v28**.
+6. **Reset after the update:** once it has finished, switch the console off and on again. Until you do, it is normal to see an error message such as `ERROR: 62` or `ERROR:110`. After the reset, Menu > About should show **EN v28**. If an error is still there, see [Error messages](#error-messages).
 
 **Updating or adding games later:** run step 3 again with a new folder name, and pass your current data file to keep your settings, favorites and recent games: `--out card2 --keep path/to/SD/XDP/RGPOA.DAT`. Do the same after renaming ROMs, because the cartridge finds cheats and covers by file name.
 
@@ -84,6 +84,18 @@ To add your own, see [cheat formats and tools](docs/ROM_CHEATS.md) and the [cata
 - The original OS shows at most 224 entries per folder. Split large collections into subfolders.
 - Up to 56 favorites and 14 recent games. Search shows up to 64 results and takes about 10 seconds on a card with 6,000 files.
 - The firmware only writes to its own settings area in `RGPOA.DAT`. Without that file it still works, but has no covers, favorites or saved settings.
+
+## Error messages
+
+These numbers come from Krikzz's original OS and are about the SD card, not your games or cheats.
+
+| Message | Meaning |
+|---|---|
+| `ERROR: 62` | The card accepted a read request, but the data did not arrive in time. |
+| `ERROR: 63` | The card refused a read request. |
+| `ERROR:110` | The card was read, but no file system the OS recognizes was found on it. |
+
+Straight after an update, switch the console off and on again first. If the message comes back every time, reseat the SD card, check it for errors on a computer, make sure it is formatted as FAT32 (formatting erases it, so back it up first), or try another card.
 
 ## For developers
 
