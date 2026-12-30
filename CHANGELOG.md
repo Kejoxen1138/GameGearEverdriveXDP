@@ -1,5 +1,9 @@
 # Changelog
 
+## GameGearEverdrive XDP — project started
+- New repository, started from TurboEverdriveXDP v28 with its history. No Game Gear firmware yet.
+- The entries below are for the PC Engine firmware.
+
 ## EN v28 — longer startup screen, reported working on hardware
 - The README and `make_card.py` explain that the console must be reset after an update.
 - The startup screen stays for about 30 seconds instead of two, and says "Press any button".
