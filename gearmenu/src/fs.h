@@ -50,7 +50,9 @@ u8 fs_info_load(void);          /* registro de informações do jogo escolhido e
 #define INFO_REGION ((const char *)SECBUF + 67)
 u8 fs_cheats(void);             /* nº de cheats do jogo escolhido (registro fica em SECBUF até a próxima leitura) */
 const char *fs_cheat_name(u8 i);
-extern u16 fs_cheat_mask;       /* cheats ligados do jogo escolhido (bit i = cheat i, até 16) */
+#define MAX_CHEATS 32
+extern u32 fs_cheat_mask;       /* cheats that are on for the chosen game (bit i = cheat i) */
+extern u8 fs_cheat_lost;        /* 1 = a cheat that is on could not be used in the load being prepared */
 void fs_cheat_init(void);
 void fs_cheat_recall(void);     /* traz a máscara lembrada para o jogo escolhido */
 void fs_cheat_store(void);      /* guarda a máscara do jogo escolhido na fita */

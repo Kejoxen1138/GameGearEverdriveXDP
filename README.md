@@ -9,7 +9,7 @@ By **Matt Pearson**. It starts from [TurboEverdriveXDP](https://github.com/Kejox
 ## What is here
 
 - [`gearmenu`](gearmenu/README.md): the Game Gear menu, based on Gear Menu. It runs like a game and leaves the cartridge's own OS alone.
-- [`gamegear`](gamegear/README.md): the Game Gear cheat list and the PC tool that matches it to your ROMs.
+- [`gamegear`](gamegear/README.md): the card maker for your PC, which adds covers, screenshots, game details and cheats for your own games.
 - Everything else comes from TurboEverdriveXDP v28 and is kept as a reference. It is for the PC Engine and does not run on a Game Gear.
 
 For the PC Engine firmware and its instructions, use [TurboEverdriveXDP](https://github.com/Kejoxen1138/TurboEverdriveXDP).
@@ -17,10 +17,10 @@ For the PC Engine firmware and its instructions, use [TurboEverdriveXDP](https:/
 ## Credits
 
 - **[Gear Menu](https://github.com/hudsonbrendon/gearmenu)**, the base of the Game Gear menu: Hudson Brendon
-- **Cheats** (Game Gear): the [Libretro database](https://github.com/libretro/libretro-database), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- **Cheats and game details** (Game Gear, Master System, SG-1000): the [Libretro database](https://github.com/libretro/libretro-database), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - **Retrogamer POA**, the original PC Engine mod that TurboEverdriveXDP was forked from: Antonio & The Nobre ([project site](https://pcengine.antonioscartezzini.com.br/))
 - **EverDrive** hardware and original OS: [Krikzz](https://krikzz.com)
 - **Cheats** (PC Engine): Kyle's [PC Engine Cheat Codes](https://www.pcengine-fx.com/forums/index.php?topic=15701.0), Mezmorize, and conversions from the [Libretro database](https://github.com/libretro/libretro-database) and GameHacking.org. Each entry in the list names its source. The Libretro entries were converted from RAM codes to ROM patches and stay under Libretro's [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license.
-- **Covers** (PC Engine): [libretro-thumbnails](https://github.com/libretro-thumbnails); the artwork belongs to its owners.
+- **Covers and screenshots**: [libretro-thumbnails](https://github.com/libretro-thumbnails); the artwork belongs to its owners.
 
 The code in `tools/` is under the [MIT license](LICENSE). That does not cover Krikzz's OS, the cover artwork or third-party cheat collections. No games and no copy of the original OS are included.

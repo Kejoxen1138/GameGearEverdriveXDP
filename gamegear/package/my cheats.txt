@@ -1,0 +1,8 @@
+# Your own Game Genie and Action Replay codes.
+# In [ ] goes the name of the game's file without .gg, .sms or .sg.
+# Then one cheat per line:  name = code   Join several codes with +
+# Remove the # from the lines below and change them to try it.
+
+#[Sonic The Hedgehog 2 (World)]
+#My cheat = 00C1-2309
+#Two codes in one = 3A4-D1F-2A2 + 00C1-2309

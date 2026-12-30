@@ -18,7 +18,7 @@ if __name__ == '__main__':
     c, _ = fat.find('Game Gear'); names = [n for n, cl, sz in fat.entries(c) if n.lower().endswith('.gg')]
     order = sorted(range(len(names)), key=lambda i: (names[i][:3].upper(), i)); names = [names[i] for i in order]
     pos, game = next((i, n) for i, n in enumerate(names) if name_hash(n) in hashes)
-    rec = pack[512 * (1 + nidx + 2 * hashes.index(name_hash(game))):][:1024]     # 2 setores por jogo
+    rec = pack[512 * (1 + nidx + 4 * hashes.index(name_hash(game))):][:2048]     # 4 sectors per game
     ncodes = rec[1 + 21]; codes = [struct.unpack_from('<HBBB', rec, 1 + 22 + k * 5) for k in range(ncodes)]
     cheat = rec[1:22].split(b'\0')[0].decode()
     c2, gsize = fat.find('Game Gear/' + game); plain = b''.join(fat.sec(l) for l in fat.lbas(c2, (gsize + 511) // 512))[:gsize]

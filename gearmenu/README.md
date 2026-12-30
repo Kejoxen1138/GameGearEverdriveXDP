@@ -5,12 +5,13 @@ This folder is [Gear Menu](https://github.com/hudsonbrendon/gearmenu) 0.5 by **H
 - English on first start, with the GGEDXDP name and logo.
 - **Cartridge info** in the menu shows the CPLD version, status byte and SD card type, for reports from testers.
 - It stops before saving anything if the cartridge does not have the two save-memory pages it needs.
-- A cheat that would not fit completely is skipped, never applied in part.
+- Up to 32 cheats per game instead of 16, and **Action Replay** codes, held in RAM by a small routine placed in unused space in the game. A cheat that does not fit is skipped as a whole, and the menu says so before loading.
+- Cheats and pictures belong to the full file name, so a `.gg` and a `.sms` with the same name no longer mix.
 - The intro was removed. The file is 64 KB instead of 128 KB, so the stock menu has less to load.
 
 **No version with these changes has run on a real cartridge.** `make` builds `build/ggedxdp.gg`. It runs like a game and does not replace the cartridge's OS. The 32 KB `gearmenu.mso` variant does replace it: do not install that one.
 
-Do not run `tools/cartao.py` on a card you care about: by default it moves other versions of your games off the card. For cheats, use [`gamegear/tools/make_gg_card.py`](../gamegear/README.md).
+Do not run `tools/cartao.py` on a card you care about: by default it moves other versions of your games off the card. Use the [card maker](../gamegear/README.md) instead. Cheat files made for 0.1-dev or by Gear Menu's own tool do not work with this version.
 
 Gear Menu's own README follows. Its intro, releases and hardware reports are about Gear Menu, not this version.
 

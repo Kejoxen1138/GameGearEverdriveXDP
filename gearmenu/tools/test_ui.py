@@ -39,7 +39,7 @@ if __name__ == '__main__':
     s = boot(pre=old); fr(200)
     p1 = s.sram[1]
     check(1, 'migração dos favoritos antigos', bytes(p1[0x3000:0x3004]) == b'GML2' and not any(p1[0x3900:0x3900 + 14 * 126])
-          and bytes(p1[0x3008 + 8 * 126 + 4:0x3008 + 8 * 126 + 11]) == b'Shinobi' and bytes(p1[0x3808:0x380C]) == b'GMK2' and not any(p1[0x3810:0x3900])
+          and bytes(p1[0x3008 + 8 * 126 + 4:0x3008 + 8 * 126 + 11]) == b'Shinobi' and bytes(p1[0x3808:0x380C]) == b'GMK3' and not any(p1[0x3810:0x3900])
           and bytes(p1[0x0FFC:0x1000]) == b'GMP1' and not any(p1[0x1000:0x1C00]))
 
     # ---- som: bipe ao mover, cala sozinho
@@ -74,12 +74,12 @@ if __name__ == '__main__':
     # ---- cheats lembrados (Columns é o 2º jogo da pasta e tem cheats)
     s = boot(); fr(200); tap('1'); fr(90); tap('D'); fr(30); tap('1'); fr(60); tap('D'); fr(40); tap('1'); fr(20); tap('2'); fr(60)
     h = name_hash('Columns (USA, Europe).gg'); tab = bytes(s.sram[1][0x3810:0x3900])
-    recs = [struct.unpack_from('<IH', tab, i * 6) for i in range(40)]
+    recs = [struct.unpack_from('<II', tab, i * 8) for i in range(30)]
     t = (h, 1) in recs
     keep = s.sram; s = boot(sram=keep); fr(200); tap('1'); fr(90); tap('D'); fr(30); tap('1'); fr(60); tap('D'); fr(40)
     star = s.text(base=0)[2].rstrip().endswith('*')
     tap('1'); fr(20); tap('2'); fr(60)
-    gone = not any(m for hh, m in (struct.unpack_from('<IH', bytes(s.sram[1][0x3810:0x3900]), i * 6) for i in range(40)))
+    gone = not any(m for hh, m in (struct.unpack_from('<II', bytes(s.sram[1][0x3810:0x3900]), i * 8) for i in range(30)))
     check(7, 'cheats lembrados por jogo, inclusive depois de desligar', t and star and gone, (t, star, gone))
 
     # ---- tema do cartão

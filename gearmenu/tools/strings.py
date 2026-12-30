@@ -90,6 +90,7 @@ STR = [   # (id, português, inglês, espanhol)
     ('S_DESCHINT', '^v:ROLA    2:VOLTAR', '^v:SCROLL     2:BACK', '^v:MUEVE   2:ATRAS'),
     ('S_PLAYED', 'Jogado ', 'Played ', 'Jugado '),
     ('S_CARTINFO', 'Cartucho', 'Cartridge info', 'Cartucho'),
+    ('S_CHTLOST', 'Cheat nao coube', 'A cheat was left out', 'Un truco no cabe'),
     ('S_NOCART', 'Sem cartucho', 'No EverDrive found', 'Sin cartucho'),
     ('S_UNSUP1', 'NAO COMPATIVEL', 'NOT SUPPORTED', 'NO COMPATIBLE'),
     ('S_UNSUP2', 'Memoria de save', 'This cartridge has', 'Memoria de partida'),

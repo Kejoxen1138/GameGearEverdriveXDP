@@ -84,6 +84,7 @@ test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img
 	$(PY) tools/test_sort.py build/gearmenu.gg build/sorttest
 	$(PY) tools/test_os.py build/gearmenu.mso build/card.img
 	$(PY) tools/test_xdp.py build/gearmenu.gg build/card.img
+	$(PY) tools/test_ramcodes.py build/gearmenu.gg build/ramtest
 	@if [ -n "$(SONIC_ROM)" ] && [ -e "$(SONIC_ROM)" ]; then $(PY) tools/test_intro.py build/gearmenu.gg "$(SONIC_ROM)" | tail -4; \
 	 else echo "test_intro: pulado (sem SONIC_ROM)"; fi
 	@if [ -e ref/os-v9.mso ] && [ -e ref/os-v8.mso ]; then $(MAKE) test-install; else echo "test_install: pulado (sem ref/os-v9.mso e ref/os-v8.mso)"; fi

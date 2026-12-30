@@ -1,31 +1,49 @@
 # Game Gear work
 
-A cheat list and the tool that matches it to your ROMs. The menu itself is in [`gearmenu`](../gearmenu/README.md).
+The card maker and its lists of cheats and games. The menu itself is in [`gearmenu`](../gearmenu/README.md).
 
-## Try it
+## Use it
 
-You need Python 3.10 or later. On Windows, type `py` instead of `python` if `python` is not found.
+The ZIP for users has two files to double-click and [plain steps](package/START%20HERE.txt). To run it from this folder instead, you need Python 3.9 or later and Pillow (`pip install pillow`). On Windows, type `py` instead of `python` if `python` is not found.
 
 ```sh
-python gamegear/tools/make_gg_card.py "path/to/your/Game Gear ROMs"
+python gamegear/tools/make_card.py "path/to/your/SD card"
+python gamegear/tools/copy_card.py "path/to/your/SD card"
 ```
 
-It makes a folder called `gg-card`. Open `report.txt` in it to see which cheats fit your ROMs and why others were left out. Your ROMs are only read. `GEARMENU/cheats.gmc` is the file the menu reads from the root of the SD card. It has been tested in a simulator only.
+`make_card.py` only reads the card. It makes a `My card <date>` folder with the menu's files and a report of every game. `copy_card.py` shows what it will add and replace, asks, backs up what it replaces, and never replaces a save.
 
-The menu holds 16 cheats per game. The report marks any that did not fit.
+Games are recognised by their contents, so your file names do not matter. The menu finds a game's cheats and pictures by its file name, so make the card files again after renaming a game.
 
-## Cheat list
+## Cheats
 
-`cheats/gg-cheats.json` has 2,783 different Game Genie cheats for 295 games (356 releases). **None has been tried in play.**
+`cheats/cheats.json` has 8,540 different cheats: 5,070 for Game Gear, 3,402 for Master System and 68 for SG-1000. **None has been tried in play.** The menu holds 32 per game, with up to 8 codes in each.
 
-- A cheat is used only if your ROM holds the byte its code expects. Six-digit codes have no expected byte, so they are used only in the first 16 KB of the release they were written for.
-- Cheats written for another release of the same game are included when every code has an expected byte. The report marks them.
-- RAM codes (Action Replay) are not included.
+- **Game Genie** codes change the ROM. One is used only if your ROM holds the byte that the code expects. A six-digit code has no expected byte, so it is used only in the first 16 KB of the release it was written for.
+- **Action Replay** codes hold a value in RAM. The card maker looks for unused space in the game, and the menu puts a small routine there that runs from the game's own per-frame interrupt. Some games have no such space or no such interrupt; the report says so.
+- Cheats made for another release of the same game are included and marked. A Game Genie code can still be checked against your ROM. A RAM code cannot, so the menu shows ` ?` after its name.
 
-The codes come from the [Libretro database](https://github.com/libretro/libretro-database), and the list stays under its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. `tools/import_libretro.py` rebuilds it.
+Your own codes go in `my cheats.txt`, beside where you run the tool:
+
+```ini
+[Sonic The Hedgehog 2 (World)]
+My cheat = 00C1-2309
+Two codes = 3A4-D1F-2A2 + 00C1-2309
+```
+
+## Pictures
+
+Covers, title screens and in-game pictures come from [libretro-thumbnails](https://github.com/libretro-thumbnails). They are downloaded to your PC when you run the card maker and are not stored here. A library of 1,870 games took 413 MB. A game without its own picture gets one from another release, and the report says so.
+
+## Lists
+
+The cheats and game details come from the [Libretro database](https://github.com/libretro/libretro-database) and stay under its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. `tools/build_lists.py` rebuilds both files.
 
 ## Tests
 
 ```sh
-python gamegear/tools/test_gg_cheats.py
+python gamegear/tools/test_card.py
+python gearmenu/tools/test_ramcodes.py gearmenu/build/gearmenu.gg gearmenu/build/ramtest
 ```
+
+`python gamegear/tools/package.py` makes the ZIP for users.

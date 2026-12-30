@@ -2,8 +2,13 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.2-dev, simulator only:
+  - Card maker for Windows: two files to double-click, a report of every game, and a copy step that backs up what it replaces and never replaces a save.
+  - Artwork: covers, title screens and in-game pictures for Game Gear, Master System and SG-1000, downloaded to your PC.
+  - 8,540 cheats for the three systems, up from 2,783 for Game Gear. Action Replay (RAM) codes now work in the menu, with up to 32 cheats per game.
+  - Your own codes in `my cheats.txt`.
+  - `cheats.gmc` has a new layout, so make the card files again. Cheats switched on in 0.1-dev are forgotten once.
 - 0.1-dev: Game Gear menu based on Gear Menu 0.5, in English, with cartridge info and a save-memory check. Simulator only.
-- Game Gear cheat list from the Libretro database, and `make_gg_card.py` to match it to your ROMs.
 - The entries below are for the PC Engine firmware.
 
 ## EN v28 — longer startup screen, reported working on hardware

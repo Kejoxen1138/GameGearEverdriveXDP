@@ -1,0 +1,76 @@
+GGEDXDP 0.2-dev - TEST VERSION
+==============================
+
+This makes covers, screenshots, game details and cheats for the Game Gear,
+Master System and SG-1000 games on your SD card.
+
+This version has only run in a simulator, never on a real cartridge.
+You can do steps 1 to 4 without the cartridge. Leave step 5 for later.
+
+
+BEFORE YOU START
+----------------
+You need a Windows PC, an internet connection and about 500 MB of free space.
+Your games must be .gg, .sms or .sg files, not .zip files.
+
+1. Right-click the downloaded ZIP, choose "Extract All" and open the new
+   folder. Do not run anything from inside the ZIP.
+
+
+MAKE YOUR CARD FILES
+--------------------
+2. Put your SD card in the PC, or have a full copy of the card ready.
+
+3. Double-click  1 Make my card
+   - Windows may warn about a file from the internet. Choose "More info",
+     then "Run anyway".
+   - If it says you need Python, install it from the page that opens. Then
+     double-click "1 Make my card" again.
+   - Choose your SD card: the whole card, not a folder in it.
+
+   Nothing on the card is changed. The first run downloads the pictures, up to
+   about 400 MB for a complete library. You can close the window and run it
+   again later. It keeps the pictures it already has.
+
+4. A report opens when it is done. Check that:
+   - the number of games is right
+   - the covers belong to the right games
+   - "Things to look at" makes sense to you
+
+   Everything is in a new folder called "My card" with the date.
+
+If something goes wrong or looks odd, send a picture of the window and the
+file report.txt from the "My card" folder. The report has the names of your
+game files, but not the games.
+
+
+PUT THEM ON THE CARD
+--------------------
+Wait with this step until you have the cartridge at hand.
+
+5. Double-click  2 Copy to SD card  and choose the same card.
+   It shows what it will add and replace, and asks before it does anything.
+   The old files are kept on your PC in "Card backups". Your games and saves
+   are never replaced.
+
+   On the console, open ggedxdp.gg from the cartridge's own menu, like a game.
+   It does not replace the software in the cartridge. Turn the power off and
+   on to go back.
+
+
+ABOUT THE CHEATS
+----------------
+None of the cheats has been tried in play. If a game acts strangely, turn its
+cheats off first. A name that ends in " ?" was made for another release of
+the game and is more likely to be wrong.
+
+To add your own codes, open "my cheats.txt" and follow the example in it.
+
+
+THANKS
+------
+The menu is based on Gear Menu 0.5 by Hudson Brendon (MIT license).
+Cheats and game details: the Libretro database (CC BY-SA 4.0).
+Pictures: the libretro-thumbnails project.
+GGEDXDP follows TurboEverdriveXDP, which was forked from Retrogamer POA and
+built on Krikzz's OS. No games and no part of Krikzz's OS are included.

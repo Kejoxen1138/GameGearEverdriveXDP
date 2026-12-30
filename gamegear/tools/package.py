@@ -1,0 +1,29 @@
+"""Make the ZIP for users: gamegear/build/GGEDXDP-<version>.zip. Build the menu first (make in gearmenu)."""
+import sys, zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_card import REPO, VERSION
+
+HERE = REPO / 'gamegear'
+FILES = {p.name: p for p in sorted((HERE / 'package').iterdir()) if p.is_file()}
+FILES.update({'app/ggedxdp.gg': REPO / 'gearmenu/build/ggedxdp.gg', 'app/gearmenu/tools/cartao.py': REPO / 'gearmenu/tools/cartao.py',
+              'app/gearmenu/LICENSE': REPO / 'gearmenu/LICENSE', 'app/LICENSE': REPO / 'LICENSE', 'app/gamegear/README.md': HERE / 'README.md'})
+FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card.py', 'copy_card.py', 'gamegenie.py', 'ramhook.py', 'build_lists.py')})
+FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json')})
+
+
+def main():
+    if VERSION.encode() not in FILES['app/ggedxdp.gg'].read_bytes(): sys.exit('ggedxdp.gg is not version %s; run make first' % VERSION)
+    if VERSION not in FILES['START HERE.txt'].read_text(encoding='utf-8'): sys.exit('START HERE.txt does not say %s' % VERSION)
+    top = 'GGEDXDP-' + VERSION; out = HERE / 'build' / (top + '.zip'); out.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name, p in FILES.items():
+            data = p.read_bytes()
+            if p.suffix in ('.txt', '.bat'): data = data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+            z.writestr('%s/%s' % (top, name), data)
+    print('%s: %d files, %d KB' % (out, len(FILES), out.stat().st_size >> 10))
+
+
+if __name__ == '__main__':
+    main()

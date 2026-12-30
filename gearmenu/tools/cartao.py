@@ -8,7 +8,7 @@
   - GEARMENU/shots.gmc: tela de título e foto em jogo (96x80);
   - GEARMENU/info.gmc: ano, gênero, empresa e nº de jogadores (metadat do libretro-database);
   - GEARMENU/colls.gmc: coleções por gênero, ano e empresa, e a lista de todos os jogos (para o "aleatório");
-  - GEARMENU/cheats.gmc: até 16 códigos Game Genie por jogo, os seus (GEARMENU/cheats.txt) primeiro. Códigos Action
+  - GEARMENU/cheats.gmc: até 32 cheats Game Genie por jogo, os seus (GEARMENU/cheats.txt) primeiro. Códigos Action
     Replay mexem na RAM e não podem ser aplicados por uma fita: ficam de fora;
   - GEARMENU/themes.txt -> themes.gmc (temas feitos por você) e a prévia deles em GEARMENU/temas.png;
   - GEARMENU/saves.gmc: 64 vagas para cópias de save, criado uma vez e nunca sobrescrito;
@@ -208,9 +208,9 @@ def user_cheats(text):
     return out, warn
 
 def cheat_record(cheats):
-    """Até 16 cheats em 2 setores de 8: no 1º setor, o byte 0 é o total. Cada cheat: nome (21), nº de códigos, 8 códigos."""
-    cheats = cheats[:16]; out = b''
-    for s in range(2):
+    """Up to 32 cheats in 4 sectors of 8: byte 0 of the 1st sector is the total. A cheat: name (21), number of codes, 8 codes."""
+    cheats = cheats[:32]; out = b''
+    for s in range(4):
         rec = bytearray([len(cheats) if not s else 0])
         for desc, codes in cheats[s * 8:(s + 1) * 8]:
             name = ''.join(c if 32 <= ord(c) <= 126 else '?' for c in desc)[:20].encode()
@@ -231,10 +231,8 @@ def apply_cheats(rom, codes):
     return bytes(rom)
 
 def name_hash(filename):
-    """O mesmo hash que o firmware calcula: djb2 do nome sem extensão, minúsculas, fora do ASCII vira '?'."""
+    """O mesmo hash que o firmware calcula: djb2 do nome com extensão, minúsculas, fora do ASCII vira '?'."""
     s = ''.join(c if 32 <= ord(c) <= 126 else '?' for c in filename)[:126]
-    for k in range(1, 5):
-        if k < len(s) and s[-k] == '.': s = s[:-k]; break
     h = 5381
     for c in s:
         o = ord(c) + 32 if 'A' <= c <= 'Z' else ord(c)
@@ -601,7 +599,7 @@ def main(argv):
         ch = mine.get(p.stem.lower(), []) + cheats_for(key, title, name, cidx[key], offline)
         if ch:
             chts.setdefault(h, cheat_record(ch))
-            for _, codes in ch[:16]:                      # conferência da decodificação: o byte "comparar" tem que estar na ROM
+            for _, codes in ch[:32]:                      # conferência da decodificação: o byte "comparar" tem que estar na ROM
                 for addr, val, cmp, use in codes:
                     if use:
                         total += 1
@@ -652,7 +650,7 @@ def write_packs(gm, recs, chts, infos, shots=None, colls=None, descs=None):
     """Grava os pacotes em `gm` a partir de {hash do nome: registro} (e o colls.gmc já pronto)."""
     gm.mkdir(exist_ok=True)
     (gm / 'covers.gmc').write_bytes(pack_bytes(b'GMCV', 2, recs, (W // 8, H // 8)))
-    for f, sig, ver, d in (('cheats.gmc', b'GMCH', 2, chts), ('info.gmc', b'GMCI', 1, infos), ('shots.gmc', b'GMCP', 1, shots or {}),
+    for f, sig, ver, d in (('cheats.gmc', b'GMCH', 3, chts), ('info.gmc', b'GMCI', 1, infos), ('shots.gmc', b'GMCP', 1, shots or {}),
                            ('desc.gmc', b'GMCD', 1, descs or {})):
         if d: (gm / f).write_bytes(pack_bytes(sig, ver, d))
         else: (gm / f).unlink(missing_ok=True)

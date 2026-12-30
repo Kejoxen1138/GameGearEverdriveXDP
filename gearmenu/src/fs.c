@@ -426,8 +426,12 @@ u8 fs_pick(u16 i) {                     /* escolhe o item i da pasta atual */
 u8 fs_game_type(void) { return g_type; }
 u32 fs_game_size(void) { return g_size; }
 
-#define CH_MAX 16
-static u8 cht_tab[CH_MAX * 7];           /* correções (cheats) entregues ao driver */
+/* Changes to make while loading, 7 bytes each. They reuse the folder's sort keys: once they are built the load goes ahead
+   and does not come back to the list. */
+#define CH_MAX 250
+#define cht_tab key
+#define ram_tab (key + CH_MAX * 7)       /* RAM codes that are on: address, value */
+#define RAM_MAX 40
 static u8 cheats_build(void);
 
 u8 fs_prepare(void) {
@@ -449,6 +453,7 @@ u8 fs_prepare(void) {
         if (lo && (u16)(lo + hi) == 0 && !(SECBUF[0x1EA] | SECBUF[0x1EB] | SECBUF[0x1EC] | SECBUF[0x1ED] | SECBUF[0x1EE] | SECBUF[0x1EF]))
             IO_FLAGS |= 0x08;
     }
+    IO_SKIP = skip;
     IO_NCHT = cheats_build();                           /* antes do resto: usa SECBUF */
     IO_CHT = (u16)cht_tab;
     IO_NFRAG = nfrag; IO_NSECT = nsect; IO_SKIP = skip;
@@ -713,7 +718,7 @@ static u8 pack_tab[PK_N][PK_FRAGS * 6];
 static u8 pack_state[PK_N];                             /* 0 = ainda não procurou, 1 = há pacote, 2 = não há */
 static u16 pack_count[PK_N];
 static const char *const pack_file[PK_N] = {"covers.gmc", "cheats.gmc", "info.gmc", "themes.gmc", "shots.gmc", "colls.gmc", "saves.gmc", "desc.gmc"};
-static const u8 pack_sig[PK_N][2] = {{'V', 2}, {'H', 2}, {'I', 1}, {'T', 1}, {'P', 1}, {'L', 1}, {'S', 1}, {'D', 1}};      /* 4ª letra e versão */
+static const u8 pack_sig[PK_N][2] = {{'V', 2}, {'H', 3}, {'I', 1}, {'T', 1}, {'P', 1}, {'L', 1}, {'S', 1}, {'D', 1}};      /* 4ª letra e versão */
 
 static u32 pack_lba(u8 k, u16 sec) {
     u8 *p = pack_tab[k];
@@ -757,11 +762,10 @@ u8 fs_theme_load(u8 i, u8 *out) {                       /* copia o registro (44 
     return 1;
 }
 
-static u32 game_hash(void) {                            /* djb2 do nome do jogo escolhido, sem extensão, em minúsculas */
+static u32 game_hash(void) {                            /* djb2 of the file name in lower case, with its extension: a .gg and a .sms may share a name */
     u32 h = 5381;
     u8 c, l = 0, s;
     while (game_name[l]) l++;
-    for (c = 1; c <= 4 && c < l; c++) if (game_name[l - c] == '.') { l -= c; break; }
     for (c = 0; c < l; c++) { s = game_name[c]; if (s >= 'A' && s <= 'Z') s += 32; h = ((h << 5) + h) + s; }
     return h;
 }
@@ -1012,15 +1016,16 @@ u8 fs_info_load(void) {
 }
 
 /* ------------------------------------------------------------------ cheats
-   Registro de 2 setores por jogo, até 8 cheats por setor: [nº de cheats (no 1º setor)] e cheats de 62 bytes: nome (21),
+   Registro de 4 setores por jogo, até 8 cheats por setor: [nº de cheats (no 1º setor)] e cheats de 62 bytes: nome (21),
    nº de códigos, 8 códigos de 5 bytes (endereço, valor, comparar, usa comparar). Cada código vira correções de ROM. */
-u16 fs_cheat_mask;                                      /* cheats ligados do jogo escolhido (bit i = cheat i) */
+u32 fs_cheat_mask;                                      /* cheats that are on (bit i = cheat i) */
+u8 fs_cheat_lost;
 static u16 ch_rec;                                      /* 1º setor do registro do jogo escolhido no pacote */
 
 u8 fs_cheats(void) {                                    /* nº de cheats do jogo escolhido */
-    ch_rec = pack_find(PK_CHEATS, 2);
+    ch_rec = pack_find(PK_CHEATS, 4);
     if (!ch_rec || rd(pack_lba(PK_CHEATS, ch_rec))) return 0;
-    return SECBUF[0] > 16 ? 16 : SECBUF[0];
+    return SECBUF[0] > MAX_CHEATS ? MAX_CHEATS : SECBUF[0];
 }
 
 const char *fs_cheat_name(u8 i) {                       /* cheat i (nome, nº de códigos, códigos), no buffer de setor */
@@ -1028,19 +1033,19 @@ const char *fs_cheat_name(u8 i) {                       /* cheat i (nome, nº de
     return (const char *)(SECBUF + 1 + (u16)(i & 7) * 62);
 }
 
-/* Cheats ligados ficam lembrados por jogo na FRAM pág. 1: "GMK2" em 0xB808 e, de 0xB810 a 0xB8FF, 40 registros de
-   6 bytes (hash do nome, máscara). Tabela cheia: o jogo novo ocupa a posição hash % 40. */
+/* Cheats ligados ficam lembrados por jogo na FRAM pág. 1: "GMK3" em 0xB808 e, de 0xB810 a 0xB8FF, 30 registros de
+   8 bytes (hash do nome, máscara). Tabela cheia: o jogo novo ocupa a posição hash % 30. */
 #define CK_BASE 0xB810
-#define CK_N 40
+#define CK_N 30
 static u8 ck_free;                                      /* 1ª posição vazia vista por ck_find */
 
 static u8 ck_find(u32 h) {                              /* posição do jogo na tabela (registro fica em slot), ou 0xFF */
     u8 i;
     ck_free = 0xFF;
     for (i = 0; i < CK_N; i++) {
-        fram(FRAM_P1, CK_BASE + (u16)i * 6, (u16)slot, 6);
-        if (*(u16 *)(slot + 4) && *(u32 *)slot == h) return i;
-        if (!*(u16 *)(slot + 4) && ck_free == 0xFF) ck_free = i;
+        fram(FRAM_P1, CK_BASE + ((u16)i << 3), (u16)slot, 8);
+        if (*(u32 *)(slot + 4) && *(u32 *)slot == h) return i;
+        if (!*(u32 *)(slot + 4) && ck_free == 0xFF) ck_free = i;
     }
     return 0xFF;
 }
@@ -1050,16 +1055,16 @@ void fs_cheat_init(void) {
     u8 i;
     if (demo) return;
     fram(FRAM_P1, 0xB808, (u16)m, 4);
-    if (m[0] == 'G' && m[1] == 'M' && m[2] == 'K' && m[3] == '2') return;
+    if (m[0] == 'G' && m[1] == 'M' && m[2] == 'K' && m[3] == '3') return;
     for (i = 0; i < 120; i++) slot[i] = 0;
     fram(FRAM_P1, (u16)slot, CK_BASE, 120); fram(FRAM_P1, (u16)slot, CK_BASE + 120, 120);
-    m[0] = 'G'; m[1] = 'M'; m[2] = 'K'; m[3] = '2';
+    m[0] = 'G'; m[1] = 'M'; m[2] = 'K'; m[3] = '3';
     fram(FRAM_P1, (u16)m, 0xB808, 4);
 }
 
 void fs_cheat_recall(void) {                            /* máscara guardada para o jogo escolhido */
     fs_cheat_mask = 0;
-    if (!demo && ck_find(game_hash()) != 0xFF) fs_cheat_mask = *(u16 *)(slot + 4);
+    if (!demo && ck_find(game_hash()) != 0xFF) fs_cheat_mask = *(u32 *)(slot + 4);
 }
 
 void fs_cheat_store(void) {                             /* guarda (ou apaga, se zerou) a máscara do jogo escolhido */
@@ -1072,28 +1077,78 @@ void fs_cheat_store(void) {                             /* guarda (ou apaga, se 
         if (!fs_cheat_mask) return;
         i = ck_free != 0xFF ? ck_free : (u8)(h % CK_N);
     }
-    *(u32 *)slot = h; *(u16 *)(slot + 4) = fs_cheat_mask;
-    fram(FRAM_P1, (u16)slot, CK_BASE + (u16)i * 6, 6);
+    *(u32 *)slot = h; *(u32 *)(slot + 4) = fs_cheat_mask;
+    fram(FRAM_P1, (u16)slot, CK_BASE + ((u16)i << 3), 8);
 }
 
-static u8 cheats_build(void) {                          /* tabela de correções dos cheats ligados; devolve quantas */
-    u8 n = fs_cheat_mask ? fs_cheats() : 0, i, j, k = 0, *t;
-    const u8 *c;
+/* ---- RAM codes. The PC tool found room in the game's first bank for a routine that the interrupt at 0x38 runs every frame
+   (gamegear/tools/ramhook.py); its 15 bytes sit after the cheats in the record's first sector. */
+#define HOOK_AT 497
+static u8 hook[15];                                     /* offset (2), room, nº of replaced bytes, address to go on at, replaced bytes (8), check (2) */
+static u8 ck;                                           /* rows in cht_tab */
+
+static u8 *game_byte(u16 off) {                         /* byte of the game's file, in SECBUF; 0 = read error */
+    u16 s = (off >> 9) + IO_SKIP;
+    const u8 *p = frag_tab;
+    while (s >= *(u16 *)(p + 4)) { s -= *(u16 *)(p + 4); p += 6; }
+    if (rd(*(u32 *)p + s)) return 0;
+    return SECBUF + (off & 0x1FF);
+}
+
+static void hook_row(u16 off, u8 v) {
+    u8 *t = cht_tab + (u16)ck * 7;
+    *(u16 *)t = off >> 9; *(u16 *)(t + 2) = off & 0x1FF; t[4] = v; t[5] = t[6] = 0;
+    ck++;
+}
+
+static u8 hook_build(u8 n) {                            /* adds the routine for the n codes in ram_tab; 0 = cannot */
+    u16 at = *(u16 *)hook, need = 2 + (u16)n * 5 + hook[3] + (hook[4] ? 3 : 0), i;
+    const u8 *q;
+    u8 fill, j;
+    if (!at || need > hook[2] || (u16)ck + need + 3 > CH_MAX) return 0;
+    q = game_byte(0x38);                                /* the file may have been swapped for another version */
+    if (!q || q[0] != hook[13] || (u8)(q[1] + q[2]) != hook[14]) return 0;
+    q = game_byte(at);
+    if (!q) return 0;
+    fill = *q;
+    if (fill && fill != 0xFF) return 0;
+    for (i = 1; i < need; i++) { q = game_byte(at + i); if (!q || *q != fill) return 0; }
+    hook_row(0x38, 0xC3); hook_row(0x39, (u8)at); hook_row(0x3A, at >> 8);
+    hook_row(at++, 0xF5);                               /* push af */
+    for (j = 0, q = ram_tab; j < n; j++, q += 3) {
+        hook_row(at++, 0x3E); hook_row(at++, q[2]);     /* ld a,value */
+        hook_row(at++, 0x32); hook_row(at++, q[0]); hook_row(at++, q[1]);      /* ld (address),a */
+    }
+    hook_row(at++, 0xF1);                               /* pop af */
+    for (j = 0; j < hook[3]; j++) hook_row(at++, hook[5 + j]);
+    if (hook[4]) { hook_row(at++, 0xC3); hook_row(at++, hook[4]); hook_row(at, 0); }
+    return 1;
+}
+
+static u8 cheats_build(void) {                          /* table of changes for the cheats that are on; returns how many */
+    u8 n = fs_cheat_mask ? fs_cheats() : 0, i, j, m, nr = 0, *t;
+    const u8 *c, *q;
     u16 addr;
+    ck = 0; fs_cheat_lost = 0;
+    if (!n) return 0;
+    for (i = 0; i < 15; i++) hook[i] = SECBUF[HOOK_AT + i];
     for (i = 0; i < n; i++) {
-        if (!(fs_cheat_mask & ((u16)1 << i))) continue;
+        if (!(fs_cheat_mask & ((u32)1 << i))) continue;
         c = (const u8 *)fs_cheat_name(i) + 21;
-        if (k + *c > CH_MAX) continue;              /* never apply part of a cheat */
+        for (j = 0, m = 0, q = c + 1; j < *c; j++, q += 5) if (*(u16 *)q >= 0xC000) m++;
+        /* never apply part of a cheat */
+        if (nr + m > RAM_MAX || (u16)ck + *c - m > CH_MAX || (m && 2 + (u16)(u8)(nr + m) * 5 + hook[3] + (hook[4] ? 3 : 0) > hook[2])) { fs_cheat_lost = 1; continue; }
         for (j = *c++; j; j--, c += 5) {
             addr = *(u16 *)c;
-            if (addr >= 0xC000) continue;               /* RAM: não é correção de ROM */
-            t = cht_tab + k * 7;
-            /* abaixo de 0x4000 é sempre a página 0; acima, com comparação, vale em qualquer página; sem ela, na página padrão */
+            if (addr >= 0xC000) { t = ram_tab + (u16)nr * 3; t[0] = c[0]; t[1] = c[1]; t[2] = c[2]; nr++; continue; }
+            t = cht_tab + (u16)ck * 7;
+            /* below 0x4000 it is always page 0; above, with a byte to compare, any page; without one, the default page */
             *(u16 *)t = (addr >= 0x4000 && c[4]) ? (0x8000 | ((addr & 0x3FFF) >> 9)) : (addr >> 9);
             *(u16 *)(t + 2) = addr & 0x1FF;
             t[4] = c[2]; t[5] = c[3]; t[6] = c[4];
-            k++;
+            ck++;
         }
     }
-    return k;
+    if (nr && !hook_build(nr)) fs_cheat_lost = 1;
+    return ck;
 }

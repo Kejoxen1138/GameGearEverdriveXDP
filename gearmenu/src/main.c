@@ -4,7 +4,7 @@
 #include "ui.h"
 #include "menu.h"
 
-#define VERSION "0.1-dev"
+#define VERSION "0.2-dev"
 
 u8 theme, lang;
 static u8 cth[44], n_custom, mounted;           /* tema do cartão em uso: nome (12) + 16 cores */
@@ -311,6 +311,7 @@ static void launch(void) {
         wait_key(K_2 | K_1);
         return;
     }
+    if (fs_cheat_lost) { center(by + 2, T(S_CHTLOST), A_ACC); waitn(150); center(by + 2, T(S_LOADGAME), A_DIM); }
     fs_recent_push();
 #ifdef FULL
     fs_play_count();
@@ -328,7 +329,7 @@ static void item_cheat(u16 i) {
     u8 n;
     for (n = 0; n < 20 && c[n]; n++) tmp[n] = c[n];
     tmp[n] = 0;
-    if (fs_cheat_mask & ((u16)1 << i)) { aux[0] = '*'; aux[1] = 0; }
+    if (fs_cheat_mask & ((u32)1 << i)) { aux[0] = '*'; aux[1] = 0; }
 }
 
 static void cheats_screen(void) {               /* liga/desliga os cheats do jogo escolhido (ficam lembrados na fita) */
@@ -337,7 +338,7 @@ static void cheats_screen(void) {               /* liga/desliga os cheats do jog
     for (;;) {
         r = list_pick(T(S_CHEATS), S_CHTHINT, n, &sel, item_cheat);
         if (r == LIST_BACK) return;
-        if (r != LIST_START) fs_cheat_mask ^= (u16)1 << r;
+        if (r != LIST_START) fs_cheat_mask ^= (u32)1 << r;
     }
 }
 
