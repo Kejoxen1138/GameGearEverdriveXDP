@@ -22,6 +22,7 @@ def main():
     if lost: sys.exit('missing: ' + ', '.join(lost))
     if VERSION.encode() not in FILES['app/ggedxdp.gg'].read_bytes(): sys.exit('ggedxdp.gg is not version %s; run make first' % VERSION)
     if VERSION not in FILES['START HERE.txt'].read_text(encoding='utf-8'): sys.exit('START HERE.txt does not say %s' % VERSION)
+    if VERSION not in FILES['FIRST TEST ON THE CARTRIDGE.txt'].read_text(encoding='utf-8'): sys.exit('FIRST TEST does not say %s' % VERSION)
     for line in FILES['app/emulator/SHA256SUMS'].read_text().splitlines():
         want, name = line.split('  ', 1)
         if hashlib.sha256((EMULATOR / name).read_bytes()).hexdigest() != want: sys.exit('%s is not the file in emulator/SHA256SUMS' % name)

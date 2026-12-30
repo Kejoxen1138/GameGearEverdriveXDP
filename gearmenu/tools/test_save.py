@@ -81,8 +81,8 @@ if __name__ == '__main__':
         s.fset = fset
     s = run(rom, work, LOAD_HOOK, stuck, frames=2200)
     txt = ' '.join(r.strip() for r in s.text(base=0))
-    t3 = 'ERRO 37' in txt and not getattr(s, 'launched', False)
-    print('3. bit defeituoso na flash: tela "%s"; disparou: %s' % ('ERRO 37' if 'ERRO 37' in txt else txt[:60], getattr(s, 'launched', False)))
+    t3 = 'ERROR 37' in txt and not getattr(s, 'launched', False)
+    print('3. bit defeituoso na flash: tela "%s"; disparou: %s' % ('ERROR 37' if 'ERRO 37' in txt else txt[:60], getattr(s, 'launched', False)))
     ok &= t3
     # 4-5: o save só é regravado onde mudou
     fat = Fat(work); c, size = fat.find('SAVE/Aladdin (USA, Europe).srm'); srm = b''.join(fat.sec(l) for l in fat.lbas(c, 32))

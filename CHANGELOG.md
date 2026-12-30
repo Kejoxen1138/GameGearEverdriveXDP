@@ -2,6 +2,10 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.9-dev, the first build meant for a real cartridge, so far emulators only:
+  - New menu music: *Brightwork Junction*, in place of *Lanterns at the Depot*.
+  - Instructions for a careful first test on a cartridge, `FIRST TEST ON THE CARTRIDGE.txt`.
+  - The message when a game fails to load says "ERROR", in English.
 - 0.8-dev, emulators only:
   - SG-1000 games have better colours. A Game Gear has none of its own for them, so the menu sets them. They are now close to the real ones, and all 15 are different; before, two pairs were the same.
   - Master System games that use the same old graphics, such as F-16 Fighting Falcon and Loretta no Shouzou, get the colours of a Master System.

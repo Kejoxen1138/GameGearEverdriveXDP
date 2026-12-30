@@ -1,4 +1,4 @@
-GGEDXDP 0.8-dev - TEST VERSION
+GGEDXDP 0.9-dev - TEST VERSION
 ==============================
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
@@ -77,7 +77,8 @@ TRY IT ON YOUR PC
 
 PUT THEM ON THE CARD
 --------------------
-Wait with this step until you have the cartridge at hand.
+Wait with this step until you have the cartridge at hand. For the first time,
+follow FIRST TEST ON THE CARTRIDGE and use a spare card with a few games.
 
 6. Double-click  2 Copy to SD card  and choose the same card.
    It shows what it will add and replace, and asks before it does anything.
@@ -105,7 +106,7 @@ To add your own codes, open "my cheats.txt" and follow the example in it.
 THANKS
 ------
 The menu is based on Gear Menu 0.5 by Hudson Brendon (MIT license).
-Menu music: "Lanterns at the Depot", made with OpenAI Codex and Furnace.
+Menu music: "Brightwork Junction" by ChatGPT, made with Furnace.
 Cheats and game details: the Libretro database (CC BY-SA 4.0).
 More Game Gear cheats: Ridwan Hughes.
 Pictures: the libretro-thumbnails project.

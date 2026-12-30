@@ -17,7 +17,7 @@ For the PC Engine firmware and its instructions, use [TurboEverdriveXDP](https:/
 ## Credits
 
 - **[Gear Menu](https://github.com/hudsonbrendon/gearmenu)**, the base of the Game Gear menu: Hudson Brendon
-- **Menu music**: *Lanterns at the Depot*, made for this project with OpenAI Codex and Furnace
+- **Menu music**: [*Brightwork Junction*](gearmenu/song/Brightwork-Junction.md) by ChatGPT, made for this project with Furnace
 - **Cheats and game details** (Game Gear, Master System, SG-1000): the [Libretro database](https://github.com/libretro/libretro-database), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and Ridwan Hughes' [Action Replay list](gamegear/cheats/parcodes.txt)
 - **[Gearsystem](https://github.com/drhelius/Gearsystem)**, the emulator for trying the menu on a PC: Ignacio Sánchez, under the [GNU GPL 3](gamegear/emulator/LICENSE), with an EverDrive cartridge added here
 - **Retrogamer POA**, the original PC Engine mod that TurboEverdriveXDP was forked from: Antonio & The Nobre ([project site](https://pcengine.antonioscartezzini.com.br/))

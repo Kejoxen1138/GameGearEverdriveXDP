@@ -413,7 +413,7 @@ tick:   ld      hl, (V_ACC)
         ld      hl, (V_ACC)
         jr      1$
 
-;; erro fatal durante a carga: o menu já não existe na flash. Mostra "ERRO xx" e para.
+;; erro fatal durante a carga: o menu já não existe na flash. Mostra "ERROR xx" e para.
 fail:   ld      c, a
         ld      a, #0x02
         ld      (MAPC), a
@@ -423,7 +423,7 @@ fail:   ld      c, a
         ld      a, h
         out     (0xbf), a
         ld      hl, #errtxt
-        ld      b, #5
+        ld      b, #6
 1$:     ld      a, (hl)
         call    putc
         inc     hl
@@ -448,7 +448,7 @@ putc:   out     (0xbe), a
         xor     a
         out     (0xbe), a
         ret
-errtxt: .db     0x25, 0x32, 0x32, 0x2f, 0x00   ; "ERRO " em tiles (ASCII - 32)
+errtxt: .db     0x25, 0x32, 0x32, 0x2f, 0x32, 0x00   ; "ERROR " em tiles (ASCII - 32)
 
 fidle:  ld      b, #0                   ; espera SPI e flash livres
 1$:     ld      a, (SPIST)

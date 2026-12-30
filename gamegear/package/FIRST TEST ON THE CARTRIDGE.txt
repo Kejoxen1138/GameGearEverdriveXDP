@@ -1,0 +1,53 @@
+FIRST TEST ON THE CARTRIDGE - GGEDXDP 0.9-dev
+=============================================
+
+This version has only run in emulators. Use a spare SD card with a few games,
+and keep your normal card out of the console until every step has passed.
+
+BEFORE YOU START
+1. Put your normal card in and start the console until the cartridge's own menu
+   appears. If the last game you played has a save, start another game once, so
+   that the save is written to the card. Switch off.
+2. Copy everything on your normal card to a folder on your PC. Put it away.
+3. Format a spare card as FAT32 (up to 32 GB). Put about five games on it:
+   a small Game Gear game with a cheat, one that saves, a large one, a Master
+   System game (.sms) and an SG-1000 game (.sg).
+4. Run "1 Make my card" and "2 Copy to SD card" with the spare card.
+5. Use fresh batteries or a power adapter.
+
+THE TEST, IN THIS ORDER (switch off before you take the card out)
+ 1. Start a game from the cartridge's own menu. It must run.
+ 2. Switch off and on. Open ggedxdp.gg. The start screen shows the version, with
+    music. Press any button.
+ 3. Press Start, choose Cartridge info and take a photo.
+ 4. Browse the folders. No garbled letters, and covers on the right games.
+ 5. Start the small game with no cheats on.
+ 6. Switch off and on. The cartridge's own menu must be back.
+ 7. Open ggedxdp.gg, start the game that saves, and save. Switch off and on,
+    open ggedxdp.gg and start another game. Switch off and on again and go back
+    to the first game. The save must be there.
+ 8. Start the small game with a cheat on.
+ 9. Start the large game.
+10. Start the Master System game, first without cheats, then with one.
+11. Start the SG-1000 game. It should have colours. If it is black, tell us, but
+    you can go on.
+12. Start a game from the cartridge's own menu again. It must still work.
+
+STOP, and take a photo of the screen, if:
+ - step 1 fails (then the problem is not this menu)
+ - the menu says NOT SUPPORTED (it stops by itself and changes nothing)
+ - loading a game ends in ERROR and two characters
+ - the same game fails to load twice
+ - a save is lost
+ - the cartridge's own menu does not come back
+
+TO GO BACK
+Switch off and on. This menu is loaded like a game and never writes to the part
+of the cartridge that holds its OS. To remove it, delete ggedxdp.gg and the
+GEARMENU folder from the card, or use your normal card. The menu's settings,
+favourites and play counts stay in a part of the save memory that Krikzz's OS
+v9 does not use. Whether a clone's OS uses that part is not known.
+
+PLEASE REPORT
+The photo of Cartridge info, the version of the cartridge's own OS, the last
+step that worked, and a photo of anything that looked wrong.

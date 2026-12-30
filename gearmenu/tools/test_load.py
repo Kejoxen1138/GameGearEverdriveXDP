@@ -9,7 +9,7 @@ import sim
 from test_save import Fat
 
 def run(rom, img, keys, frames, prefill=None):
-    work = img + '.run'; sim.clone(img, work)   # clone APFS: não ocupa espaço
+    work = img + '.run%d' % os.getpid(); sim.clone(img, work)   # clone APFS: não ocupa espaço
     s = sim.Sim(open(rom, 'rb').read(), work)
     if prefill: prefill(s)
     keys = dict(keys)
@@ -59,7 +59,7 @@ if __name__ == '__main__':
     print('2. referência gravada: %s | %d comandos de flash | disparo: %s' % ('IGUAL' if t2 else 'DIFERENTE', B['fcount'], fmt(facts(B)['launch'])))
     if not t2: print('   GOLD[%r] = %r' % (scen, facts(B)))
     ok = t1 and t2
-    for f in (img + '.run',):
+    for f in (img + '.run%d' % os.getpid(),):
         if os.path.exists(f): os.remove(f)
     print('RESULTADO (%s):' % scen, 'OK' if ok else 'FALHOU')
     sys.exit(0 if ok else 1)

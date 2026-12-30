@@ -9,7 +9,7 @@ import sim, mkfixture, song
 from test_save import Fat
 from cartao import name_hash, apply_cheats
 
-SONG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../song/Lanterns-at-the-Depot.vgm')
+SONG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../song/Brightwork-Junction.vgm')
 PAT_A = bytes((i * 7 + 3 + (i >> 8)) & 0xFF for i in range(0x4000))
 PAT_B = bytes((i * 13 + 1) & 0xFF for i in range(0x4000))
 
