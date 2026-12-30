@@ -46,11 +46,10 @@ if __name__ == '__main__':
         while s.frames < 9000 and not launched(): fr(20)
     fat = lambda: Fat(work)
 
-    # ---- 1. música: a 1ª nota da partitura no canal 1, logo depois da partida
+    # ---- 1. music: the song's first note, right after the start (test_music.py checks all of it)
     boot(); fr(200)
     first = next(((a, b) for (_, a), (_, b) in zip(s.psg, s.psg[1:]) if a & 0xF0 == 0xA0), None)
-    per = round(3579545 / (32 * 440 * 2 ** ((76 - 69) / 12)))
-    check(1, 'música: 1ª nota (Mi 5) no canal 1', first == (0xA0 | per & 15, per >> 4), first)
+    check(1, 'música: 1ª nota no canal 1', first == (0xAA, 0x0A), first)
 
     # ---- 2. espanhol
     tap('S'); fr(30); tap('D'); tap('R', 2); fr(10); es = 'Espanol' in scr() and 'Colecciones' in scr()
@@ -105,8 +104,8 @@ if __name__ == '__main__':
     want = apply_cheats(plain, [(0x0400 + 7, plain[0x0400 + 7] ^ 0x11, 0, 0)])
     check(8, 'cheat nº 10 (2º setor) corrige a ROM na carga', 'Extra 7' in lst and launched() and bytes(s.flash[:size]) == want
           and not s.fatal, s.fatal[:1])
-    stopped = [v for _, v in s.psg if v & 0xF0 in (0xB0, 0xD0)][-2:]
-    check(9, 'música cala antes de entregar o console ao jogo', stopped == [0xBF, 0xDF], [hex(v) for v in stopped])
+    stopped = [v for _, v in s.psg if v & 0xF0 in (0xB0, 0xD0, 0xF0)][-3:]
+    check(9, 'música cala antes de entregar o console ao jogo', stopped == [0xBF, 0xDF, 0xFF], [hex(v) for v in stopped])
 
     # ---- 10. mais jogados (Columns foi jogado acima) e 11. aleatório
     keep = s.sram; boot(sram=keep); fr(200); tap('S'); fr(30); tap('D', 6); tap('1'); fr(60); tap('1'); fr(60); top = scr()

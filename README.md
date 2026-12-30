@@ -17,6 +17,7 @@ For the PC Engine firmware and its instructions, use [TurboEverdriveXDP](https:/
 ## Credits
 
 - **[Gear Menu](https://github.com/hudsonbrendon/gearmenu)**, the base of the Game Gear menu: Hudson Brendon
+- **Menu music**: *Toward the Unknown*, made for this project with OpenAI Codex and Furnace
 - **Cheats and game details** (Game Gear, Master System, SG-1000): the [Libretro database](https://github.com/libretro/libretro-database), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and Ridwan Hughes' [Action Replay list](gamegear/cheats/parcodes.txt)
 - **Retrogamer POA**, the original PC Engine mod that TurboEverdriveXDP was forked from: Antonio & The Nobre ([project site](https://pcengine.antonioscartezzini.com.br/))
 - **EverDrive** hardware and original OS: [Krikzz](https://krikzz.com)

@@ -35,6 +35,9 @@ build/assets.c: tools/gfx.py tools/logo.py assets/font.bin
 build/assets.rel: build/assets.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
+src/music.c: song/Toward-the-Unknown.vgm tools/song.py
+	$(PY) tools/song.py $< $@
+
 build/%.rel: src/%.c $(wildcard src/*.h)
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c -o $@ $<
@@ -84,6 +87,7 @@ test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img
 	$(PY) tools/test_sort.py build/gearmenu.gg build/sorttest
 	$(PY) tools/test_os.py build/gearmenu.mso build/card.img
 	$(PY) tools/test_xdp.py build/gearmenu.gg build/card.img
+	$(PY) tools/test_music.py build/gearmenu.gg song/Toward-the-Unknown.vgm
 	$(PY) tools/test_ramcodes.py build/gearmenu.gg build/ramtest
 	@if [ -n "$(SONIC_ROM)" ] && [ -e "$(SONIC_ROM)" ]; then $(PY) tools/test_intro.py build/gearmenu.gg "$(SONIC_ROM)" | tail -4; \
 	 else echo "test_intro: pulado (sem SONIC_ROM)"; fi
