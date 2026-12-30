@@ -1,6 +1,6 @@
 """Turns the menu song's VGM into src/music.c, as the exact sound chip writes and the frames between them.
 usage: song.py SONG.vgm OUT.c
-The song must loop, run at 60 Hz, use only the Game Gear's own chip, and leave its first voice to the button beeps."""
+The song must loop, run at 60 Hz and use only the Game Gear's own chip. A part before the loop is played once."""
 import struct, sys
 from pathlib import Path
 
@@ -28,54 +28,34 @@ def read(path):
     return sorted((k // 735, bytes(b)) for k, b in out.items()), loop // 735, t // 735
 
 
-def state(events, until):
-    """What the chip is playing after every event up to a frame."""
-    reg = [0] * 8; reg[1] = reg[3] = reg[5] = reg[7] = 15; last = 0
-    for f, data in events:
-        if f > until: break
-        for b in data:
-            if b & 0x80: last = b >> 4 & 7; reg[last] = reg[last] & 0x3F0 | b & 15
-            elif last in (0, 2, 4): reg[last] = reg[last] & 15 | (b & 63) << 4
-            else: reg[last] = b & 15
-    return reg
-
-
 def convert(path):
-    """-> [(bytes, frames to wait after them)], played from the top again at the end"""
-    events, loop, end = read(path); length = end - loop
-    first = events[0][0]
-    if state(events, first) != state(events, first + length) or loop > first + 1: sys.exit('only a song that loops back to its first note is supported')
-    body = [(f, b) for f, b in events if f < first + length]; out = []
-    for i, (f, data) in enumerate(body):
-        keep, voice = bytearray(), 0
-        for b in data:
-            if b & 0x80: voice = b >> 5 & 3
-            if voice: keep.append(b)
-            elif b != 0x9F: sys.exit('the song uses the first voice, which the beeps need')
-        wait = (body[i + 1][0] if i + 1 < len(body) else first + length) - f
-        if out and not keep: out[-1] = (out[-1][0], out[-1][1] + wait)
-        else: out.append((bytes(keep), wait))
-    split = []
-    for data, wait in out:
-        while wait > 255: split.append((data, 255)); data = b''; wait -= 255
-        split.append((data, wait))
-    return split, length
+    """-> ([(bytes, frames to wait after them)], number of the step that the loop goes back to, loop length in frames)"""
+    events, loop, end = read(path); at = dict(events)
+    first = min(events[0][0], loop); frames = sorted({f for f in at} | {loop}); out, back = [], 0
+    for i, f in enumerate(frames):
+        if f == loop: back = len(out)
+        data, wait = at.get(f, b''), (frames[i + 1] if i + 1 < len(frames) else end) - f
+        while len(data) > 250: out.append((data[:250], 0)); data = data[250:]
+        while wait > 255: out.append((data, 255)); data = b''; wait -= 255
+        out.append((data, wait))
+    return out, back, end - loop
 
 
 def main(src, dst):
-    steps, length = convert(src)
-    flat = b''.join(bytes([len(d)]) + d + bytes([w]) for d, w in steps) + b'\xFF'
+    steps, back, length = convert(src)
+    packed = [bytes([len(d)]) + d + bytes([w]) for d, w in steps]; flat = b''.join(packed) + b'\xFF'
     if len(flat) > LIMIT: sys.exit('the song takes %d bytes and only %d fit' % (len(flat), LIMIT))
     rows = '\n'.join('    ' + ', '.join('0x%02X' % b for b in flat[i:i + 16]) + ',' for i in range(0, len(flat), 16))
     Path(dst).write_text('''/* Menu music: "Toward the Unknown". Made by tools/song.py from %s; do not edit.
-   Each step: number of bytes, the bytes for the sound chip, frames to wait. 0xFF = back to the start. */
+   Each step: number of bytes, the bytes for the sound chip, frames to wait. 0xFF = go to music_loop. */
 #include "hw.h"
 #ifdef FULL
 const u8 music_score[] = {
 %s
 };
+const u8 *const music_loop = music_score + %d;
 #endif
-''' % (Path(src).as_posix(), rows))
+''' % (Path(src).as_posix(), rows, len(b''.join(packed[:back]))))
     print('%s: %d steps, %.1f s, %d bytes' % (dst, len(steps), length / 60, len(flat)))
 
 

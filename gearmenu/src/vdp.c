@@ -10,8 +10,6 @@ extern const u8 logo_w, logo_h;
 
 volatile u8 frame;
 volatile u8 key_acc;                            /* botões vistos pela interrupção desde a última leitura */
-volatile u8 snd;                                /* quadros que faltam para o bipe calar (a interrupção conta) */
-u8 snd_on = 1;
 static u8 last_keys, rep;
 
 static const u8 regs[] = {0x06, 0xA0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFB, 0x00, 0x00, 0x00, 0xFF};
@@ -168,12 +166,11 @@ u8 keys(void) {
     return k;
 }
 
-void beep_off(void) { snd = 0; PSG_PORT = 0x9F; }
-
 #ifdef FULL
 /* ------------------------------------------------------------------ menu music: plays the steps in music.c (tools/song.py) on
-   voices 2, 3 and noise. Voice 1 is for the beeps. */
+   all four voices of the sound chip */
 extern const u8 music_score[];
+extern const u8 *const music_loop;
 u8 music_on = 1;
 static volatile u8 mu_run;
 static const u8 *mu_p;
@@ -182,9 +179,11 @@ static u8 mu_t;                                 /* frames until the next step */
 void music_tick(void) {                         /* called by the frame interrupt */
     u8 n;
     if (!mu_run || --mu_t) return;
-    if (*mu_p == 0xFF) mu_p = music_score;
-    for (n = *mu_p++; n; n--) PSG_PORT = *mu_p++;
-    mu_t = *mu_p++;
+    do {
+        if (*mu_p == 0xFF) mu_p = music_loop;
+        for (n = *mu_p++; n; n--) PSG_PORT = *mu_p++;
+        mu_t = *mu_p++;
+    } while (!mu_t);
 }
 
 void music_start(void) {
@@ -193,18 +192,8 @@ void music_start(void) {
     mu_run = 1;
 }
 
-void music_stop(void) { mu_run = 0; PSG_PORT = 0xBF; PSG_PORT = 0xDF; PSG_PORT = 0xFF; }
+void music_stop(void) { mu_run = 0; PSG_PORT = 0x9F; PSG_PORT = 0xBF; PSG_PORT = 0xDF; PSG_PORT = 0xFF; }
 #endif
-
-static void beep(u8 k) {                        /* agudo curto ao mover, mais agudo ao confirmar, grave ao voltar */
-    u8 p;
-    if (!snd_on) return;
-    p = (k & (K_1 | K_START)) ? 0x38 : (k & K_2) ? 0x90 : 0x58;
-    __critical {                                /* a música escreve no PSG na interrupção: o par (registro, dado) não pode ser partido */
-        PSG_PORT = 0x80 | (p & 15); PSG_PORT = p >> 4; PSG_PORT = 0x94;
-    }
-    snd = (k & (K_1 | K_2 | K_START)) ? 4 : 2;
-}
 
 u8 keys_new(void) {
     u8 k = keys() | key_acc, n;
@@ -215,6 +204,5 @@ u8 keys_new(void) {
         if (++rep == 18) { n = k; rep = 14; }      /* repete a cada 4 quadros depois de 0,3 s */
     }
     last_keys = k;
-    if (n) beep(n);
     return n;
 }

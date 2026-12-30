@@ -29,8 +29,6 @@
 
 extern volatile u8 frame;
 extern volatile u8 key_acc;
-extern u8 snd_on;                               /* bipes do menu ligados */
-void beep_off(void);                            /* cala já (antes de entregar o console a um jogo) */
 #ifdef FULL
 extern u8 music_on;                             /* música de fundo ligada nos ajustes */
 void music_start(void);

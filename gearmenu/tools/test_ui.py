@@ -42,12 +42,9 @@ if __name__ == '__main__':
           and bytes(p1[0x3008 + 8 * 126 + 4:0x3008 + 8 * 126 + 11]) == b'Shinobi' and bytes(p1[0x3808:0x380C]) == b'GMK3' and not any(p1[0x3810:0x3900])
           and bytes(p1[0x0FFC:0x1000]) == b'GMP1' and not any(p1[0x1000:0x1C00]))
 
-    # ---- som: bipe ao mover, cala sozinho
-    n0 = len(s.psg); tap('1'); fr(90); n1 = len(s.psg); tap('D'); fr(20)
-    ch0 = [v for _, v in s.psg[n1:] if v & 0x80 and not v & 0x60]   # só o canal 0 (bipe); a música usa o 1 e o 2
-    music = [v for _, v in s.psg if v & 0xF0 in (0xA0, 0xC0)]
-    check(2, 'som do menu (bipe no canal 0, música nos canais 1 e 2)', n1 > n0 and 0x94 in ch0 and ch0[-1] == 0x9F and music,
-          [hex(v) for v in ch0])
+    # ---- sound: music, and nothing that a button adds
+    tap('1'); fr(90); n1 = len(s.psg); s2 = [v for _, v in s.psg]; tap('D'); fr(20)
+    check(2, 'music plays and buttons make no sound', any(v & 0xF0 in (0xA0, 0xC0) for v in s2) and 0x94 not in [v for _, v in s.psg[n1:]])
 
     # ---- pulo por letra: Aladdin, Columns, Hook, Shinobi, Sonic
     seq = []
@@ -90,15 +87,15 @@ if __name__ == '__main__':
     keep = s.sram; s = boot(sram=keep); fr(330)
     check(8, 'tema do cartão (themes.gmc)', named and got == want[0:8] + want[16:24] and keep[1][0x3803] == 12 and cram(s) == got, (named, keep[1][0x3803]))
 
-    # ---- Sobre com o logotipo, e som desligado pelo menu
+    # ---- Sobre com o logotipo, e música desligada pelo menu
     tap('S'); fr(30); tap('U'); tap('1'); fr(30)          # Sobre é o último item do menu
     nt = (s.vdp.reg[2] & 0xE) << 10
     big = sum(1 for ty in range(3, 21) for tx in range(6, 26) if (s.vdp.vram[nt + ty * 64 + tx * 2] | (s.vdp.vram[nt + ty * 64 + tx * 2 + 1] & 1) << 8) >= 320)
     check(9, 'Sobre com o logotipo', big > 60 and 'v0.' in scr(), big)
-    tap('2'); fr(30); tap('U', 2); tap('1'); fr(10); off = 'Som' in scr() and s.sram is keep     # Som: dois acima de Sobre
+    tap('2'); fr(30); tap('U'); tap('1'); fr(10); off = 'Som' not in scr() and s.sram is keep     # Music: one above About
     tap('2'); fr(40); n = len(s.psg); tap('D'); tap('U'); fr(20)
-    beeps = [v for _, v in s.psg[n:] if v & 0x80 and not v & 0x60]
-    check(10, 'som desligado pelo menu', off and not beeps and keep[1][0x3806] == 1, (beeps, keep[1][0x3806]))
+    after = [v for _, v in s.psg[n:]]
+    check(10, 'music off: complete silence', off and not after and keep[1][0x3806] == 2, (after, keep[1][0x3806]))
     check(11, 'nenhuma escrita rápida demais para o vídeo real', not s.vdp_fast, s.vdp_fast[:3])
     import re                                                       # as cores dos temas no ROM são as do fonte
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'themes.c')).read()

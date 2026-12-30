@@ -121,7 +121,7 @@ if __name__ == '__main__':
     check(11, 'jogo aleatório abre jogos do cartão', picks and picks <= names, sorted(picks))
 
     # ---- 12. música desligada pelo menu
-    tap('D', 5); tap('1'); fr(20); tap('2'); fr(30); n = len(s.psg); fr(120)
+    tap('D', 4); tap('1'); fr(20); tap('2'); fr(30); n = len(s.psg); fr(120)
     tones = [v for _, v in s.psg[n:] if v & 0xF0 in (0xA0, 0xC0)]
     check(12, 'música desligada pelo menu (e guardada)', not tones and s.sram[1][0x3806] & 2, len(tones))
 

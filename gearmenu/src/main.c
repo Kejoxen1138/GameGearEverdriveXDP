@@ -4,7 +4,7 @@
 #include "ui.h"
 #include "menu.h"
 
-#define VERSION "0.3-dev"
+#define VERSION "0.4-dev"
 
 u8 theme, lang;
 static u8 cth[44], n_custom, mounted;           /* tema do cartão em uso: nome (12) + 16 cores */
@@ -74,7 +74,7 @@ static void cfg_load(void) {
     for (i = 0; i < 7; i++) x ^= cfg[i];
     if (cfg[0] != 'G' || cfg[1] != 'M' || cfg[7] != x) return;
     if (cfg[3] < N_THEMES + 8) theme = cfg[3];  /* os do cartão são conferidos depois de montar */
-    lang = cfg[4] < N_LANG ? cfg[4] : LANG_EN; snd_on = !(cfg[6] & 1);
+    lang = cfg[4] < N_LANG ? cfg[4] : LANG_EN;
 #ifdef FULL
     music_on = !(cfg[6] & 2);
 #endif
@@ -82,7 +82,7 @@ static void cfg_load(void) {
 
 static void cfg_save(void) {
     u8 i, x = 0xA5;
-    cfg[0] = 'G'; cfg[1] = 'M'; cfg[2] = 1; cfg[3] = theme; cfg[4] = lang; cfg[5] = 0; cfg[6] = !snd_on;
+    cfg[0] = 'G'; cfg[1] = 'M'; cfg[2] = 1; cfg[3] = theme; cfg[4] = lang; cfg[5] = 0; cfg[6] = 0;
 #ifdef FULL
     if (!music_on) cfg[6] |= 2;
 #endif
@@ -320,7 +320,6 @@ static void launch(void) {
     wait();                                     /* termina a entrada suave da tela */
     IO_BAR = vdp_cell(1, by);
     IO_ERRAD = vdp_cell(6, by + 1);             /* "ERRO xx" entre a barra e a mensagem */
-    beep_off();
     drv_call(DRV_LOAD);                         /* apaga a flash de jogo (este menu) e não volta */
 }
 
@@ -434,12 +433,12 @@ static void slots_screen(u8 base, u8 count, u8 title) {     /* recentes (0, 8) o
 
 /* ------------------------------------------------------------------ menu rápido */
 #ifdef FULL
-#define M_ROWS 13
+#define M_ROWS 12
 static const u8 menu_ids[M_ROWS] = {S_THEME, S_LANG, S_CARTINFO, S_RECENT, S_FAV, S_SEARCH, S_COLL, S_RANDOM, S_STORE, S_CARD,
-                                    S_SOUND, S_MUSIC, S_ABOUT};
+                                    S_MUSIC, S_ABOUT};
 #else
-#define M_ROWS 9                                /* como sistema: no lugar da abertura, o jogo já gravado */
-static const u8 menu_ids[M_ROWS] = {S_THEME, S_LANG, S_RESUME, S_RECENT, S_FAV, S_STORE, S_CARD, S_SOUND, S_ABOUT};
+#define M_ROWS 8                                /* como sistema: no lugar da abertura, o jogo já gravado */
+static const u8 menu_ids[M_ROWS] = {S_THEME, S_LANG, S_RESUME, S_RECENT, S_FAV, S_STORE, S_CARD, S_ABOUT};
 #endif
 #define M_MSG 15                                /* linha das mensagens do menu */
 
@@ -485,7 +484,6 @@ static void menu_row(u8 r, u8 sel) {
     txt(1, y, T(id), attr);
     if (id == S_THEME) v = theme_name();
     else if (id == S_LANG) v = T(S_LANGNAME);
-    else if (id == S_SOUND) v = T(snd_on ? S_YES : S_NO);
 #ifdef FULL
     else if (id == S_MUSIC) v = T(music_on ? S_YES : S_NO);
 #endif
@@ -528,12 +526,12 @@ static void quick_menu(void) {
         } else if (id == S_LANG) {
             lang = (k & K_LEFT) ? (lang ? lang - 1 : N_LANG - 1) : (lang + 1 < N_LANG ? lang + 1 : 0);
             dirty = 1; menu_draw(sel);
-        } else if (id == S_SOUND) { snd_on ^= 1; dirty = 1; }
+        }
 #ifdef FULL
         else if (id == S_MUSIC) { music_on ^= 1; dirty = 1; if (music_on) music_start(); else music_stop(); }
 #endif
         else if (!ok) continue;
-        else if (id == S_RESUME) { beep_off(); fs_resume(); center(M_MSG, T(S_NOGAME), A_ACC); }
+        else if (id == S_RESUME) { fs_resume(); center(M_MSG, T(S_NOGAME), A_ACC); }
         else if (id == S_RECENT) { slots_screen(0, 8, S_RECENT); menu_draw(sel); }
         else if (id == S_FAV) { slots_screen(8, FS_SLOTS - 8, S_FAV); menu_draw(sel); }
         else if (id == S_STORE) {

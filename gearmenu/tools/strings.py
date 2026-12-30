@@ -32,7 +32,6 @@ STR = [   # (id, português, inglês, espanhol)
     ('S_STORE', 'Guardar save', 'Store save', 'Guardar partida'),
     ('S_CARD', 'Cartao', 'Card', 'Tarjeta'),
     ('S_ABOUT', 'Sobre', 'About', 'Acerca de'),
-    ('S_SOUND', 'Som', 'Sound', 'Sonido'),
     ('S_MUSIC', 'Musica', 'Music', 'Musica'),
     ('S_COLL', 'Colecoes', 'Collections', 'Colecciones'),
     ('S_RANDOM', 'Aleatorio', 'Random game', 'Al azar'),

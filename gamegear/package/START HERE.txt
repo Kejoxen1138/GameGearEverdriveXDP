@@ -1,4 +1,4 @@
-GGEDXDP 0.3-dev - TEST VERSION
+GGEDXDP 0.4-dev - TEST VERSION
 ==============================
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
