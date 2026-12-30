@@ -5,10 +5,11 @@
 uso: test_features.py GEARMENU.gg IMAGEM_PREPARADA"""
 import sys, os, re, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sim, mkfixture
+import sim, mkfixture, song
 from test_save import Fat
 from cartao import name_hash, apply_cheats
 
+SONG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../song/Lanterns-at-the-Depot.vgm')
 PAT_A = bytes((i * 7 + 3 + (i >> 8)) & 0xFF for i in range(0x4000))
 PAT_B = bytes((i * 13 + 1) & 0xFF for i in range(0x4000))
 
@@ -49,7 +50,7 @@ if __name__ == '__main__':
     # ---- 1. music: the song's first note, right after the start (test_music.py checks all of it)
     boot(); fr(200)
     first = next(((a, b) for (_, a), (_, b) in zip(s.psg, s.psg[1:]) if a & 0xF0 == 0xA0), None)
-    check(1, 'música: 1ª nota no canal 1', first == (0xAA, 0x0A), first)
+    check(1, 'música: 1ª nota no canal 1', first and first[0] | first[1] << 8 == next(a | b << 8 for _, d in song.read(SONG)[0] for a, b in zip(d, d[1:]) if a & 0xF0 == 0xA0), first)
 
     # ---- 2. espanhol
     tap('S'); fr(30); tap('D'); tap('R', 2); fr(10); es = 'Espanol' in scr() and 'Colecciones' in scr()

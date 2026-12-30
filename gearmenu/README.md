@@ -7,7 +7,7 @@ This folder is [Gear Menu](https://github.com/hudsonbrendon/gearmenu) 0.5 by **H
 - It stops before saving anything if the cartridge does not have the two save-memory pages it needs.
 - Up to 32 cheats per game instead of 16, and **Action Replay** codes, held in RAM by a small routine placed in unused space in the game. A cheat that does not fit is skipped as a whole, and the menu says so before loading.
 - Cheats and pictures belong to the full file name, so a `.gg` and a `.sms` with the same name no longer mix.
-- Its own menu music, *Toward the Unknown* (`song/`). `tools/song.py` converts the VGM; the menu plays the same sound chip writes, on up to four voices. The button beeps and their Sound setting are gone.
+- Its own menu music, *Lanterns at the Depot* (`song/`). `tools/song.py` converts the VGM; the menu plays the same sound chip writes, on up to four voices. The button beeps and their Sound setting are gone.
 - The intro was removed. The file is 64 KB instead of 128 KB, so the stock menu has less to load.
 
 **No version with these changes has run on a real cartridge.** `make` builds `build/ggedxdp.gg`. It runs like a game and does not replace the cartridge's OS. The 32 KB `gearmenu.mso` variant does replace it: do not install that one.

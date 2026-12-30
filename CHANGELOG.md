@@ -2,7 +2,8 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
-- 0.4-dev, in development:
+- 0.4-dev, simulator only:
+  - New menu music: *Lanterns at the Depot*, in place of *Toward the Unknown*.
   - The button beeps and the Sound setting are gone, so menu music can use all four voices.
   - Music can have an intro that plays once before the loop.
 - 0.3-dev, simulator only:

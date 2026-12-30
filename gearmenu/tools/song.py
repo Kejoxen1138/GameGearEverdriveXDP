@@ -46,7 +46,7 @@ def main(src, dst):
     packed = [bytes([len(d)]) + d + bytes([w]) for d, w in steps]; flat = b''.join(packed) + b'\xFF'
     if len(flat) > LIMIT: sys.exit('the song takes %d bytes and only %d fit' % (len(flat), LIMIT))
     rows = '\n'.join('    ' + ', '.join('0x%02X' % b for b in flat[i:i + 16]) + ',' for i in range(0, len(flat), 16))
-    Path(dst).write_text('''/* Menu music: "Toward the Unknown". Made by tools/song.py from %s; do not edit.
+    Path(dst).write_text('''/* Menu music: "%s". Made by tools/song.py from %s; do not edit.
    Each step: number of bytes, the bytes for the sound chip, frames to wait. 0xFF = go to music_loop. */
 #include "hw.h"
 #ifdef FULL
@@ -55,7 +55,7 @@ const u8 music_score[] = {
 };
 const u8 *const music_loop = music_score + %d;
 #endif
-''' % (Path(src).as_posix(), rows, len(b''.join(packed[:back]))))
+''' % (Path(src).stem.replace('-', ' '), Path(src).as_posix(), rows, len(b''.join(packed[:back]))))
     print('%s: %d steps, %.1f s, %d bytes' % (dst, len(steps), length / 60, len(flat)))
 
 

@@ -70,7 +70,7 @@ To add your own codes, open "my cheats.txt" and follow the example in it.
 THANKS
 ------
 The menu is based on Gear Menu 0.5 by Hudson Brendon (MIT license).
-Menu music: "Toward the Unknown", made with OpenAI Codex and Furnace.
+Menu music: "Lanterns at the Depot", made with OpenAI Codex and Furnace.
 Cheats and game details: the Libretro database (CC BY-SA 4.0).
 More Game Gear cheats: Ridwan Hughes.
 Pictures: the libretro-thumbnails project.
