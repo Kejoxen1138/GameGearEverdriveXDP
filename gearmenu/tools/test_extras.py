@@ -15,7 +15,7 @@ if __name__ == '__main__':
         for _ in range(n): s.buttons(k); fr(4); s.buttons(''); fr(10)
     def scr(): return ' / '.join(r.strip() for r in s.text(base=0) if r.strip(' .'))
     ok = True
-    fr(60); nt = (s.vdp.reg[2] & 0xE) << 10                          # partida: logotipo grande (tiles 320+) no meio da tela
+    s.skip_splash = False; fr(60); s.skip_splash = True; nt = (s.vdp.reg[2] & 0xE) << 10                          # partida: logotipo grande (tiles 320+) no meio da tela
     big = sum(1 for ty in range(6, 15) for tx in range(8, 24) if (s.vdp.vram[nt + ty * 64 + tx * 2] | (s.vdp.vram[nt + ty * 64 + tx * 2 + 1] & 1) << 8) >= 320)
     fr(140); root = scr(); tap('1'); fr(90); tap('D', 2); fr(40)
     cell = s.vdp.vram[((s.vdp.reg[2] & 0xE) << 10) + (2 + 3) * 64 + (13 + 6) * 2] | (s.vdp.vram[((s.vdp.reg[2] & 0xE) << 10) + (2 + 3) * 64 + (13 + 6) * 2 + 1] & 1) << 8

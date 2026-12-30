@@ -1,4 +1,4 @@
-GGEDXDP 0.5-dev - TEST VERSION
+GGEDXDP 0.6-dev - TEST VERSION
 ==============================
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
@@ -13,6 +13,7 @@ BEFORE YOU START
 You need a Windows PC, an internet connection and about 500 MB of free space.
 Your games can be .gg, .sms or .sg files, or .zip files with those inside. The
 cartridge cannot open .zip files, so the games in them are unpacked for you.
+Two unpacked games with the same name, such as 1.sms, get different names.
 
 1. Right-click the downloaded ZIP, choose "Extract All" and open the new
    folder. Do not run anything from inside the ZIP.
@@ -50,7 +51,8 @@ TRY IT ON YOUR PC
 5. Double-click  Try it on this PC  and choose the folder with your games, or
    your SD card. It remembers the folder.
 
-   The menu starts in an emulator with an EverDrive cartridge in it. Browse
+   The menu starts in an emulator with an EverDrive cartridge in it. Press any
+   button to leave the start screen, or wait 30 seconds. Browse
    your games, press down on a game to choose cheats, and play.
 
      Arrows    move                 Ctrl+R   back to the menu, like turning
@@ -60,6 +62,11 @@ TRY IT ON YOUR PC
 
    Your games and card files are only read. Saves and favourites go to the
    folder "PC card". Delete that folder to start afresh.
+
+   Windows may warn that the emulator is not signed. It is the free emulator
+   Gearsystem with the cartridge added. The source code, how it was built and
+   a checksum are in app\emulator. You can skip this step; the rest does not
+   need it.
 
    This is an imitation of the cartridge, made without a real one to compare
    it with. It shows how the menu works and lets you try cheats, but it does
@@ -72,6 +79,9 @@ Wait with this step until you have the cartridge at hand.
 
 6. Double-click  2 Copy to SD card  and choose the same card.
    It shows what it will add and replace, and asks before it does anything.
+   Games from .zip files go on the card as plain .gg, .sms and .sg files, which
+   is what the cartridge needs. Any .zip files already on the card stay there;
+   the menu does not show them, and you can delete them.
    The old files are kept on your PC in "Card backups". Your games and saves
    are never replaced.
 
@@ -82,9 +92,10 @@ Wait with this step until you have the cartridge at hand.
 
 ABOUT THE CHEATS
 ----------------
-None of the cheats has been tried in play. If a game acts strangely, turn its
-cheats off first. A name that ends in " ?" was made for another release of
-the game and is more likely to be wrong.
+Only one cheat has been tried in play so far: Invincibility in Galaga 2 worked
+in the emulator. The rest are untested. If a game acts strangely, turn its
+cheats off first. A name that ends in " ?" is more likely to be wrong: it was
+made for another release, or had to go in a less certain place in the game.
 
 To add your own codes, open "my cheats.txt" and follow the example in it.
 

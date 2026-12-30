@@ -2,6 +2,16 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.6-dev, emulators only. Fixes from a test with a real library of 881 games:
+  - Games saved under the other system's extension are recognised, such as Game Gear games named `.sms`.
+  - Unpacked games with the same name, such as `1.sms`, get different names, so they keep their cheats and their own saves. Before, only the first of them was unpacked when their `.zip` files were in one folder.
+  - Running the card maker again on a card that already has the unpacked games no longer unpacks them a second time. The copy step never replaces a game that is already on the card.
+  - The start screen stays for 30 seconds and says "Press any button", like the Turbo EverDrive firmware. Any button closes it, and that press does nothing on the next screen.
+  - First cheat tried in play: Invincibility in Galaga 2 (Europe) worked in the emulator.
+  - The report shows one line for each kind of problem, with the list behind it.
+  - RAM codes for more games: the routine can also go in the second bank, if the game never seems to switch it. Those cheats show ` ?`.
+  - The PC tools and the emulator's card cope with Windows paths longer than 260 letters.
+  - The emulator's build can be repeated byte for byte, and its checksum is included.
 - 0.5-dev, emulators only:
   - The menu's demo mode shows real cheat names, and cheats can be switched on and off there.
   - Try it on a PC: Gearsystem with an EverDrive GG cartridge added. It browses your own card folder, applies cheats, starts games and keeps saves. It does not prove how a real cartridge behaves.

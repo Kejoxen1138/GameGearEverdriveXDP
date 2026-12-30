@@ -4,7 +4,7 @@
 #include "ui.h"
 #include "menu.h"
 
-#define VERSION "0.5-dev"
+#define VERSION "0.6-dev"
 
 u8 theme, lang;
 static u8 cth[44], n_custom, mounted;           /* tema do cartão em uso: nome (12) + 16 cores */
@@ -555,13 +555,16 @@ static void quick_menu(void) {
 }
 
 /* ------------------------------------------------------------------ partida */
+/* Stays for 30 seconds; any button ends it at once. That press, also when it is held or on turbo, does nothing on the next screen. */
 static void splash(void) {
-    u8 f;
+    u16 f; u8 up;
     cls();
     logo_draw(3);
     center(14, "v" VERSION, A_DIM);
-    for (f = 0; f < 90 && !keys(); f++) wait();
+    center(16, "Press any button", A_ACC);
+    for (f = 0; f < 1800 && !keys(); f++) wait();
     cls();
+    for (up = f = 0; f < 240 && up < 10; f++) { up = keys() ? 0 : up + 1; keys_new(); wait(); }
     pal_set(theme_pal());
 }
 

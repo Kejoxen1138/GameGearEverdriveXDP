@@ -208,6 +208,10 @@ def cheats(folder, releases):
     return {k: v for k, v in games.items() if v}, unmatched, other
 
 
+# (ROM, codes): what a person saw. Every other cheat is untested in play.
+TESTED = {('33b552eb21ef4bf5cf10ab18afa9f2fbcd6635cd', 'C36-4DC-C41'): 'worked in the emulator'}      # Galaga 2 (Europe), Invincibility
+
+
 def write(path, head, key, rows):
     """JSON with one row per line, so that changes can be read in a diff."""
     lines = ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows)
@@ -233,6 +237,9 @@ def main(argv=None):
             print('parcodes.txt titles for no known release:', add_parcodes((OUT / 'parcodes.txt').read_text(encoding='ascii'), releases, found))
         for g in sorted(releases, key=lambda g: g['name'].lower()):
             if g['sha1'] in found: all_cheats.append({'system': key, 'name': g['name'], 'sha1': g['sha1'], 'cheats': found.pop(g['sha1'])})
+        for g in all_cheats:
+            for c in g['cheats']:
+                if (g['sha1'], ' + '.join(c['codes'])) in TESTED: c['tested'] = TESTED[g['sha1'], ' + '.join(c['codes'])]
         mine = [c for g in all_cheats if g['system'] == key for c in g['cheats']]
         distinct = {(c['source'], tuple(c['codes'])) for c in mine}
         ram = sum(any(is_ram(decode(x)) for x in codes) for _, codes in distinct)
@@ -241,7 +248,7 @@ def main(argv=None):
         print('   cheats: %d distinct (%d with RAM codes) for %d releases; %d unusable entries; files for no known release: %s'
               % (len(distinct), ram, sum(g['system'] == key for g in all_cheats), other, unmatched))
     write(OUT / 'games.json', dict(head, format='GGEDXDP games 1'), 'games', all_games)
-    write(OUT / 'cheats.json', dict(head, more='source parcodes.txt: see parcodes.txt, Ridwan Hughes, freely distributable with its header', format='GGEDXDP cheats 2', status='untested in play'), 'games', all_cheats)
+    write(OUT / 'cheats.json', dict(head, more='source parcodes.txt: see parcodes.txt, Ridwan Hughes, freely distributable with its header', format='GGEDXDP cheats 2', status='untested in play, except those with "tested"'), 'games', all_cheats)
 
 
 if __name__ == '__main__':

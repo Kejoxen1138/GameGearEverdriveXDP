@@ -1,5 +1,5 @@
 """Make the ZIP for users: gamegear/build/GGEDXDP-<version>.zip. Build the menu first (make in gearmenu)."""
-import sys, zipfile
+import hashlib, sys, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -13,7 +13,7 @@ FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card
 FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json', 'parcodes.txt')})
 EMULATOR = HERE / 'build/emulator'                       # made by emulator/build_windows.sh
 FILES.update({'app/emulator/' + n: EMULATOR / n for n in ('gearsystem-everdrive.exe', 'SDL3.dll', 'gamecontrollerdb.txt', 'SDL3 LICENSE.txt')})
-FILES.update({'app/emulator/' + n: HERE / 'emulator' / n for n in ('LICENSE', 'THIRD_PARTY.md', 'README.md')})
+FILES.update({'app/emulator/' + n: HERE / 'emulator' / n for n in ('LICENSE', 'THIRD_PARTY.md', 'README.md', 'SHA256SUMS')})
 FILES.update({'app/emulator/source/' + p.name: p for p in sorted((HERE / 'emulator').iterdir()) if p.suffix in ('.cpp', '.h', '.patch', '.sh')})
 
 
@@ -22,6 +22,9 @@ def main():
     if lost: sys.exit('missing: ' + ', '.join(lost))
     if VERSION.encode() not in FILES['app/ggedxdp.gg'].read_bytes(): sys.exit('ggedxdp.gg is not version %s; run make first' % VERSION)
     if VERSION not in FILES['START HERE.txt'].read_text(encoding='utf-8'): sys.exit('START HERE.txt does not say %s' % VERSION)
+    for line in FILES['app/emulator/SHA256SUMS'].read_text().splitlines():
+        want, name = line.split('  ', 1)
+        if hashlib.sha256((EMULATOR / name).read_bytes()).hexdigest() != want: sys.exit('%s is not the file in emulator/SHA256SUMS' % name)
     top = 'GGEDXDP-' + VERSION; out = HERE / 'build' / (top + '.zip'); out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, p in FILES.items():

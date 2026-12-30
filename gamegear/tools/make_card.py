@@ -12,7 +12,7 @@ Nothing on the card is changed; copy_card.py does that. Games are recognised by 
 do not matter. Only pictures are downloaded, from github.com/libretro-thumbnails. Nothing about you or your games is sent
 except the names of the pictures.
 """
-import argparse, base64, concurrent.futures, configparser, hashlib, html, io, json, re, struct, sys, threading, time, warnings, zipfile, zlib
+import argparse, base64, concurrent.futures, configparser, hashlib, html, io, itertools, json, re, struct, sys, threading, time, warnings, zipfile, zlib
 import urllib.error, urllib.parse, urllib.request
 from collections import Counter
 from pathlib import Path
@@ -24,7 +24,7 @@ import cartao, gamegenie as gg, ramhook
 warnings.filterwarnings('ignore', module='PIL')          # about odd palettes in some pictures
 from build_lists import KINDS, SYSTEMS, split_name
 
-VERSION = '0.5-dev'
+VERSION = '0.6-dev'
 LISTS = HERE.parent / 'cheats'
 MENU_ROM = [REPO / 'ggedxdp.gg', REPO / 'gearmenu/build/ggedxdp.gg']
 URL = 'https://raw.githubusercontent.com/libretro-thumbnails/%s/master/%s/%s'
@@ -32,6 +32,10 @@ MAX_ROM = 1024 * 1024                                    # what the cartridge ca
 FOLDER_LIMIT, NAME_LIMIT = 512, 126                      # what the menu can list
 MENU_CHEATS, MENU_CODES, MENU_NAME = 32, 8, 20           # per game, per cheat, letters in a name
 SKIP = {'save', 'gearmenu', 'system volume information', '$recycle.bin'}
+SYSTEM_TEXT = {'gg': 'Game Gear', 'sms': 'Master System', 'sg': 'SG-1000'}
+# Game Gear cartridges that run in Master System mode (CRC-32; from Gearsystem's list). The menu goes by the extension, so these must be .sms.
+SMS_MODE = {0xC888222B, 0xAA140C9C, 0x76C5BDFB, 0x6F8E46CF, 0x59840FD6, 0x9942B69B, 0x44FBE8F6, 0xA2F9C7AF, 0x3382D73F, 0x1D93246E, 0xF037EC00,
+            0x01EAB89D, 0xE5F789B9, 0x311D2863, 0x45F058D6, 0x56201996, 0x9C76FB3A, 0x10DBBEF4, 0x7BB81E3D, 0xC8381DEF, 0x0D87FB56, 0xDA8E95A9}
 KIND_TEXT = {'box': 'cover', 'title': 'title screen', 'snap': 'in-game picture'}
 
 
@@ -52,18 +56,18 @@ def fit(cheats, rom):
             if hook and any(ramhook.VECTOR <= o < ramhook.VECTOR + 3 or hook.offset <= o < hook.offset + hook.room for o in rom_edits):
                 raise ValueError('changes the place that RAM codes use')
         except ValueError as why: bad.append((c['name'], str(why))); continue
-        good.append(dict(c, rom=[[o, old, new] for o, (old, new) in sorted(rom_edits.items())], ram=[[a, v] for a, v in sorted(ram.items())]))
+        good.append(dict(c, rom=[[o, old, new] for o, (old, new) in sorted(rom_edits.items())], ram=[[a, v] for a, v in sorted(ram.items())], unsure=bool(ram) and (c['match'] == 'title' or hook.second)))
     seen = Counter()
     def rank(c):                                         # the user's own, this release, checked, one of each name first
         seen[c['name'].lower()] += 1
-        return (c['match'] != 'mine', seen[c['name'].lower()] > 1, c['match'] == 'title', bool(c['ram']) and c['match'] == 'title')
+        return (c['match'] != 'mine', seen[c['name'].lower()] > 1, c['match'] == 'title', c['unsure'])
     good.sort(key=rank)
     return good, bad, hook
 
 
 def menu_name(c):
-    """20 letters. '?' at the end: a RAM code made for another release, which nothing can check."""
-    unsure = c['match'] == 'title' and c['ram']
+    """20 letters. '?' at the end: a RAM code that is less certain, which nothing can check."""
+    unsure = c['unsure']
     return c['name'][:MENU_NAME - 2] + ' ?' if unsure else c['name'][:MENU_NAME]
 
 
@@ -152,7 +156,7 @@ def untile(rec, w, h):
 
 def add_pictures(games, pics, progress=print):
     """Fills g['cover'], g['shots'] (menu records) and g['got'] ({kind: True, 'other' or 'title'})."""
-    want = {(g['system'], k, n.lstrip('~')) for g in games for k, n in g['pictures'].items()}
+    want = {(g['library'], k, n.lstrip('~')) for g in games for k, n in g['pictures'].items()}
     todo = sorted(w for w in want if not pics.path(*w).exists())
     if todo and not pics.offline: progress('Downloading %d pictures. A large library can take several hundred MB. You can stop and run this again later.' % len(todo))
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
@@ -165,7 +169,7 @@ def add_pictures(games, pics, progress=print):
         got, recs = {}, {}
         def make(kind, convert):
             name = g['pictures'].get(kind)
-            p = name and pics.fetch(g['system'], kind, name.lstrip('~'))
+            p = name and pics.fetch(g['library'], kind, name.lstrip('~'))
             if not p: return None
             try: rec = convert(p)
             except Exception: p.unlink(missing_ok=True); return None      # damaged; the next run gets it again
@@ -174,7 +178,7 @@ def add_pictures(games, pics, progress=print):
         cover = make('box', cartao.record)
         title, snap = make('title', cartao.shot_record), make('snap', cartao.shot_record)
         if not cover and title:
-            cover = cartao.record(pics.path(g['system'], 'title', g['pictures']['title'].lstrip('~'))); got['box'] = 'title'
+            cover = cartao.record(pics.path(g['library'], 'title', g['pictures']['title'].lstrip('~'))); got['box'] = 'title'
         shots = (title or cartao.shot_record(None)) + (snap or cartao.shot_record(None)) if title or snap else None
         return cover, shots, got
     failed = pics.failed
@@ -191,6 +195,54 @@ def saves_something(rom):
     return re.search(rb'[\x01\x11\x21\x22\x32]\xFC\xFF', rom) is not None
 
 
+class Note(str):
+    """One line for "Things to look at"; what it is about, line by line, is in .details"""
+    details = ()
+
+
+def note(text, details):
+    n = Note(text); n.details = tuple(details); return n
+
+
+def wide(p):
+    """A path that Windows also takes when it is longer than 260 letters."""
+    if sys.platform != 'win32': return p
+    s = str(Path(p).resolve())
+    return Path(s if s.startswith('\\\\?\\') else '\\\\?\\UNC' + s[1:] if s.startswith('\\\\') else '\\\\?\\' + s)
+
+
+def plain(p): return str(p).replace('\\\\?\\UNC\\', '\\\\').replace('\\\\?\\', '')      # for people to read
+
+
+def file_name(g): return g['file'].rsplit('/', 1)[-1]
+def stem(g): return file_name(g).rsplit('.', 1)[0]
+
+
+def name_unpacked(games):
+    """The menu knows a game's cheats by its file name, and its save by the name without extension. Games from .zip files are
+    ours to name, so give one that would clash another name: the official one, that of its .zip file, or with the system added."""
+    names, saves, paths, contents = {}, {}, set(), {}
+    for g in games: contents.setdefault(file_name(g).lower(), set()).add(g['sha1'])
+    def take(g): names.setdefault(file_name(g).lower(), g['sha1']); paths.add(g['file'].lower()); g['saves'] and saves.setdefault(stem(g).lower(), g['sha1'])
+    for g in games:
+        if not g['zip']: take(g)
+    for g in [g for g in games if g['zip']]:
+        folder, dot = g['file'][:-len(file_name(g))], '.' + file_name(g).rsplit('.', 1)[1]; old = stem(g)
+        better = [clean_name(g['name'])] if g['name'] and not g['guess'] else []
+        better.append(g['zip'][0].stem)
+        first = better + [old] if len(contents[file_name(g).lower()]) > 1 else [old] + better
+        short = old[:NAME_LIMIT - 24].rstrip('. ')
+        for s in itertools.chain(first, ['%s (%s)' % (short, SYSTEM_TEXT[g['system']])], ('%s (%d)' % (short, n) for n in itertools.count(2))):
+            n = s + dot
+            if s != old and len(n) > NAME_LIMIT or (folder + n).lower() in paths: continue
+            if names.get(n.lower(), g['sha1']) == g['sha1'] and (not g['saves'] or saves.get(s.lower(), g['sha1']) == g['sha1']): break
+        if s != old: g['was'] = g['file']; g['file'] = folder + n
+        take(g)
+
+
+def clean_name(s): return re.sub(r'[\x00-\x1f<>:"/\\|?*]', '_', s).rstrip('. ')
+
+
 def zipped(path):
     """-> [(file name, size, name inside)] of the games in a .zip file"""
     out = []
@@ -198,7 +250,7 @@ def zipped(path):
         for i in z.infolist():
             name = re.split(r'[\\/]', i.filename)[-1]
             if i.is_dir() or name.startswith('.') or '__MACOSX' in i.filename or name.rsplit('.', 1)[-1].lower() not in SYSTEMS or '.' not in name: continue
-            out.append((re.sub(r'[\x00-\x1f<>:"|?*]', '_', name), i.file_size, i.filename))
+            out.append((clean_name(name), i.file_size, i.filename))
     return out
 
 
@@ -209,12 +261,12 @@ def unzip(path, inside):
 def scan(root, games_list, cheat_list, mine, progress=print):
     """-> ([games], [notes for the user])"""
     known = {(g['system'], g['sha1']): g for g in games_list}
-    by_title = {}
+    anywhere = {g['sha1']: g for g in games_list}; by_title = {}
     for g in games_list:
         for t in split_name(g['name'])[0]: by_title.setdefault((g['system'], t), []).append(g)
     lists = {(g['system'], g['sha1']): g['cheats'] for g in cheat_list}
     games, notes, folders, packed, unpacked, used = [], [], Counter(), 0, 0, set()
-    files, zips = [], []
+    files, zips, wrong, seen, beside = [], [], [], set(), 0
     for p in sorted(root.rglob('*'), key=lambda p: str(p).lower()):
         rel = p.relative_to(root)
         if any(x.startswith('.') or x.lower() in SKIP for x in rel.parts): continue
@@ -223,20 +275,18 @@ def scan(root, games_list, cheat_list, mine, progress=print):
         packed += p.suffix.lower() in ('.7z', '.rar')
         if p.suffix[1:].lower() not in SYSTEMS or rel.as_posix().lower() == 'ggedxdp.gg' or rel.name.lower() == 'gearmenu.gg': continue
         files.append((p, rel, None))
-    have = {rel.as_posix().lower() for _, rel, _ in files}
-    for p in zips:                                       # a game next to its own .zip counts once
+    for p in zips:
         where = p.relative_to(root).as_posix()
         try: inside = zipped(p)
         except (OSError, zipfile.BadZipFile, NotImplementedError, ValueError) as e: notes.append('%s: could not be opened (%s)' % (where, e)); continue
         for name, size, member in inside:
             rel = p.relative_to(root).parent / name
-            if rel.as_posix().lower() in have: continue
             if size > MAX_ROM + 512: notes.append('%s in %s: larger than 1 MB, the cartridge cannot load it' % (name, where)); continue
-            have.add(rel.as_posix().lower()); files.append((p, rel, member))
-    files.sort(key=lambda f: f[1].as_posix().lower())
+            files.append((p, rel, member))
+    files.sort(key=lambda f: (f[2] is not None, f[1].as_posix().lower()))      # those from .zip files last
     progress('Found %d games' % len(files))
     for n, (p, path, member) in enumerate(files, 1):
-        rel = path.as_posix(); system = path.suffix[1:].lower(); folders[path.parent.as_posix()] += 1
+        rel = path.as_posix(); system = path.suffix[1:].lower()
         if n % 100 == 0: progress('  %d of %d games read' % (n, len(files)))
         try: data = unzip(p, member) if member else p.read_bytes()
         except (OSError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError, EOFError) as e:
@@ -245,35 +295,49 @@ def scan(root, games_list, cheat_list, mine, progress=print):
         if not rom: notes.append('%s: empty file' % rel); continue
         if len(rom) > MAX_ROM: notes.append('%s: larger than 1 MB, the cartridge cannot load it' % rel); continue
         if len(path.name) > NAME_LIMIT: notes.append('%s: the name is too long for the menu; shorten it to %d letters' % (rel, NAME_LIMIT))
-        sha1 = hashlib.sha1(rom).hexdigest(); entry = known.get((system, sha1)); guess = False
+        sha1 = hashlib.sha1(rom).hexdigest()
+        if system == 'gg' and zlib.crc32(rom) in SMS_MODE:
+            if member: path = path.with_suffix('.sms'); rel = path.as_posix(); system = 'sms'
+            else: wrong.append(rel)
+        place = (path.parent.as_posix().lower(), path.suffix.lower(), sha1)
+        if member and (place in seen or (rel.lower(), sha1) in seen): beside += place in seen; continue      # counts once; also when unpacked by an earlier run
+        seen.add((rel.lower(), sha1)); folders[path.parent.as_posix()] += 1
+        entry = known.get((system, sha1)) or anywhere.get(sha1); guess = False       # some files have the other system's extension
         if entry is None:
             same = [g for t in split_name(path.stem)[0] for g in by_title.get((system, t), [])]
             if same: entry, guess = max(same, key=lambda g: len(g['pictures'])), True
         own = [k for k in (path.stem.lower(), entry['name'].lower() if entry and not guess else None) if k in mine]
-        used.update(own); cheats = [c for k in dict.fromkeys(own) for c in mine[k]] + (lists.get((system, sha1), []))
+        used.update(own); cheats = [c for k in dict.fromkeys(own) for c in mine[k]] + (lists.get((entry['system'] if entry else system, sha1), []))
         good, bad, hook = fit(cheats, rom) if cheats else ([], [], None)
-        games.append({'file': rel, 'system': system, 'sha1': sha1, 'name': entry['name'] if entry else None, 'guess': guess,
+        games.append({'file': rel, 'system': system, 'library': entry['system'] if entry else system, 'was': None, 'sha1': sha1, 'name': entry['name'] if entry else None, 'guess': guess,
                       'meta': entry['meta'] if entry else {}, 'pictures': entry['pictures'] if entry else {},
                       'cheats': good, 'left_out': bad, 'hook': hook, 'listed': len(cheats), 'saves': saves_something(rom),
                       'zip': (p, member) if member else None}); unpacked += bool(member)
+        if not member: seen.add(place)
+    games.sort(key=lambda g: g['file'].lower())
     for f, n in sorted(folders.items()):
         if n > FOLDER_LIMIT:
             notes.insert(0, 'The folder "%s" has %d items and the menu lists only %d. Split it into smaller folders, for example A-M and N-Z, '
                          'then run this again.' % (f if f != '.' else 'top of the card', n, FOLDER_LIMIT))
     if packed: notes.append('%d .7z or .rar files were skipped. The cartridge cannot open them; extract the games first.' % packed)
     if unpacked: notes.append('%d games were inside .zip files, which the cartridge cannot open. They are unpacked in the card files.' % unpacked)
-    names = {}
-    for g in games: names.setdefault(g['file'].rsplit('/', 1)[-1].lower(), []).append(g)
+    if beside: notes.append('%d games in .zip files are already there unpacked, in the same folder, so they were not unpacked again.' % beside)
+    if wrong: notes.append(note('Game Gear games that run in Master System mode and will look wrong as .gg files: %d. Rename them to .sms, then run this again.' % len(wrong), wrong))
+    name_unpacked(games); new = [g for g in games if g['was']]
+    if new: notes.append(note('Unpacked games that got a new file name, because another game had the same one: %d' % len(new), ['%s is now %s' % (g['was'], file_name(g)) for g in new]))
+    names, clash = {}, []
+    for g in games: names.setdefault(file_name(g).lower(), []).append(g)
     for same in names.values():                          # the menu knows a game by its file name alone
         if len({g['sha1'] for g in same}) > 1:
-            notes.append('%s: different games with one file name, so their cheats were left out. Rename one and run this again.' % ' and '.join(g['file'] for g in same))
+            clash.append(' and '.join(g['file'] for g in same))
             for g in same: g['left_out'] += [(c['name'], 'another game has the same file name') for c in g['cheats']]; g['cheats'] = []
-    stems = {}
+    if clash: notes.append(note('File names used by different games: %d. Their cheats were left out. Rename one of each and run this again.' % len(clash), clash))
+    stems, shared = {}, []
     for g in games:
-        if g['saves']: stems.setdefault(g['file'].rsplit('/', 1)[-1].rsplit('.', 1)[0].lower(), set()).add(g['file'])
-    for files in stems.values():
-        if len(files) > 1 and len({f.rsplit('/', 1)[-1].lower() for f in files}) > 1:
-            notes.append('%s: these would share one saved game. If you save in both, rename one first.' % ' and '.join(sorted(files)))
+        if g['saves']: stems.setdefault(stem(g).lower(), []).append(g)
+    for same in stems.values():
+        if len({g['sha1'] for g in same}) > 1 and len({file_name(g).lower() for g in same}) > 1: shared.append(' and '.join(g['file'] for g in same))
+    if shared: notes.append(note('Games that would share one saved game: %d groups. If you save in more than one of a group, rename one first.' % len(shared), shared))
     notes += ['my cheats.txt: no game called [%s] was found' % k for k in sorted(set(mine) - used)]
     return games, notes
 
@@ -304,7 +368,8 @@ def summary(games):
 
 def cheat_line(c, shown):
     marks = {'title': ['made for another release'], 'mine': ['your own'], 'exact': []}[c['match']]
-    if c['ram']: marks.append('RAM code' + (', cannot be checked' if c['match'] == 'title' else ''))
+    if c['ram']: marks.append('RAM code' + (', cannot be checked' if c['match'] == 'title' else ', less certain place in the game' if c['unsure'] else ''))
+    if c.get('tested'): marks.append(c['tested'])
     if len(c['rom']) > len(c['codes']): marks.append('changes %d places' % len(c['rom']))
     if not shown: marks.append('not in the menu, which holds %d per game' % MENU_CHEATS)
     return '%s  [%s]%s' % (c['name'], ' + '.join(c['codes']), '  (%s)' % ', '.join(marks) if marks else '')
@@ -320,10 +385,12 @@ def missing(g):
 def report_text(games, notes, pics):
     out = ['GGEDXDP %s card report' % VERSION, ''] + ['%-28s %6d' % x for x in summary(games)]
     if pics and pics.failed: out.append('%-28s %6d   (run the card maker again to get them)' % ('Pictures not downloaded', pics.failed))
-    out += ['', 'The cheats have not been tried in play. Game Genie codes were checked against your games. RAM codes cannot be checked',
-            'that way; the menu shows " ?" after those that were made for another release.', '', 'THINGS TO LOOK AT: %d' % len(notes)] + ['  ' + n for n in notes]
+    out += ['', 'Hardly any cheat has been tried in play; the few that worked say so below. Game Genie codes were checked against your games. RAM codes cannot be checked',
+            'that way; the menu shows " ?" after those that were made for another release or had to go in a less certain place.', '', 'THINGS TO LOOK AT: %d' % len(notes)] + ['  ' + n for n in notes]
     unknown = [g['file'] for g in games if not g['name'] or g['guess']]
     out += ['', 'GAMES NOT RECOGNISED BY THEIR CONTENTS: %d' % len(unknown), '  (changed, translated or unlisted versions; they still load, but get no cheats from the list)'] + ['  ' + n for n in unknown]
+    for n in notes:
+        if getattr(n, 'details', ()): out += ['', 'FULL LIST: ' + n] + ['  ' + x for x in n.details]
     out += ['', 'ALL GAMES']
     for g in games:
         out += ['', '%s%s' % (g['file'], '  (%s)' % g['name'] if g['name'] and not g['guess'] else '')]
@@ -345,10 +412,10 @@ def report_html(games, notes, pics):
 <style>body{font:15px/1.45 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1b2430;background:#fff}
 table{border-collapse:collapse;width:100%%}td{border-top:1px solid #d8dee6;padding:8px;vertical-align:top}img{image-rendering:pixelated;width:84px;height:108px}
 .sum td{border:0;padding:2px 12px 2px 0}.sum{width:auto}small,.none{color:#5a6675}li{margin:4px 0}</style>
-<h1>GGEDXDP card report</h1><p>Version %s. The cheats have not been tried in play. A name ending in " ?" in the menu is a RAM code made for another release of the game, which cannot be checked.</p>
+<h1>GGEDXDP card report</h1><p>Version %s. Hardly any cheat has been tried in play; the few that worked say so. A name ending in " ?" in the menu is a RAM code made for another release of the game, or one that had to go in a less certain place. Neither can be checked.</p>
 <table class="sum">%s</table><h2>Things to look at: %d</h2><ul>%s</ul><h2>Games</h2><table>%s</table>
 ''' % (VERSION, ''.join('<tr><td>%s</td><td><b>%d</b></td></tr>' % (e(a), b) for a, b in summary(games) + ([('Pictures not downloaded; run again to get them', pics.failed)] if pics and pics.failed else [])),
-       len(notes), ''.join('<li>%s</li>' % e(n) for n in notes), ''.join(rows))
+       len(notes), ''.join('<li>%s%s</li>' % (e(n), '<details><summary>Show the list</summary>%s</details>' % ''.join('<div>%s</div>' % e(x) for x in n.details) if getattr(n, 'details', ()) else '') for n in notes), ''.join(rows))
 
 
 def choose_folder(title):
@@ -380,26 +447,27 @@ def main(argv=None, get=None, menu=None):
     print('Reading %s. Nothing on it will be changed.' % card)
     mine, notes = own_cheats(a.my_cheats)
     load = lambda f: json.loads((LISTS / f).read_text(encoding='utf-8'))['games']
-    games, more = scan(card.resolve(), load('games.json'), load('cheats.json'), mine); notes = more + notes
+    games, more = scan(wide(card.resolve()), load('games.json'), load('cheats.json'), mine); notes = more + notes
     if not games: print('No .gg, .sms or .sg games were found there, so nothing was made.\n' + '\n'.join(notes)); return 1
-    pics = None if a.no_pictures else Pictures(a.cache, a.offline, get)
+    pics = None if a.no_pictures else Pictures(wide(a.cache), a.offline, get)
     if pics: add_pictures(games, pics)
     else:
         for g in games: g['got'] = {}
     if not menu: notes.append('ggedxdp.gg was not found, so the menu itself is not in the card files')
     print('Writing the card files and the report')
+    folder, out = out, wide(out)
     write_card(out / 'card files', games, menu)
     (out / 'report.txt').write_text(report_text(games, notes, pics), encoding='utf-8-sig')
     (out / 'report.html').write_text(report_html(games, notes, pics), encoding='utf-8')
-    data = {'format': 'GGEDXDP card 1', 'version': VERSION, 'status': 'cheats untested in play', 'notes': notes, 'games': [
-        {k: g[k] for k in ('file', 'system', 'sha1', 'name', 'guess', 'got', 'saves', 'cheats', 'left_out')} | {'hook': g['hook'] and g['hook'].offset, 'unpacked': bool(g['zip'])} for g in games]}
+    data = {'format': 'GGEDXDP card 1', 'version': VERSION, 'status': 'cheats untested in play, except those with "tested"', 'notes': notes, 'games': [
+        {k: g[k] for k in ('file', 'system', 'sha1', 'name', 'guess', 'got', 'saves', 'cheats', 'left_out', 'library', 'was')} | {'hook': g['hook'] and g['hook'].offset, 'unpacked': bool(g['zip'])} for g in games]}
     (out / 'details.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('\n' + '\n'.join('%-28s %6d' % x for x in summary(games)))
     print('\nThings to look at: %d' % len(notes)); [print('  ' + n) for n in notes[:8]]
     if len(notes) > 8: print('  ... and %d more in the report' % (len(notes) - 8))
-    print('\nDone. Everything is in the folder "%s".' % out)
+    print('\nDone. Everything is in the folder "%s".' % folder)
     if a.card is None and sys.platform == 'win32':
-        import os; os.startfile(out / 'report.html')
+        import os; os.startfile(folder / 'report.html')
     return 0
 
 

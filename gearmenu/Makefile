@@ -90,6 +90,7 @@ test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img
 	$(PY) tools/test_sort.py build/gearmenu.gg build/sorttest
 	$(PY) tools/test_os.py build/gearmenu.mso build/card.img
 	$(PY) tools/test_xdp.py build/gearmenu.gg build/card.img
+	$(PY) tools/test_splash.py build/gearmenu.gg build/card.img
 	$(PY) tools/test_music.py build/gearmenu.gg song/Lanterns-at-the-Depot.vgm
 	$(PY) tools/test_ramcodes.py build/gearmenu.gg build/ramtest
 	@if [ -n "$(SONIC_ROM)" ] && [ -e "$(SONIC_ROM)" ]; then $(PY) tools/test_intro.py build/gearmenu.gg "$(SONIC_ROM)" | tail -4; \

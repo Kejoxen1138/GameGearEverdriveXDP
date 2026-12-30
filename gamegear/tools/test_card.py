@@ -115,8 +115,17 @@ class Hook(unittest.TestCase):
 
     def test_refuses(self):
         for r, why in ((self.game(b"\xFF"), "no interrupt"), (self.game(b"\x10\xFE"), "loop"), (self.game(b"\x18\xFF"), "moved"),
-                       (b"\x01" * 0x8000, "no unused"), (self.game(free=0x5000)[:0x8000] + bytes([1]) * 0x8000, "no unused")):
+                       (b"\x01" * 0x8000, "no unused"), (self.game(free=0x5000) + b"\x01\x32\xFE\xFF" * 0x2000, "no unused"),
+                       (self.game(free=0x5000)[:0x5020] + b"\1" * 0xAFE0, "no unused")):
             with self.assertRaisesRegex(ValueError, why): ramhook.find(r)
+
+    def test_second_bank(self):
+        for extra in (b"\1\1\1\1", b"\x3E\x01\x32\xFE\xFF"):
+            r = self.game(free=0x5000) + extra.ljust(0x8000, b"\1"); h = ramhook.find(r)
+            self.assertTrue(h.second and 0x5000 < h.offset and h.offset + h.room < 0x5000 + 200)
+        good, _, _ = card.fit([{"name": "n", "codes": ["00C1-0009"], "match": "exact"}], r); self.assertEqual(card.menu_name(good[0]), "n ?")
+        r = bytearray(r); r[0x7FE6:0x7FF0] = b"\x34\x12\xCC\xED" + bytes(6); self.assertTrue(ramhook.find(bytes(r)).second)
+        r[0x9000:0x9003] = b"\x32\0\x40"; self.assertRaisesRegex(ValueError, "no unused", ramhook.find, bytes(r))
 
     def test_stays_inside_unused_space(self):
         r = self.game(); h = ramhook.find(r)
@@ -216,17 +225,27 @@ class Card(unittest.TestCase):
         self.files[name] = (self.t / "sd" / name).read_bytes()
 
     def test_zip(self):
-        self.zip("Game Gear/One.zip", **{"One (World).gg": self.a, "read me.txt": b"x", "__MACOSX/._One.gg": b"mac"})
-        self.zip("Master System/two.zip", **{"../../out.sms": self.b, "in/B:ad?.sms": rom(3), "huge.sms": bytes(card.MAX_ROM + 1024), "other.sms": self.a, "odd.sms/": b""})
+        (self.t / "sd/Game Gear/new").mkdir(); self.zip("Game Gear/new/One.zip", **{"One (World).gg": self.a, "read me.txt": b"x", "__MACOSX/._One.gg": b"mac"})
+        self.zip("Master System/two.zip", **{"../../out.sms": rom(5), "in/B:ad?.sms": rom(3), "huge.sms": bytes(card.MAX_ROM + 1024), "other.sms": self.a, "odd.sms/": b""})
         self.make("out"); self.untouched(); files = self.t / "out/card files"
         d = {g["file"]: g for g in json.loads((self.t / "out/details.json").read_text(encoding="utf-8"))["games"]}
-        self.assertEqual({n for n in d if d[n]["unpacked"]}, {"Game Gear/One (World).gg", "Master System/out.sms", "Master System/B_ad_.sms"})
+        self.assertEqual({n for n in d if d[n]["unpacked"]}, {"Game Gear/new/One (World).gg", "Master System/out.sms", "Master System/B_ad_.sms", "Master System/Made Up (World).sms"})
         self.assertEqual({p.relative_to(files).as_posix(): p.read_bytes() for p in files.rglob("*") if p.is_file() and p.suffix != ".gmc" and p.name != "ggedxdp.gg"},
-                         {"Game Gear/One (World).gg": self.a, "Master System/out.sms": self.b, "Master System/B_ad_.sms": rom(3)})
-        self.assertEqual(d["Game Gear/One (World).gg"]["name"], "Made Up (World)"); self.assertTrue(d["Game Gear/One (World).gg"]["cheats"])
+                         {"Game Gear/new/One (World).gg": self.a, "Master System/out.sms": rom(5), "Master System/B_ad_.sms": rom(3), "Master System/Made Up (World).sms": self.a})
+        self.assertEqual(d["Game Gear/new/One (World).gg"]["name"], "Made Up (World)"); self.assertTrue(d["Game Gear/new/One (World).gg"]["cheats"])
         text = (self.t / "out/report.txt").read_text(encoding="utf-8-sig")
-        for x in ("3 games were inside .zip", "huge.sms in Master System/two.zip: larger"): self.assertIn(x, text)
-        r, log = self.copy(); self.assertEqual(r, 0, log); self.assertEqual((self.t / "sd/Game Gear/One (World).gg").read_bytes(), self.a)
+        for x in ("4 games were inside .zip", "huge.sms in Master System/two.zip: larger"): self.assertIn(x, text)
+        r, log = self.copy(); self.assertEqual(r, 0, log); self.assertEqual((self.t / "sd/Game Gear/new/One (World).gg").read_bytes(), self.a)
+
+    def test_zips_on_the_card(self):
+        x = self.a[:-1] + bytes([5]); self.zip("n1.zip", **{"1.gg": self.a}); self.zip("n2.zip", **{"1.gg": x}); self.make("out")
+        r, log = self.copy(); self.assertEqual(r, 0, log); self.assertIn("(2 of the new files are games from .zip", log); sd = self.t / "sd"
+        self.assertEqual(((sd / "Made Up (World).gg").read_bytes(), (sd / "n2.gg").read_bytes()), (self.a, x)); self.assertTrue((sd / "n1.zip").exists())
+        before = {p.relative_to(sd): p.read_bytes() for p in sd.rglob("*") if p.is_file()}
+        self.make("again"); d = json.loads((self.t / "again/details.json").read_text(encoding="utf-8"))["games"]          # the unpacked games are not unpacked twice
+        self.assertFalse(any(g["unpacked"] for g in d)); self.assertEqual(sum("/" not in g["file"] for g in d), 2)
+        self.assertEqual([p.name for p in (self.t / "again/card files").rglob("*.gg")], ["ggedxdp.gg"])
+        (sd / "n2.gg").write_bytes(b"other"); r, log = self.copy(); self.assertIn("Left alone: 1 games", log); self.assertEqual((sd / "n2.gg").read_bytes(), b"other")
 
     def test_play_on_pc(self):
         self.make("out"); pc = self.t / "pc"; saved = play_on_pc.MENU_ROM; play_on_pc.MENU_ROM = [self.t / "menu.gg"]; self.addCleanup(setattr, play_on_pc, "MENU_ROM", saved)
@@ -241,12 +260,32 @@ class Card(unittest.TestCase):
         self.assertEqual((pc / "changes/SAVE/any name \u00e9.srm").read_bytes(), b"\5" * 16384)
         self.assertEqual(go(self.t), 1)
 
+    def test_other_extension(self):
+        (self.t / "sd/Game Gear/any name \u00e9.gg").rename(self.t / "sd/Game Gear/any.sms"); self.make("out")
+        g = {g["file"]: g for g in json.loads((self.t / "out/details.json").read_text(encoding="utf-8"))["games"]}["Game Gear/any.sms"]
+        self.assertEqual((g["name"], g["guess"], len(g["cheats"]), g["got"].get("box")), ("Made Up (World)", False, 3, True)); self.assertIn("/Sega_-_Game_Gear/", self.asked[0])
+
+    def test_master_system_mode(self):
+        saved = card.SMS_MODE; card.SMS_MODE = {card.zlib.crc32(self.a)}; self.addCleanup(setattr, card, "SMS_MODE", saved)
+        self.zip("p.zip", **{"P.gg": self.a}); self.make("out"); text = (self.t / "out/report.txt").read_text(encoding="utf-8-sig")
+        self.assertTrue((self.t / "out/card files/P.sms").exists()); self.assertIn("run in Master System mode and will look wrong as .gg files: 2.", text)
+
+    def test_unpacked_names(self):
+        x, y, z = (self.a[:-1] + bytes([i]) for i in (5, 6, 7))
+        self.zip("n1.zip", **{"1.gg": self.a}); self.zip("n2.zip", **{"1.gg": x}); self.zip("n3.zip", **{"1.gg": y})
+        self.zip("Title.zip", **{"Title.gg": x, "Title.sms": y}); self.zip("Game Gear/again.zip", **{"copier.gg": z}); self.make("out")
+        d = {g["file"]: g for g in json.loads((self.t / "out/details.json").read_text(encoding="utf-8"))["games"] if g["unpacked"]}
+        self.assertEqual(set(d), {"Made Up (World).gg", "n2.gg", "n3.gg", "Title.gg", "Title (Master System).sms", "Game Gear/again.gg"})
+        self.assertEqual(len(d["Made Up (World).gg"]["cheats"]), 3); self.assertEqual((self.t / "out/card files/n3.gg").read_bytes(), y)
+        text = (self.t / "out/report.txt").read_text(encoding="utf-8-sig"); self.assertIn("because another game had the same one: 5", text); self.assertIn("1.gg is now n2.gg", text)
+        self.assertNotIn("would share", text); self.assertNotIn("File names used", text)
+
     def test_same_file_name(self):
         for d, b in (("p", self.a), ("q", self.a[:-1] + b"\2")): (self.t / d / "x").mkdir(parents=True)
-        sd = self.t / "p"; (sd / "x/A.gg").write_bytes(self.a); (sd / "A.gg").write_bytes(self.b); (sd / "A.sms").write_bytes(self.a)
+        sd = self.t / "p"; (sd / "x/A.gg").write_bytes(self.a); (sd / "A.gg").write_bytes(self.b); (sd / "A.sms").write_bytes(self.a[:-1] + b"\3")
         lists = [json.loads((self.t / "lists" / f).read_text())["games"] for f in ("games.json", "cheats.json")]
         games, notes = card.scan(sd, *lists, {}, lambda *_: None); self.assertEqual([len(g["cheats"]) for g in games], [0, 0, 0])
-        self.assertTrue(any("one file name" in n for n in notes)); self.assertTrue(any("share one saved game" in n for n in notes))
+        self.assertTrue(any("used by different games" in n for n in notes)); self.assertTrue(any("share one saved game" in n for n in notes))
 
     def test_big_folder_and_no_room(self):
         with tempfile.TemporaryDirectory() as t:

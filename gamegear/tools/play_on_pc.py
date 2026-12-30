@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from copy_card import BLANK
-from make_card import MENU_ROM, SYSTEMS, cartao, choose_folder
+from make_card import MENU_ROM, SYSTEMS, cartao, choose_folder, wide
 
 EMULATOR = Path(__file__).resolve().parents[2] / 'emulator' / 'gearsystem-everdrive.exe'
 
@@ -26,7 +26,7 @@ def has(folders, name):
 
 def setup(games_folder, made, pc, menu):
     """Makes the folder that the emulator starts from."""
-    changes = pc / 'changes'; changes.mkdir(parents=True, exist_ok=True)
+    changes = wide(pc) / 'changes'; changes.mkdir(parents=True, exist_ok=True)
     folders = ([made / 'card files'] if made else []) + [games_folder]
     (pc / 'ggedxdp.gg').write_bytes(menu.read_bytes())
     if made:                                             # the menu can only write to files that exist, as on the real card
@@ -34,7 +34,7 @@ def setup(games_folder, made, pc, menu):
         if not has(layers, 'GEARMENU/saves.gmc'): (changes / 'GEARMENU').mkdir(exist_ok=True); (changes / 'GEARMENU/saves.gmc').write_bytes(cartao.saves_container())
         (changes / 'SAVE').mkdir(exist_ok=True)
         have = {p.name.lower() for f in layers if (f / 'SAVE').is_dir() for p in (f / 'SAVE').iterdir()}
-        for g in json.loads((made / 'details.json').read_text(encoding='utf-8'))['games']:
+        for g in json.loads((wide(made) / 'details.json').read_text(encoding='utf-8'))['games']:
             name = g['file'].rsplit('/', 1)[-1].rsplit('.', 1)[0] + '.srm'
             if g['saves'] and name.lower() not in have: have.add(name.lower()); (changes / 'SAVE' / name).write_bytes(BLANK)
     lines = ['changes=changes', 'memory=cartridge memory.bin'] + ['folder=%s' % f.resolve() for f in folders]

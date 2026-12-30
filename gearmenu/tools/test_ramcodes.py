@@ -72,6 +72,8 @@ if __name__ == '__main__':
         q = bytearray(game(head)); q[0x5A:0x5A + 16] = game()[0x38:0x48]; q = bytes(q)
         s, told = run(menu, work, q, q, lives, [0]); check('interrupt that starts with %s' % what, ram(s, LIVES) == 8 and alive(s) and not told)
     z = game(fill=0, room=100); s, told = run(menu, work, z, z, lives, [0]); check('unused space of zeros', ram(s, LIVES) == 8 and alive(s))
+    far = bytearray(game(kb=128, room=0)); far[0x7E00:0x7FE0] = b'\xFF' * 0x1E0; far = bytes(far)
+    s, told = run(menu, work, far, far, lives, [0]); check('routine in the second bank', ramhook.find(far).second and ram(s, LIVES) == 8 and alive(s) and not told)
     other = game(b'\xE5\xF5\xDB\xBF'); both = [lives[0], ('Rom', [(0x1800, 0x77, 0, 0)])]
     s, told = run(menu, work, other, r, both, [0, 1]); want = bytearray(other); want[0x1800] = 0x77
     check('other version of the file: RAM code left out and said so', told and bytes(s.flash[:len(other)]) == bytes(want))

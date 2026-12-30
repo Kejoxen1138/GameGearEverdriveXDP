@@ -13,9 +13,9 @@ python gamegear/tools/copy_card.py "path/to/your/SD card"
 
 `make_card.py` only reads the card. It makes a `My card <date>` folder with the menu's files and a report of every game. `copy_card.py` shows what it will add and replace, asks, backs up what it replaces, and never replaces a save.
 
-Games inside `.zip` files are unpacked into the card files, because the cartridge cannot open a ZIP.
+Games inside `.zip` files are unpacked into the card files, because the cartridge cannot open a ZIP. Two unpacked games with one name get different names, because the menu knows a game by its file name.
 
-Games are recognised by their contents, so your file names do not matter. The menu finds a game's cheats and pictures by its file name, so make the card files again after renaming a game.
+Games are recognised by their contents, also with the other system's extension, so your file names do not matter. The menu finds a game's cheats and pictures by its file name, so make the card files again after renaming a game.
 
 ## Try it on a PC
 
@@ -27,10 +27,10 @@ This starts the menu in [Gearsystem with an EverDrive cartridge added](emulator/
 
 ## Cheats
 
-`cheats/cheats.json` has 8,603 different cheats: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. **None has been tried in play.** The menu holds 32 per game, with up to 8 codes in each.
+`cheats/cheats.json` has 8,603 different cheats: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. **Only one has been tried in play:** Invincibility in Galaga 2 (Europe) worked in the emulator. The rest are untested. The menu holds 32 per game, with up to 8 codes in each.
 
 - **Game Genie** codes change the ROM. One is used only if your ROM holds the byte that the code expects. A six-digit code has no expected byte, so it is used only in the first 16 KB of the release it was written for.
-- **Action Replay** codes hold a value in RAM. The card maker looks for unused space in the game, and the menu puts a small routine there that runs from the game's own per-frame interrupt. Some games have no such space or no such interrupt; the report says so.
+- **Action Replay** codes hold a value in RAM. The card maker looks for unused space in the game, and the menu puts a small routine there that runs from the game's own per-frame interrupt. If there is no room in the first 16 KB, it can use the second 16 KB of a game that never seems to switch it; those names also end in ` ?`. Some games have no such space or no such interrupt; the report says so.
 - Cheats made for another release of the same game are included and marked. A Game Genie code can still be checked against your ROM. A RAM code cannot, so the menu shows ` ?` after its name.
 
 Your own codes go in `my cheats.txt`, beside where you run the tool:

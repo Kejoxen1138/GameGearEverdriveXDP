@@ -359,8 +359,14 @@ class Sim:
         self.stack_lo = data_end; self.stack_min = 0xDFF0
         self.m.mark_addrs(data_end, 0xDFF0 - data_end, self.m.WRITE_MARK)
 
+    skip_splash = True                      # press button 1 when the start screen asks for a button
+
     def frame(self):
         m, vdp = self.m, self.vdp
+        if self.skip_splash and self.frames % 4 == 0 and self.frames > 20:
+            asks = 'Press any button' in ' '.join(self.text() + self.text(base=0))
+            if asks: self.pad &= ~16; self.skip_splash = 'pressed'
+            elif self.skip_splash == 'pressed': self.pad |= 16; self.skip_splash = False
         for self.line in range(262):
             m.ticks_to_stop = max(1, self.next_line - self.now()); m.run()
             self.next_line += LINE

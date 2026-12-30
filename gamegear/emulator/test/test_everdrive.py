@@ -32,7 +32,7 @@ def game(work, kb, tms=0, gg=0, codemasters=0):
 
 OPEN = ['press 1', 'frames 90']
 PLAY = ['press 1', 'until C106 05 8000', 'frames 60', 'peek C100 7']
-RESET = ['reset', 'frames 400']
+RESET = ['reset', 'frames 200', 'press 1', 'frames 250']      # the press closes the start screen
 
 
 def main(source):
@@ -52,7 +52,7 @@ def main(source):
         inputs = lambda: {p: p.read_bytes() for d in (card, t / 'made') for p in d.rglob('*') if p.is_file()}
         before = inputs()
         def run(*parts):
-            (t / 's').write_text('\n'.join(['frames 400'] + [x for p in parts for x in p]) + '\n')
+            (t / 's').write_text('\n'.join(['frames 200', 'press 1', 'frames 250'] + [x for p in parts for x in p]) + '\n')
             out = subprocess.run([str(t / 'harness'), str(t / 'pc/ggedxdp.gg'), str(t / 's'), str(t)], capture_output=True, text=True, check=True).stdout
             return [[int(x, 16) for x in m.split()] for m in re.findall(r'^peek C100: (.*)$', out, re.M)], re.findall(r'^shot \S+ (\d+x\d+) frame \d+ sms=(\d)', out, re.M)
         flash = lambda n: (t / 'flash').read_bytes()[:len(games[n])] == games[n]

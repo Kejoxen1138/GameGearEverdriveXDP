@@ -69,12 +69,30 @@ static std::string Join(const std::string& a, const std::string& b)
     return ((last == '/') || (last == '\\')) ? a + b : a + "/" + b;
 }
 
+// Windows only takes paths of more than 260 letters in this form.
+static std::string Long(const std::string& path)
+{
+#if defined(_WIN32)
+    if (path.compare(0, 4, "\\\\?\\") == 0)
+        return path;
+    WCHAR full[4096];
+    DWORD length = GetFullPathNameW(utf8_to_wstring(path.c_str()).c_str(), 4096, full, NULL);
+    char out[12288];
+    if ((length == 0) || (length >= 4096) || (WideCharToMultiByte(CP_UTF8, 0, full, -1, out, sizeof(out), NULL, NULL) <= 0))
+        return path;
+    std::string p = out;
+    return (p.compare(0, 2, "\\\\") == 0) ? "\\\\?\\UNC" + p.substr(1) : "\\\\?\\" + p;
+#else
+    return path;
+#endif
+}
+
 static std::vector<FolderItem> ListFolder(const std::string& path)
 {
     std::vector<FolderItem> items;
 #if defined(_WIN32)
     WIN32_FIND_DATAW found;
-    HANDLE handle = FindFirstFileW(utf8_to_wstring(Join(path, "*").c_str()).c_str(), &found);
+    HANDLE handle = FindFirstFileW(utf8_to_wstring(Long(Join(path, "*")).c_str()).c_str(), &found);
     if (handle == INVALID_HANDLE_VALUE)
         return items;
     do
@@ -541,7 +559,7 @@ bool EverdriveCard::ReadSector(u32 lba, u8* out)
             if (m_file_node != node)
             {
                 CloseFile();
-                m_file = fopen_utf8(PathOf(*node).c_str(), "rb");
+                m_file = fopen_utf8(Long(PathOf(*node)).c_str(), "rb");
                 m_file_node = m_file ? node : NULL;
             }
             size_t wanted = std::min((u32)512, node->size - offset);
@@ -559,23 +577,23 @@ bool EverdriveCard::ReadSector(u32 lba, u8* out)
 bool EverdriveCard::CopyToChanges(Node& node)
 {
     std::string from = PathOf(node), to = Join(m_layers[0], node.relative);
-    create_directory_if_not_exists(m_layers[0].c_str());
+    create_directory_if_not_exists(Long(m_layers[0]).c_str());
     for (size_t slash = node.relative.find('/'); slash != std::string::npos; slash = node.relative.find('/', slash + 1))
-        create_directory_if_not_exists(Join(m_layers[0], node.relative.substr(0, slash)).c_str());
+        create_directory_if_not_exists(Long(Join(m_layers[0], node.relative.substr(0, slash))).c_str());
 
     std::vector<u8> data(node.size);
-    FILE* in = fopen_utf8(from.c_str(), "rb");
+    FILE* in = fopen_utf8(Long(from).c_str(), "rb");
     bool good = in && (fread(&data[0], 1, data.size(), in) == data.size());
     if (in)
         fclose(in);
     if (!good)
         return false;
     std::string temporary = to + ".new";
-    FILE* out = fopen_utf8(temporary.c_str(), "wb");
+    FILE* out = fopen_utf8(Long(temporary).c_str(), "wb");
     good = out && (fwrite(&data[0], 1, data.size(), out) == data.size());
     if (out && (fclose(out) != 0))
         good = false;
-    if (!good || !rename_file_utf8(temporary.c_str(), to.c_str()))
+    if (!good || !rename_file_utf8(Long(temporary).c_str(), Long(to).c_str()))
         return false;
     node.layer = 0;
     return true;
@@ -605,7 +623,7 @@ bool EverdriveCard::WriteSector(u32 lba, const u8* in)
         return false;
     }
     size_t wanted = std::min((u32)512, node.size - offset);
-    FILE* file = fopen_utf8(PathOf(node).c_str(), "r+b");
+    FILE* file = fopen_utf8(Long(PathOf(node)).c_str(), "r+b");
     bool good = file && (fseek(file, (long)offset, SEEK_SET) == 0) && (fwrite(in, 1, wanted, file) == wanted);
     if (file && (fclose(file) != 0))
         good = false;

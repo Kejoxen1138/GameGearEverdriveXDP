@@ -1,7 +1,7 @@
 """Find how a game's per-frame interrupt can also hold cheat values in RAM.
 
 At 0038h, where the console jumps on every interrupt, the menu puts a jump to a routine in unused space of the first
-bank. The routine writes the values, runs the instructions that the jump replaced and continues in the game.
+bank, or of the second if the game never seems to switch that. The routine writes the values, runs the instructions that the jump replaced and continues in the game.
 
     push af / ld a,value / ld (address),a / ... / pop af / replaced instructions / jp back
 
@@ -10,8 +10,9 @@ find() returns what the menu needs to build it for whichever cheats are on. It c
 import re
 from collections import namedtuple
 
-Hook = namedtuple('Hook', 'offset room replaced back original')
+Hook = namedtuple('Hook', 'offset room replaced back original second', defaults=(False,))
 # back: where the game goes on, 0 if it never does. original: the ROM's three bytes at VECTOR.
+# second: the routine is in the second bank of a larger game, which nothing seems to switch away.
 VECTOR = 0x38
 MAX_REPLACED = 8
 
@@ -47,20 +48,33 @@ def replaced(rom):
     return out, at
 
 
+def second_bank_stays(rom):
+    """Whether no instruction seems to change what is at 4000h-7FFFh. A register that passes through FFFEh while it sets up
+    all banks at the start is not seen, so this is likely but not certain."""
+    head = [int.from_bytes(rom[o:o + 2], 'little') for o in (0x7FE6, 0x7FE8)]
+    if head[0] and sum(head) == 0x10000 and not any(rom[0x7FEA:0x7FF0]): return b'\x32\x00\x40' not in rom       # Codemasters
+    return re.search(rb'(?<!\x3E\x01)\x32\xFE\xFF|[\x01\x11\x21\x22]\xFE\xFF|\xED[\x43\x53\x63\x73]\xFE\xFF', rom) is None
+
+
 def find(rom):
     """-> Hook. ValueError says why the game cannot take RAM codes."""
     code, back = replaced(rom)
     if len(code) > MAX_REPLACED: raise ValueError('its interrupt routine cannot be moved')
     need = 2 + 5 + len(code) + (3 if back else 0)
     limit = 0x7FE0 if len(rom) <= 0x8000 else 0x4000     # a game without paging keeps both banks in place
-    best = None
-    for m in re.finditer(rb'\xff{%d,}|\x00{%d,}' % (need + 4, need + 32), rom[:limit]):
-        edge = 2 if m[0][0] else 16                      # the ends of a run may belong to the data around it
-        start = max(m.start() + edge, VECTOR + 3 + edge); room = m.end() - edge - start
-        if room >= need and (best is None or (m[0][0] == 255, min(room, 120)) > (best[2], min(best[1], 120))):
-            best = (start, room, m[0][0] == 255)
-    if best is None: raise ValueError('no unused space in the first bank')
-    return Hook(best[0], min(best[1], 255), code, back, bytes(rom[VECTOR:VECTOR + 3]))
+    def look(first, limit, ones, zeros):
+        best = None
+        for m in re.finditer(rb'\xff{%d,}|\x00{%d,}' % (ones, zeros), rom[first:limit]):
+            edge = 2 if m[0][0] else 16                  # the ends of a run may belong to the data around it
+            start = max(first + m.start() + edge, VECTOR + 3 + edge); room = first + m.end() - edge - start
+            if room >= need and (best is None or (m[0][0] == 255, min(room, 120)) > (best[2], min(best[1], 120))):
+                best = (start, room, m[0][0] == 255)
+        return best
+    best, second = look(0, limit, need + 4, need + 32), False
+    if best is None and limit == 0x4000 and second_bank_stays(rom):      # pictures also have runs of one value, so ask for long ones
+        best, second = look(0x4000, 0x7FE0, 64, 256), True
+    if best is None: raise ValueError('no unused space for it in the game')
+    return Hook(best[0], min(best[1], 255), code, back, bytes(rom[VECTOR:VECTOR + 3]), second)
 
 
 def routine(hook, values):
