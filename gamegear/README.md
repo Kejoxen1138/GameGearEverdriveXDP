@@ -17,7 +17,7 @@ Games are recognised by their contents, so your file names do not matter. The me
 
 ## Cheats
 
-`cheats/cheats.json` has 8,540 different cheats: 5,070 for Game Gear, 3,402 for Master System and 68 for SG-1000. **None has been tried in play.** The menu holds 32 per game, with up to 8 codes in each.
+`cheats/cheats.json` has 8,603 different cheats: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. **None has been tried in play.** The menu holds 32 per game, with up to 8 codes in each.
 
 - **Game Genie** codes change the ROM. One is used only if your ROM holds the byte that the code expects. A six-digit code has no expected byte, so it is used only in the first 16 KB of the release it was written for.
 - **Action Replay** codes hold a value in RAM. The card maker looks for unused space in the game, and the menu puts a small routine there that runs from the game's own per-frame interrupt. Some games have no such space or no such interrupt; the report says so.
@@ -37,7 +37,7 @@ Covers, title screens and in-game pictures come from [libretro-thumbnails](https
 
 ## Lists
 
-The cheats and game details come from the [Libretro database](https://github.com/libretro/libretro-database) and stay under its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. `tools/build_lists.py` rebuilds both files.
+The cheats and game details come from the [Libretro database](https://github.com/libretro/libretro-database) and stay under its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. Another 63 Game Gear codes come from [Ridwan Hughes' Action Replay list](cheats/parcodes.txt), which may be distributed freely with its header. `tools/build_lists.py` rebuilds both files.
 
 ## Tests
 

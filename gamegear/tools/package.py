@@ -10,7 +10,7 @@ FILES = {p.name: p for p in sorted((HERE / 'package').iterdir()) if p.is_file()}
 FILES.update({'app/ggedxdp.gg': REPO / 'gearmenu/build/ggedxdp.gg', 'app/gearmenu/tools/cartao.py': REPO / 'gearmenu/tools/cartao.py',
               'app/gearmenu/LICENSE': REPO / 'gearmenu/LICENSE', 'app/LICENSE': REPO / 'LICENSE', 'app/gamegear/README.md': HERE / 'README.md'})
 FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card.py', 'copy_card.py', 'gamegenie.py', 'ramhook.py', 'build_lists.py')})
-FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json')})
+FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json', 'parcodes.txt')})
 
 
 def main():

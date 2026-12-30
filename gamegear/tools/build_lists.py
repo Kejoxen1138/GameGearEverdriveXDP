@@ -3,7 +3,7 @@
 usage: python gamegear/tools/build_lists.py LIBRETRO_DATABASE_FOLDER THUMBNAIL_LISTS_FOLDER
 
 games.json    every known release: name, contents (SHA-1), year, genre, makers, players, and which pictures to use
-cheats.json   Game Genie and Action Replay cheats for those releases
+cheats.json   Game Genie and Action Replay cheats for those releases, with those of cheats/parcodes.txt
 THUMBNAIL_LISTS_FOLDER holds "git ls-tree -r HEAD" of each libretro-thumbnails repository, as <repository>.txt.
 
 "match" says how a cheat is tied to a release: "exact" when its file names that release, "title" when it was made for
@@ -140,6 +140,54 @@ def match(source, release, parts=False):
     return 'title'
 
 
+# parcodes.txt title -> No-Intro title, both as plain() writes them
+PAR_TITLES = {
+    'arenamazeofdeath': 'arena', 'axbattler': 'axbattlerlegendofgoldenaxe', 'bartvsspacemutants': 'simpsonsbartvsspacemutants',
+    'bartvsworld': 'simpsonsbartvsworld', 'chuckrock2': 'chuckrockiisonofchuck', 'deepducktrouble': 'deepducktroublestarringdonaldduck',
+    'desertspeedtrap': 'desertspeedtrapstarringroadrunnerandwileecoyote', 'georgeforemanboxingandheavyweightchamp': 'georgeforemanskoboxing',
+    'gloc': 'glocairbattle', 'indianajoneslastcrusade': 'indianajonesandlastcrusade', 'jamespond2robocod': 'jamespondiicodenamerobocod',
+    'krustyssuperfunhouse': 'krustysfunhouse', 'mickeymousecastleofillusion': 'castleofillusionstarringmickeymouse',
+    'mickeymouselandofillusion': 'landofillusionstarringmickeymouse', 'popils': 'magicalpuzzlepopils', 'putandputter': 'puttputter',
+    'renstimpyquestforshavenyak': 'questforshavenyakstarringrenhoekstimpy', 'spidermanvskingpin': 'spiderman', 'streetsofrageii': 'streetsofrage2',
+    'terminator2': 'terminator2judgmentday', 'wonderboy3dragonstrap': 'wonderboydragonstrap', 'worldclassleaderboardgolf': 'worldclassleaderboard',
+    'wwfsteelcagechallenge': 'wwfwrestlemaniasteelcagechallenge',
+}
+
+
+def read_parcodes(text):
+    """Ridwan Hughes' Game Gear list -> [(title, [(name, [code])])]. Codes with a value to fill in, or that must be
+    switched off during play, are left out: the menu cannot do either."""
+    out, block = [], []
+    for part in re.split(r'^-{20,}\s*$', text.replace('\r', ''), flags=re.M)[1:]:
+        lines = [x for x in part.split('\n') if x.strip()]
+        if not lines: continue
+        found = []
+        for line in lines[1:]:
+            m = re.match(r'\s*(00[0-9A-Fa-f]{6})\s+(.+)', line)
+            if m: found.append([m[2].strip(), m[1].upper()])
+            elif re.match(r' ?00C', line): found.append(['switch', ''])           # has a value to fill in
+            elif found and re.match(r' {8,}\S', line): found[-1][0] += ' ' + line.strip()
+        clean = [(re.sub(r'\s*\(found by Rid\)', '', n), ['%s-%s' % (c[:4], c[4:])]) for n, c in found
+                 if not re.search(r'\bswitch\b|disable', n, re.I)]
+        if clean: out.append((lines[0].strip().rstrip(':'), clean))
+    return out
+
+
+def add_parcodes(text, releases, games):
+    """The list does not say which release a code is for, so every code counts as made for another one. -> [unknown titles]"""
+    unknown = []
+    for title, found in read_parcodes(text):
+        key = plain(title.lower().replace('&', '_')); key = PAR_TITLES.get(key, ALIASES.get(key, key))
+        hits = [r for r in releases if key in split_name(r['name'])[0] and all(t.startswith('rev ') for t in split_name(r['name'])[3])]
+        if not hits: unknown.append((title, key)); continue
+        for r in hits:
+            mine = games.setdefault(r['sha1'], [])
+            for name, codes in found:
+                if not any(list(map(decode, c['codes'])) == list(map(decode, codes)) for c in mine):
+                    mine.append({'name': name, 'codes': codes, 'source': 'parcodes.txt', 'match': 'title'})
+    return unknown
+
+
 def cheats(folder, releases):
     """-> ({sha1: [cheats]}, [files for no known release], entries that cannot be used)"""
     games, unmatched, other = {}, [], 0
@@ -181,6 +229,8 @@ def main(argv=None):
         for g in releases:
             all_games.append(dict(g, system=key, meta=meta.get(g['crc32'], {}), pictures=pictures(g['name'], have, index)))
         found, unmatched, other = cheats(a.database / 'cht' / title, releases)
+        if key == 'gg':
+            print('parcodes.txt titles for no known release:', add_parcodes((OUT / 'parcodes.txt').read_text(encoding='ascii'), releases, found))
         for g in sorted(releases, key=lambda g: g['name'].lower()):
             if g['sha1'] in found: all_cheats.append({'system': key, 'name': g['name'], 'sha1': g['sha1'], 'cheats': found.pop(g['sha1'])})
         mine = [c for g in all_cheats if g['system'] == key for c in g['cheats']]
@@ -191,7 +241,7 @@ def main(argv=None):
         print('   cheats: %d distinct (%d with RAM codes) for %d releases; %d unusable entries; files for no known release: %s'
               % (len(distinct), ram, sum(g['system'] == key for g in all_cheats), other, unmatched))
     write(OUT / 'games.json', dict(head, format='GGEDXDP games 1'), 'games', all_games)
-    write(OUT / 'cheats.json', dict(head, format='GGEDXDP cheats 2', status='untested in play'), 'games', all_cheats)
+    write(OUT / 'cheats.json', dict(head, more='source parcodes.txt: see parcodes.txt, Ridwan Hughes, freely distributable with its header', format='GGEDXDP cheats 2', status='untested in play'), 'games', all_cheats)
 
 
 if __name__ == '__main__':

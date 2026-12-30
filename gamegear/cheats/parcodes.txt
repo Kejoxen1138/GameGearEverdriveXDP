@@ -1,0 +1,890 @@
+        .---------------------------------------------------------.
+       ( The Ultimate Sega Game Gear Pro Action Replay Cheats List )
+        `-----------------.--------------------.------------------'
+                         (  Updated  22/9/2002  )
+                          `--------------------'
+
+Compiled by Ridwan Hughes, fox@ridhughz.demon.co.uk
+Freely distributable as long as this header remains intact.
+http://www.ridhughz.demon.co.uk/gamegear/parcodes.txt
+
+Note: Most of these codes are from the code booklet that came with the
+Datel Electronics Pro Action Replay cartridge, I have added well over 70
+codes that I found myself and will continue to find and add more.
+
+I may at some point be adding some Master System game cheats as you can
+attach the Master System adaptor to the Pro Action Replay and cheat those
+games (it's how I got a lots of money+best bike code for Road Rash).
+(I have recently aquired a large list of Master System AR codes)
+
+There are 3 PC emulators that can use Pro Action Replay codes:
+Massage http://www.enterspace.org/world/ - can't make codes
+FreezeSMS http://freezesms.emuunlim.com - can't make codes
+ChaSMS http://chasms.midgetrebellion.com/ - CAN make codes but is difficult,
+ I have found that you need a real Action Replay to find the invincibility
+ cheats of which I have found many, but lives & energy can be mostly found
+ with ChaSMS
+(thanks to Maxim for clueing me up on ChaSMS and FreezeSMS)
+
+If the creator of Meka http://www.smspower.org/meka/ ever reads this, can we
+have Pro Action Replay support please :)
+
+If you have any codes not listed here, please please please email them to me
+so I can add them to this list & upload to the above URL. I have around 80
+Game Gear carts and have cheat codes for most of them (and I still have a
+want list of over 60 carts), so if there's any cheats you want me to find,
+send me the cart :)  (Codemaster carts don't work with the Action Replay)
+
+
+Anyway, onto the important stuff, the codes, first the list of games:
+
+
+Aladdin
+Alien 3
+Alien Syndrome
+Arena - Maze Of Death
+Ariel the little Mermaid
+Asterix and The Great Rescue
+Asterix and The Secret Mission
+Ax-Battler
+Bart vs The Space Mutants
+Bart vs The World
+Batman Returns
+Battletoads
+Bubble Bobble
+Chakan
+Chuck Rock
+Chuck Rock 2
+Columns
+Cool Spot
+Crystal Warriors
+Deep Duck Trouble
+Defenders of Oasis
+Desert Speedtrap
+Desert Strike
+Devilish
+Donald Duck
+Dragon Crystal
+Ecco The Dolphin
+Galaga 91
+George Foreman Boxing and the Heavyweight Champ
+Gladiators
+G-Loc
+Global Gladiators
+Halley Wars
+Indiana Jones & The Last Crusade
+James Pond 2 RoboCod
+Jurassic Park
+Jungle Book
+Klax
+Krusty's Super Funhouse
+Last Action Hero
+Lemmings
+Lion King
+Lucky Dime Caper
+Marble Madness
+Mickey Mouse Castle Of Illusion
+Mickey Mouse Land Of Illusion
+Mickey Mouse World Of Illusion
+Mortal Kombat
+Ninja Gaiden
+Outrun
+Outrun Europa
+Pacman
+Paper Boy
+Pengo
+Popils
+Power Rangers
+Prince of Persia
+Psychic World
+Put and Putter
+Ren & Stimpy - Quest for the Shaven Yak
+Ristar
+Shinobi
+Shinobi II - The Silent Fury
+Slider
+Sonic Chaos
+Sonic Spinball
+Sonic Labyrinth
+Sonic The Hedgehog
+Sonic The Hedgehog 2
+Space Harrier
+Spiderman 2
+Spiderman vs The Kingpin
+Star Wars
+Streets of Rage
+Streets of Rage II
+Super Off Road
+Super Smash TV
+Super Space Invaders
+Taz-Mania
+Terminator
+Terminator 2
+Vampire Master of Darkness
+Wizard Pinball
+Wonderboy
+Wonderboy 3: The Dragons Trap
+Woody Pop
+World Class Leader Board Golf
+WWF - Steel Cage Challenge
+
+-----------------------------------------------------------------------------
+
+Aladdin:
+ 00C11606 Infinite energy (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Alien 3:
+ 00C42403 Infinite lives
+ 00C46A55 Infinite energy
+ 00C42763 Infinite machine gun
+ 00C4290A Infinite flamethrower
+ 00C42D0F Infinite grenades
+ 00C47903 Infinite time
+ 00C42B99 Infinite missiles
+ 00C48504 Invincible (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Alien Syndrome:
+ 00C01504 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Arena - Maze Of Death:
+ 00D2F210 Infinite lives (found by Rid)
+ 00D2AA10 Infinite gun (found by Rid)
+ 00D2AC10 Infinite 3 way, pick up 3 way to use (found by Rid)
+ 00D2AE10 Infinite rapid fire, pick up rapid fire to use (found by Rid)
+ 00D2B410 Infinite grenades, pick up grenades to use (found by Rid)
+ 00D2B010 Infinite blaster, pick up blaster to use (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Ariel the little Mermaid:
+ 00C24805 Infinite lives (found by Rid)
+ 00C24908 Infinite energy (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Asterix and The Great Rescue:
+ 00C19703 Infinite lives (found by Rid)
+ 00C19603 Infinite energy (found by Rid)
+ 00C19E01 Invincible (found by Rid)
+ 00C1B102 Mega power, turn Action Replay on after game starts (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Asterix and The Secret Mission:
+ 00C0E303 Infinite energy (found by Rid)
+ 00C0DC03 Infinite lives (found by Rid)
+ 00C52705 Invincible, turn off Action Replay to use swords (found by Rid)
+ 00C0EB05 Infinite potion power (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Ax-Battler:
+ 00C05506 Infinite energy
+ 00C86300 Enemy energy at zero, one blow kills (found by Rid)
+ 00C0591F Infinite vases (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Bart vs The Space Mutants:
+ 00C01003 Infinite lives
+ 00C01E00 Painted items are at 0
+ 00C01201 Infinite paint
+ 00C39E09 Infinite timer (switch Action Replay off at end of a level)
+ 00C01101 Infinite coins
+ 00C01301 Infinite Cherry Bombs
+ 00C01401 Infinite rockets
+ 00C01501 Infinite wrench
+ 00C01601 Infinite keys
+ 00C01701 Infinite magnet
+ 00C01801 Infinite whistle
+ 00C43B00 Moonwalking Bart
+
+-----------------------------------------------------------------------------
+
+Bart vs The World
+ 00D0BC08 Infinite throwing bombs (found by Rid)
+ 00D2A204 Infinite energy (found by Rid)
+ 00D2A103 Infinite lives (found by Rid)
+ 00D22801 Infinite tries at the cards matching game (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Batman Returns:
+ 00C02103 Infinite lives
+ 00C1590A Infinite energy
+ 00C01F02 Infinite specials
+
+-----------------------------------------------------------------------------
+
+Battletoads:
+ 00C00802 Infinite lives (found by Rid)
+ 00CA1F05 Infinite energy (found by Rid)
+ 00C01203 Infinite continues (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Bubble Bobble:
+ 00CEB707 Infinite lives (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Chakan:
+ 00DFB3F0 When you enable the Action Replay this renews your energy
+ 00DFA504 Start with Fire/Ice Super Sword (found by Battleman100)
+ 00DFA503 Start with Lightning Sword (found by Battleman100)
+
+-----------------------------------------------------------------------------
+
+Chuck Rock:
+ 00C08E03 Infinite Lives
+ 00C08F06 Infinite Energy
+ 00C08C0x Level select (2-4)
+
+-----------------------------------------------------------------------------
+
+Chuck Rock 2:
+ 00DD5C03 Infinite lives (found by Rid)
+ 00DD5D08 Infinite energy (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Columns:
+ 00C699xx Level select
+
+-----------------------------------------------------------------------------
+
+Cool Spot:
+ 00D18F2F Infinite energy
+ 00D18E03 Infinite lives
+ 00D1BD02 Invincibility, changing last digit to 1 also makes Cool Spot
+          invisible (found by Rid)
+ 00D09055 Infinite time, switch off AR at end of level (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Crystal Warriors:
+ 00Cxx1yy Enables you to change characters around. Replace xx and yy as
+          follows:
+  xx Character,  yy Allies,    yy Enemies,  yy Monsters
+  48 Iris        02 Born       11 Cham      27 Skorpion
+  4A Dayne       03 Flare      12 Morbi     28 Wurm
+  4C Eldor       05 Zephi      13 Brast     29 Golem
+  4E Ratt        07 Tyris      14 Rus       2A Tut
+  50 Murak       09 Elsid      17 Madd      2B Aquan
+  52 Frye        0B Sophi      18 Aya       2C Siren
+                 0D Oryon      19 Kem       2D Hydra
+                 10 Romi       1A Werm      2E Tentra
+                               1B Shad      2F Wisp
+                 yy Masters    1C Orkus     30 Repti
+                 22 Gyn        1E Bane      31 Evius
+                 23 Warlord    1F Nadar     32 Fenix
+                 24 Ragar      20 Pyro      33 Harpy
+                 25 Damun      21 Sethe     34 Grivun
+                 26 Grym                    35 Cyclo
+ 00Cxx720 Invincibility
+ 00Cxx2yy yy is the desired level
+ 00Cxx940 Unlimited magic
+
+-----------------------------------------------------------------------------
+
+Deep Duck Trouble:
+ 00D2B103 Infinite lives (found by Rid)
+ 00D2B203 Infinite energy (found by Rid)
+ 00D36903 Invincible (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Defenders of Oasis:
+ 00DB79FF Infinite Dinar (money) (found by Rid)
+ 00DC01FF Infinite energy - Prince (found by Rid)
+ 00DC11FF Infinite energy - Genie (found by Rid)
+ 00DC21FF Infinite energy - Salem (found by Rid)
+ 00DC31FF Infinite energy - Agmar (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Desert Speedtrap
+ 00CAE501 Invincible (found by Rid)
+ 00C02803 Infinite continues (found by Rid)
+ 00C02902 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Desert Strike:
+ 00C5E606 Extra armour
+ 00C56099 Unlimited fuel
+ 00C5E508 Unlimited hellfires
+ 00C5E434 Unlimited hydras
+ 00C5DE03 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Devilish:
+ 00CEA4xx Start with xx number of balls (number is in hex) (found by Rid)
+ 00CF4D04 Infinite balls (found by Rid)
+ 00CEC30x Bat speed mach x (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Donald Duck:
+ 00C08303 Infinite lives
+ 00C13E01 Infinite energy
+ 00C05B0x Level select (1-6)
+
+-----------------------------------------------------------------------------
+
+Dragon Crystal:
+ 00C61Fxx Level select
+ 00C62Fxx Starting power
+ 00C01Axx World
+ 00C62030 Infinite food
+ 00C62199 Infinite energy
+
+-----------------------------------------------------------------------------
+
+Ecco The Dolphin:
+ 00CAC123 Infinite air and energy
+ 00CABF21 Infinite air
+
+-----------------------------------------------------------------------------
+
+Galaga 91:
+ 00C83E02 Infinite lives
+
+-----------------------------------------------------------------------------
+
+George Foreman Boxing and the Heavyweight Champ:
+ 00C12880 Infinite energy (player 1)
+ 00C11503 Infinite power punch (player 1)
+ 00C1100x Level select (1-4) switch Action Replay off at end of level
+ 00C1200X Round selevt (1-9) switch Action Replay off at end of round
+ 00C13309 Infinite timer
+ 00C11104 Full power punch power meter (player 1)
+ 00C11204 Full recovery power meter (player 1)
+ 00C11304 Full footwork power meter (player 1)
+ 00C11604 Full power punch power meter (player 2/computer)
+ 00C11704 Full recovery power meter (player 2/computer)
+ 00C11804 Full footwork power meter (player 2/computer)
+ 00C12980 Full energy (player 2/computer)
+ 00C11A01 Infinite power punches (player 2/computer)
+
+-----------------------------------------------------------------------------
+
+Gladiators:
+ 00D0B905 Infinite lives
+
+-----------------------------------------------------------------------------
+
+G-Loc:
+ 00DFCC0A Infinite time
+ 00C2C91F Invincible armour and infinite fuel
+
+-----------------------------------------------------------------------------
+
+Global Gladiators:
+ 00D0BA3F Use with code below for infinite energy
+ 00DBFEF3 Use with above code for infinite energy
+
+-----------------------------------------------------------------------------
+
+Halley Wars:
+ 00C0480D Super rapid fire (found by Rid)
+ 00C04904 Fast ship (found by Rid)
+ 00C04A05 Full weapons (found by Rid)
+ 00C04C03 Infinite lives
+ 00C06D00 Stop damage meter from reaching 100% (found by Rid)
+ 00C21A81 Invincibility (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Indiana Jones & The Last Crusade:
+ 00C98806 Unlimited lives
+ 00C9C230 Protection from falls
+
+-----------------------------------------------------------------------------
+
+James Pond 2 RoboCod:
+ 00DA7E03 Infinite energy (found by Rid)
+ 00DA7D03 Infinite lives (found by Rid)
+ 00DA7C03 Infinite continues (found by Rid)
+ 00DAC303 Invincible (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Jungle Book:
+ 00C8B102 Invincible (found by Rid)
+ 00C82E04 Infinite Lives (found by Battleman100)
+ 00C82F06 Infinite Energy (found by Battleman100)
+ 00C83332 Banana Gun from start (found by Battleman100)
+ 00C83081 Boomerang from start (found by Battleman100)
+
+-----------------------------------------------------------------------------
+
+Jurassic Park:
+ 00CA0003 Infinite energy
+ 00C90003 Infinite energy in the car
+ 00C1EA04 Infinite energy in Action Scene
+ 00C02404 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Klax:
+ 00C0DB03 Unlimited credits
+ 00C09401 Infinite lives
+ 00C1F0xx Level select (00-64) switch Action Replay off at end of level
+
+-----------------------------------------------------------------------------
+
+Krusty's Super Funhouse:
+ 00C42903 Infinite lives
+ 00C42B0x Level select
+
+-----------------------------------------------------------------------------
+
+Last Action Hero:
+ 00C13509 Infinite energy (found by Rid)
+ 00C1CB03 Invincible (found by Rid)
+ 00C13100 0 tickets (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Lemmings:
+ 00DB720A Infinite climber
+ 00DB730A Infinite floater
+ 00DB740A Infinite bomber
+ 00DB750A Infinite blocker
+ 00DB760A Infinite builder
+ 00DB770A Infinite basher
+ 00DB780A Infinite miner
+ 00DB790A Infinite digger
+ 00DAD309 Infinite time
+ 00DB4C64 Always have 100% Lemmings saved (just nuke em to jump level)
+ 00DB9Dxx Level select:
+  xx, level  xx, level  xx, level  xx, level
+  00  01     08  09     10  17     18  25
+  01  02     09  10     11  18     19  26
+  02  03     0A  11     12  19     20  27
+  03  04     0B  12     13  20     21  28
+  04  05     0C  13     14  21     22  29
+  05  06     0D  14     15  22     23  30
+  06  07     0E  15     16  23
+  07  08     0F  16     17  24
+  switch Action Replay off during play so you can go to the next level
+
+-----------------------------------------------------------------------------
+
+Lion King:
+ 00C63D05 Infinite lives (found by Rid)
+ 00C63E0C Infinite energy (found by Rid)
+ 00C6DC06 Invincibility (found by Rid)
+
+
+Lucky Dime Caper:
+ 00c08303 infinite lives
+ 00c13e01 infinite energy
+ 00c13f01 invincible (character flickers though)
+
+-----------------------------------------------------------------------------
+
+Marble Madness:
+ 00DFACB3 Infinite time
+
+-----------------------------------------------------------------------------
+
+Mickey Mouse Castle Of Illusion:
+ 00C0C803 Infinite lives
+ 00C0BD03 Infinite energy
+ 00DC0005 Infinite timer
+
+-----------------------------------------------------------------------------
+
+Mickey Mouse Land Of Illusion:
+ 00C0A295 Infinite time
+ 00C0AD07 Infinite air
+ 00C09F03 Infinite lives
+ 00C09902 Infinite energy
+ 00C22601 Invincibility, Mickey still flickers when "hurt" but can walk
+          through baddies etc. (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Mickey Mouse World Of Illusion:
+ 00C09F03 Infinite lives
+ 00C09902 Infinite energy
+
+-----------------------------------------------------------------------------
+
+Mortal Kombat:
+ 00C48848 Infinite energy
+ 00C40B07 Infinite continues
+ 00C43B09 Infinite time
+ 00C4240x Level select
+
+-----------------------------------------------------------------------------
+
+Ninja Gaiden:
+ 00C44803 Infinite lives
+ 00C4210F Infinite energy
+
+-----------------------------------------------------------------------------
+
+Outrun:
+ 00C16909 Infinite time
+ 00C36127 Full revs all the time (takes car to 315 km/h)
+
+-----------------------------------------------------------------------------
+
+Outrun Europa:
+ 00C0E208 Infinite shields (found by Rid)
+ 00C15D05 Infinite ammo (found by Rid)
+ 00C15402 Infinite turbos (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Pacman:
+ 00C13303 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Paper Boy:
+ 00D51303 Infinite lives (found by Rid)
+ 00D5140C Infinite papers (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Pengo:
+ 00C13804 Infinite lives
+ 00C21100 Elimintes sno-bees, used with below code will keep eggs flashing
+ 00C12F00 Keeps timer at 00, used with above code will keep eggs flashing
+
+-----------------------------------------------------------------------------
+
+Popils:
+ 00C32003 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Power Rangers:
+ 00C939F0 Infinite energy (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Prince of Persia:
+ 00C29203 Infinite energy (spikes & big falls can still kill though)
+ 00C2983B Infinite time
+
+-----------------------------------------------------------------------------
+
+Psychic World:
+ 00DF1238 Infinite ESP (found by Rid)
+ 00DF1038 Infinite H.P (Hit Points) (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Put and Putter:
+ 00DD1999 Lots of balls
+
+-----------------------------------------------------------------------------
+
+Ren & Stimpy - Quest for the Shaven Yak:
+ 00C2F206 Infinite lives for Ren (found by Rid)
+ 00C2F306 Infinite lives for Stimpy (found by Rid)
+ 00C2F406 Infinite energy for Ren (found by Rid)
+ 00C2F506 Infinite energy for Stimpy (found by Rid)
+ 00D4CA11 Invincibility - get hurt once to activate, turn AR off to pick
+            up items and when you reach the end of a level (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Ristar:
+ 00DC4102 Infinite lives (found by Rid)
+ 00DC4204 Infinite energy (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Shinobi:
+ 00D20B04 Infinite energy
+ 00D21E01 Infinite special weapons
+ 00D27B86 Invincible (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Shinobi II - The Silent Fury:
+ 00C04004 Infinite lives
+ 00C02404 Infinite energy
+ 00C04109 Eunlimite Ninjuts points
+ 00C028FF Activate all new Ninjas
+ 00C027FF All crystals collected
+ 00C02005 Go straight to round 5 (enemy base)
+ 00C04102 Infinite magic
+
+-----------------------------------------------------------------------------
+
+Slider:
+ 00C39704 Infinite lives
+ 00C35463 Infinite time
+
+-----------------------------------------------------------------------------
+
+Sonic Chaos:
+ 00D29B99 Infinite lives
+ 00D2C199 Infinite time
+ 00D50380 Sonic can't jump
+ 00D50389 Donic can't move
+ 00D29C05 Invincibility
+ 00D3B101 Better invincibility - after being hurt once, you can then can walk
+          into baddies and on spikes/lava without being thrown backwards,
+          either collect a ring or use with above cheat to activate (found by
+          Rid)
+ 00D29C99 Infinite rings
+ 00D50410 Sonic runs backwards
+ 00D50C95 High jump
+ 00D51830 Rocket jump
+ 00D74000 No enemies
+ 00D160C8 New level
+ 00D2990x Level select:
+ x, Level   x, Special stage
+ 1  2       8  1
+ 2  3       9  2
+ 3  4       A  3
+ 4  5       B  4
+ 5  6       C  5
+
+-----------------------------------------------------------------------------
+
+Sonic Labyrinth:
+ 00C50109 Infinite time (found by Rid)
+ 00C5060A Infinite lives (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Sonic Spinball:
+ 00DA1606 Infinite lives (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Sonic The Hedgehog:
+ 00D2D106 Freezes the time
+ 00D24003 Infinite lives
+ 00D7F700 Strange noises
+ 00D2D628 Infinite shields
+ 00DC0A02 Infinite sneakers
+ 00D2A901 Invincibilty
+ 00DC31FF Changes the music
+ 00D20901 Super invinciblity - walk through enemies/spikes (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Sonic The Hedgehog 2:
+ 00D29803 Infinite lives
+ 00D29905 Invincibility (always keep 6 rings) press button 1 at end of level
+          during score totalising
+ 00D3A915 Better invincibility - after being hurt once, you can then can walk
+          into baddies and on spikes/lava without being hurt, either collect
+          a ring or use with above cheat to activate (found by Rid)
+ 00D2950x Level select - Zone, activate enable switch after the first 2 title
+          screens but before the level starts, after the level starts disable
+          action replay, use with the next code
+ 00D2960y Level select - Act, activate enable switch after the first 2 title
+          screens but before the level starts, after the level starts disable
+          action replay, use with above code
+  x, Zone               y, Act
+  0  Underground        0  1
+  0  Underground        1  2
+  0  Underground        2  3
+  1  Sky High           0  1
+  1  Sky High           1  2
+  1  Sky High           2  3
+  2  Aqualake           0  1
+  2  Aqualake           1  2
+  2  Aqualake           2  3
+  3  Greenhills         0  1
+  3  Greenhills         1  2
+  3  Greenhills         2  3
+  4  Gimmick Mountain   0  1
+  4  Gimmick Mountain   1  2
+  4  Gimmick Mountain   2  3
+  5  Scrambled Egg      0  1
+  5  Scrambled Egg      1  2
+  5  Scrambled Egg      2  3
+  6  Crystal Egg        0  1
+  6  Crystal Egg        1  2
+  6  Crystal Egg        2  3
+ 00D2B999 Keeps time at zero
+ 00D29999 Infinite rings
+ 00D50213 Glider From Start (found by Battleman100)
+ 00D52876 Invisible Sonic (found by Battleman100)
+
+-----------------------------------------------------------------------------
+
+Space Harrier:
+ 00C12302 Infinite lives
+ 00C15801 Invincible (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Spiderman 2:
+ 00C16082 Infinite continues
+ 00C16D08 Infinite web
+ 00C16B07 No collision
+ 00C16A08 Infinite energy
+
+-----------------------------------------------------------------------------
+
+Spiderman vs The Kingpin:
+ 00DF7520 Infinite web fluid
+ 00DF7205 Infinite time
+ 00DF76FF Infinite energy
+
+-----------------------------------------------------------------------------
+
+Star Wars:
+ 00DAA310 Infinite energy, use with below code after level 1
+ 00DAA410 use with above code after level 1
+ 00DAAD02 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Streets of Rage:
+ 00CCF317 Infinite energy
+ 00CF98FB Send opponents 'flying'
+ 00CD0903 Infinite lives
+ 00CEEE01 Infinite timer
+ 00C6670x Level select (0-4) switch action replay off at end of level
+
+-----------------------------------------------------------------------------
+
+Streets of Rage II:
+ 00C9A603 Infinite lives
+ 00C98617 Infinite energy
+
+-----------------------------------------------------------------------------
+
+Super Off Road:
+ 00C20319 Infinite nitros
+ 00D04002 Infinite credits (only works on dumped rom 'B')
+ 00D03F09 Infinite money (found by Rid)
+ 00C23800 Yellow car's nitros at 0 (found by Rid)
+ 00C26D00 Blue car's nitros at 0 (found by Rid)
+ 00C2A200 Grey car's nitros at 0 (found by Rid)
+ 00C21BFF Accelerator stuck down, achieve nitro speed, turns accelerator
+          button into brake (found by Rid)
+ 00C21EFF Permanent nitro speed with no brakes, car can bounce around like a
+          pinball at times (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Super Smash TV:
+ 00C51205 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Super Space Invaders:
+ 00C7EE03 Invulnerability
+ 00C84601 Shoot one invader to clear round
+ 00C7EC03 Infinite lives
+ 00C7E702 Faster shooting (found by Rid)
+ 00C7E922 Used with above code makes one of your bullets stick to the top of
+          the screen so you can always hit the flying saucer (found by Rid)
+ 00C7E601 Makes you invisible (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Taz-Mania:
+ 00C70A08 Infinite energy
+ 00C00205 Infinite lives
+ 00C3097F Infinite spin
+
+-----------------------------------------------------------------------------
+
+Terminator:
+ 00CC1664 Infinite energy
+
+-----------------------------------------------------------------------------
+
+Terminator 2:
+ 00DD0F04 Infinite lives
+
+-----------------------------------------------------------------------------
+
+Vampire Master of Darkness:
+ 00DFBA03 Infinite lives
+ 00CA3A20 Infinite energy
+
+-----------------------------------------------------------------------------
+
+Wizard Pinball:
+ 00DB0005 Infinite balls (found by Rid)
+ 00DB0A05 Infinite balls for player 2 (found by Rid)
+
+-----------------------------------------------------------------------------
+
+Wonderboy:
+ 00C12D02 Infinite lives
+ 00CC360C Infinite vitality
+ 00C12703 Invincible and always have throwing hammers (found by Rid)
+ 00C1290x Zone select, switch action replay off at end of level
+  x, Zone
+  0  1
+  1  2
+  2  3
+  3  4
+ 00C128xx Round and area select, switch action replay off at end of level
+  xx, Area, Round        xx, Area, Round
+  00  1     1            14  6     1
+  01  1     2            15  6     2
+  02  1     3            16  6     3
+  03  1     4            17  6     4
+  04  2     1            18  7     1
+  05  2     2            19  7     2
+  06  2     3            1A  7     3
+  07  2     4            1B  7     4
+  08  3     1            1C  8     1
+  09  3     2            1D  8     2
+  0A  3     3            1E  8     3
+  0B  3     4            1F  8     4
+  0C  4     1            20  9     1
+  0D  4     2            21  9     2
+  0E  4     3            22  9     3
+  0F  4     4            23  9     4
+  10  5     1            24  10    1
+  11  5     2            25  10    2
+  12  5     3            26  10    3
+  13  5     4            27  10    4
+ 00C12797 Killer Skateboard (found by Battleman100)
+
+-----------------------------------------------------------------------------
+
+Wonderboy 3: The Dragons Trap:
+ 00C24080 Invincible (found by Rid)
+
+1wz4 jmo 2o9k x87
+1wz4 jhl 28bv xaz
+nfku 18h cgdb yd6
+
+
+-----------------------------------------------------------------------------
+
+Woody Pop:
+ 00C11103 Infinite lives
+ 00C84Fxx Replace xx to alter ball speed
+ 00C84503 Morphing ball
+
+-----------------------------------------------------------------------------
+
+World Class Leader Board Golf:
+ 00D36800 Always finish under par (found by Rid)
+
+-----------------------------------------------------------------------------
+
+WWF - Steel Cage Challenge:
+ 00C40DEF Unlimited energy for first character
+ 00C44CEF Unlimited energy for second character in tag match
+
+-----------------------------------------------------------------------------

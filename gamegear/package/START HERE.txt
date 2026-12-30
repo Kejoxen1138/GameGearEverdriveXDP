@@ -71,6 +71,7 @@ THANKS
 ------
 The menu is based on Gear Menu 0.5 by Hudson Brendon (MIT license).
 Cheats and game details: the Libretro database (CC BY-SA 4.0).
+More Game Gear cheats: Ridwan Hughes.
 Pictures: the libretro-thumbnails project.
 GGEDXDP follows TurboEverdriveXDP, which was forked from Retrogamer POA and
 built on Krikzz's OS. No games and no part of Krikzz's OS are included.

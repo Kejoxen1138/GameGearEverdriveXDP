@@ -2,6 +2,7 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- Next build: 63 more Game Gear cheats, from Ridwan Hughes' Action Replay list.
 - 0.2-dev, simulator only:
   - Card maker for Windows: two files to double-click, a report of every game, and a copy step that backs up what it replaces and never replaces a save.
   - Artwork: covers, title screens and in-game pictures for Game Gear, Master System and SG-1000, downloaded to your PC.

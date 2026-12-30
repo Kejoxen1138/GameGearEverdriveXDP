@@ -95,6 +95,13 @@ class Import(unittest.TestCase):
                 self.assertTrue(c["match"] == "exact" or all(gg.is_ram(x) or x.expected is not None for x in codes), c)
 
 
+class Parcodes(unittest.TestCase):
+    def test_reading(self):
+        rows = dict(imp.read_parcodes((card.LISTS / 'parcodes.txt').read_text(encoding='ascii')))
+        self.assertEqual(rows['Woody Pop'], [('Infinite lives', ['00C1-1103']), ('Morphing ball', ['00C8-4503'])])      # not the one with xx
+        self.assertEqual(rows['World Class Leader Board Golf'], [('Always finish under par', ['00D3-6800'])])
+
+
 class Hook(unittest.TestCase):
     def game(self, code=b"\xF5\xDB\xBF\xC9", free=0x3000):
         r = bytearray(b"\x01" * 0x8000); r[0x38:0x38 + len(code)] = code; r[free:free + 200] = b"\xFF" * 200
