@@ -4,7 +4,7 @@ AS      = sdasz80
 CFLAGS  = -mz80 --opt-code-size --std-c11 -Isrc
 LDFLAGS = -mz80 --no-std-crt0 --code-loc 0x0100 --data-loc 0xca00 -Wl-b_BANK7=0x8000
 # textos, temas, fonte, logotipo e música: página 7 do ROM, vista no slot 2 depois da abertura (src/main.c)
-BANK7   = build/themes.rel build/music.rel build/assets.rel
+BANK7   = build/themes.rel build/music.rel build/democheats.rel build/assets.rel
 $(BANK7): CFLAGS += --constseg BANK7
 build/screens.rel: CFLAGS += --codeseg BANK7 --constseg BANK7      # telas extras: código também na página 7
 SRC     = $(filter-out src/hello.c,$(wildcard src/*.c))
@@ -34,6 +34,9 @@ build/assets.c: tools/gfx.py tools/logo.py assets/font.bin
 
 build/assets.rel: build/assets.c
 	$(CC) $(CFLAGS) -c -o $@ $<
+
+src/democheats.c: src/fs.c tools/democheats.py ../gamegear/cheats/cheats.json
+	$(PY) tools/democheats.py ../gamegear/cheats/cheats.json src/fs.c $@
 
 src/music.c: song/Lanterns-at-the-Depot.vgm tools/song.py
 	$(PY) tools/song.py $< $@

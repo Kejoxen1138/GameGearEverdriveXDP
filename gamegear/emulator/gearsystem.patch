@@ -1,0 +1,362 @@
+diff --git a/platforms/shared/desktop/application.cpp b/platforms/shared/desktop/application.cpp
+index 4413351..fe0a527 100644
+--- a/platforms/shared/desktop/application.cpp
++++ b/platforms/shared/desktop/application.cpp
+@@ -37,9 +37,9 @@
+ #include "application.h"
+ 
+ #if defined(GS_DEBUG)
+-#define WINDOW_TITLE GS_TITLE " " GS_VERSION " (DEBUG)"
++#define WINDOW_TITLE GS_TITLE " with EverDrive GG for GGEDXDP " GS_VERSION " (DEBUG)"
+ #else
+-#define WINDOW_TITLE GS_TITLE " " GS_VERSION
++#define WINDOW_TITLE GS_TITLE " with EverDrive GG for GGEDXDP"
+ #endif
+ 
+ enum Init_Stage
+@@ -368,7 +368,7 @@ bool application_check_single_instance(const char* rom_file, const char* symbol_
+     if (!config_debug.single_instance)
+         return true;
+ 
+-    single_instance_init(GS_TITLE);
++    single_instance_init("GearsystemEverDrive");
+ 
+     if (!single_instance_try_lock())
+     {
+diff --git a/platforms/shared/desktop/emu.cpp b/platforms/shared/desktop/emu.cpp
+index 914b051..fda8229 100644
+--- a/platforms/shared/desktop/emu.cpp
++++ b/platforms/shared/desktop/emu.cpp
+@@ -1316,6 +1316,9 @@ static const char* get_mapper(Cartridge::CartridgeTypes type)
+     case Cartridge::CartridgeJumboDahjeeMapper:
+         return "Jumbo Dahjee";
+         break;
++    case Cartridge::CartridgeEverdriveMapper:
++        return "EverDrive GG";
++        break;
+     case Cartridge::CartridgeEeprom93C46Mapper:
+         return "EEPROM 93C46";
+         break;
+diff --git a/platforms/shared/desktop/gui_popups.cpp b/platforms/shared/desktop/gui_popups.cpp
+index f5911dc..f510317 100644
+--- a/platforms/shared/desktop/gui_popups.cpp
++++ b/platforms/shared/desktop/gui_popups.cpp
+@@ -176,6 +176,8 @@ void gui_popup_modal_about(void)
+ 
+         ImGui::Text("  Version %s", GS_VERSION);
+         ImGui::TextColored(violet, "  By Ignacio Sánchez (DrHelius)");
++        ImGui::Text("  Changed for GGEDXDP in December 2026: adds an EverDrive GG cartridge.");
++        ImGui::Text("  Please do not report its problems to the author of " GS_TITLE ".");
+         ImGui::Text(" "); ImGui::SameLine();
+         ImGui::TextLinkOpenURL("https://github.com/drhelius/" GS_TITLE);
+         ImGui::Text(" "); ImGui::SameLine();
+diff --git a/platforms/shared/makefiles/Makefile.sources b/platforms/shared/makefiles/Makefile.sources
+index 7096513..6ffc5e1 100644
+--- a/platforms/shared/makefiles/Makefile.sources
++++ b/platforms/shared/makefiles/Makefile.sources
+@@ -83,6 +83,8 @@ SOURCES_CXX := \
+     $(SRC_DIR)/Multi4PAKAllActionMemoryRule.cpp \
+     $(SRC_DIR)/JumboDahjeeMemoryRule.cpp \
+     $(SRC_DIR)/IratahackMemoryRule.cpp \
++    $(SRC_DIR)/EverdriveCard.cpp \
++    $(SRC_DIR)/EverdriveMemoryRule.cpp \
+     $(SRC_DIR)/Eeprom93C46MemoryRule.cpp \
+     $(SRC_DIR)/Memory.cpp \
+     $(SRC_DIR)/MemoryRule.cpp \
+diff --git a/platforms/windows/Gearsystem.vcxproj b/platforms/windows/Gearsystem.vcxproj
+index 48f4c52..3288821 100644
+--- a/platforms/windows/Gearsystem.vcxproj
++++ b/platforms/windows/Gearsystem.vcxproj
+@@ -37,6 +37,8 @@
+     <ClCompile Include="..\..\src\JanggunMemoryRule.cpp" />
+     <ClCompile Include="..\..\src\JumboDahjeeMemoryRule.cpp" />
+     <ClCompile Include="..\..\src\IratahackMemoryRule.cpp" />
++    <ClCompile Include="..\..\src\EverdriveCard.cpp" />
++    <ClCompile Include="..\..\src\EverdriveMemoryRule.cpp" />
+     <ClCompile Include="..\..\src\Korean0000XORFFMemoryRule.cpp" />
+     <ClCompile Include="..\..\src\Korean2000XOR1FMemoryRule.cpp" />
+     <ClCompile Include="..\..\src\KoreanBFFCMemoryRule.cpp" />
+@@ -168,6 +170,8 @@
+     <ClInclude Include="..\..\src\JanggunMemoryRule.h" />
+     <ClInclude Include="..\..\src\JumboDahjeeMemoryRule.h" />
+     <ClInclude Include="..\..\src\IratahackMemoryRule.h" />
++    <ClInclude Include="..\..\src\EverdriveCard.h" />
++    <ClInclude Include="..\..\src\EverdriveMemoryRule.h" />
+     <ClInclude Include="..\..\src\Korean0000XORFFMemoryRule.h" />
+     <ClInclude Include="..\..\src\Korean2000XOR1FMemoryRule.h" />
+     <ClInclude Include="..\..\src\KoreanBFFCMemoryRule.h" />
+diff --git a/src/Cartridge.cpp b/src/Cartridge.cpp
+index 7ac0012..b465451 100644
+--- a/src/Cartridge.cpp
++++ b/src/Cartridge.cpp
+@@ -21,6 +21,7 @@
+ #include <algorithm>
+ #include <ctype.h>
+ #include "Cartridge.h"
++#include "EverdriveMemoryRule.h"
+ #define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
+ #include "miniz.h"
+ #undef MINIZ_NO_ZLIB_COMPATIBLE_NAMES
+@@ -112,6 +113,11 @@ bool Cartridge::IsGameGearInSMSMode() const
+     return m_bGameGearInSMSMode;
+ }
+ 
++void Cartridge::SetGameGearSMSMode(bool enabled)
++{
++    m_bGameGearInSMSMode = enabled;
++}
++
+ int Cartridge::GetGameGearASIC() const
+ {
+     return m_iGameGearASIC;
+@@ -763,6 +769,14 @@ bool Cartridge::GatherMetadata(u32 crc)
+ 
+     GetInfoFromDB(crc);
+ 
++    if (EverdriveMemoryRule::IsMenu(m_pROM, m_iROMSize, m_szFilePath))
++    {
++        m_Type = Cartridge::CartridgeEverdriveMapper;
++        m_bGameGear = true;
++        m_bGameGearInSMSMode = false;
++        m_iGameGearASIC = 2;
++    }
++
+     switch (m_Type)
+     {
+         case Cartridge::CartridgeRomOnlyMapper:
+@@ -833,6 +847,9 @@ bool Cartridge::GatherMetadata(u32 crc)
+         case Cartridge::CartridgeIratahackMapper:
+             Log("Iratahack mapper found");
+             break;
++        case Cartridge::CartridgeEverdriveMapper:
++            Log("EverDrive GG with an SD card made from folders");
++            break;
+         case Cartridge::CartridgeEeprom93C46Mapper:
+             Log("EEPROM 93C46 mapper found");
+             break;
+diff --git a/src/Cartridge.h b/src/Cartridge.h
+index c91ce02..ebdf28e 100644
+--- a/src/Cartridge.h
++++ b/src/Cartridge.h
+@@ -52,6 +52,7 @@ public:
+         CartridgeJumboDahjeeMapper,
+         CartridgeEeprom93C46Mapper,
+         CartridgeIratahackMapper,
++        CartridgeEverdriveMapper,
+         CartridgeNotSupported
+     };
+     
+@@ -100,6 +101,7 @@ public:
+     u32 GetCRC() const;
+     bool IsGameGear() const;
+     bool IsGameGearInSMSMode() const;
++    void SetGameGearSMSMode(bool enabled);
+     int GetGameGearASIC() const;
+     INLINE bool IsSG1000() const;
+     bool IsSG1000II() const;
+diff --git a/src/GearsystemCore.cpp b/src/GearsystemCore.cpp
+index a7fa97a..9f7c64c 100644
+--- a/src/GearsystemCore.cpp
++++ b/src/GearsystemCore.cpp
+@@ -47,6 +47,7 @@
+ #include "Multi4PAKAllActionMemoryRule.h"
+ #include "JumboDahjeeMemoryRule.h"
+ #include "IratahackMemoryRule.h"
++#include "EverdriveMemoryRule.h"
+ #include "Eeprom93C46MemoryRule.h"
+ #include "SG1000MemoryRule.h"
+ #include "SmsIOPorts.h"
+@@ -92,6 +93,7 @@ GearsystemCore::GearsystemCore()
+     InitPointer(m_pBootromMemoryRule);
+     InitPointer(m_pFrameBuffer);
+     InitPointer(m_pIratahackMemoryRule);
++    InitPointer(m_pEverdriveMemoryRule);
+     InitPointer(m_trace_logger);
+     InitPointer(m_profiler);
+     InitPointer(m_pGlassesBuffer[0]);
+@@ -138,6 +140,7 @@ GearsystemCore::~GearsystemCore()
+     SafeDelete(m_pMulti4PAKAllActionMemoryRule);
+     SafeDelete(m_pJumboDahjeeMemoryRule);
+     SafeDelete(m_pIratahackMemoryRule);
++    SafeDelete(m_pEverdriveMemoryRule);
+     SafeDelete(m_pEeprom93C46MemoryRule);
+     SafeDelete(m_pCartridge);
+     SafeDelete(m_pInput);
+@@ -278,8 +281,15 @@ bool GearsystemCore::RunToVBlank(u8* pFrameBuffer, s16* pSampleBuffer, int* pSam
+     return false;
+ }
+ 
++bool GearsystemCore::IsEverdrive() const
++{
++    return m_pCartridge->IsReady() && (m_pCartridge->GetType() == Cartridge::CartridgeEverdriveMapper);
++}
++
+ void GearsystemCore::EndFrame(s16* sample_buffer, int* sample_count)
+ {
++    if (IsEverdrive())
++        m_pEverdriveMemoryRule->EndFrame();
+     m_pAudio->EndFrame(sample_buffer, sample_count);
+ }
+ 
+@@ -958,6 +968,10 @@ bool GearsystemCore::SaveState(u8* buffer, size_t& size, bool screenshot)
+ {
+     using namespace std;
+ 
++    // No rewind or run-ahead with the EverDrive: its state has a whole cartridge of flash in it.
++    if (IsEverdrive())
++        return false;
++
+     Debug("Saving state to buffer [%d bytes]...", size);
+ 
+     if (!m_pCartridge->IsReady())
+@@ -1001,6 +1015,12 @@ bool GearsystemCore::SaveState(std::ostream& stream, size_t& size, bool screensh
+ {
+     using namespace std;
+ 
++    if (IsEverdrive() && !m_pEverdriveMemoryRule->CanSaveState())
++    {
++        Log("With the EverDrive, a state can only be saved while a game is running");
++        return false;
++    }
++
+     if (!m_pCartridge->IsReady())
+     {
+         Error("Cartridge is not ready when trying to save state");
+@@ -1503,6 +1523,7 @@ void GearsystemCore::InitMemoryRules()
+     m_pEeprom93C46MemoryRule = new Eeprom93C46MemoryRule(m_pMemory, m_pCartridge, m_pInput);
+     m_pBootromMemoryRule = new BootromMemoryRule(m_pMemory, m_pCartridge, m_pInput);
+     m_pIratahackMemoryRule = new IratahackMemoryRule(m_pMemory, m_pCartridge, m_pInput);
++    m_pEverdriveMemoryRule = new EverdriveMemoryRule(m_pMemory, m_pCartridge, m_pInput, m_pVideo);
+     m_pMemory->SetCurrentRule(m_pRomOnlyMemoryRule);
+     m_pMemory->SetBootromRule(m_pBootromMemoryRule);
+     m_pProcessor->SetIOPOrts(m_pSmsIOPorts);
+@@ -1528,6 +1549,7 @@ void GearsystemCore::InitMemoryRules()
+     m_pKoreanMDFFF5MemoryRule->SetTraceLogger(m_trace_logger);
+     m_pKoreanMDFFF0MemoryRule->SetTraceLogger(m_trace_logger);
+     m_pIratahackMemoryRule->SetTraceLogger(m_trace_logger);
++    m_pEverdriveMemoryRule->SetTraceLogger(m_trace_logger);
+ }
+ 
+ bool GearsystemCore::AddMemoryRules()
+@@ -1604,6 +1626,9 @@ bool GearsystemCore::AddMemoryRules()
+         case Cartridge::CartridgeIratahackMapper:
+             m_pMemory->SetCurrentRule(m_pIratahackMemoryRule);
+             break;
++        case Cartridge::CartridgeEverdriveMapper:
++            m_pMemory->SetCurrentRule(m_pEverdriveMemoryRule);
++            break;
+         case Cartridge::CartridgeEeprom93C46Mapper:
+             m_pMemory->SetCurrentRule(m_pEeprom93C46MemoryRule);
+             break;
+@@ -1630,6 +1655,8 @@ bool GearsystemCore::AddMemoryRules()
+ 
+ void GearsystemCore::Reset()
+ {
++    if (IsEverdrive())
++        m_pCartridge->SetGameGearSMSMode(false);
+     m_pMemory->Reset(m_pCartridge->IsGameGear());
+     m_pProcessor->Reset(m_pCartridge->GetGameGearASIC() == 1);
+     m_pAudio->Reset(m_pCartridge->IsPAL());
+@@ -1655,6 +1682,7 @@ void GearsystemCore::Reset()
+     m_pMSXMemoryRule->Reset();
+     m_pJanggunMemoryRule->Reset();
+     m_pIratahackMemoryRule->Reset();
++    m_pEverdriveMemoryRule->Reset();
+     m_pMulti4PAKAllActionMemoryRule->Reset();
+     m_pJumboDahjeeMemoryRule->Reset();
+     m_pEeprom93C46MemoryRule->Reset();
+diff --git a/src/GearsystemCore.h b/src/GearsystemCore.h
+index 480d2b7..e64f064 100644
+--- a/src/GearsystemCore.h
++++ b/src/GearsystemCore.h
+@@ -52,6 +52,7 @@ class JanggunMemoryRule;
+ class Multi4PAKAllActionMemoryRule;
+ class JumboDahjeeMemoryRule;
+ class IratahackMemoryRule;
++class EverdriveMemoryRule;
+ class Eeprom93C46MemoryRule;
+ class MemoryRule;
+ class SmsIOPorts;
+@@ -152,6 +153,7 @@ private:
+     void InitMemoryRules();
+     bool AddMemoryRules();
+     void Reset();
++    bool IsEverdrive() const;
+     bool SaveState(std::ostream& stream, size_t& size, bool screenshot);
+     bool LoadState(std::istream& stream);
+     bool LoadStateV1(std::istream& stream, size_t size);
+@@ -197,6 +199,7 @@ private:
+     GameGearIOPorts* m_pGameGearIOPorts;
+     BootromMemoryRule* m_pBootromMemoryRule;
+     IratahackMemoryRule* m_pIratahackMemoryRule;
++    EverdriveMemoryRule* m_pEverdriveMemoryRule;
+     bool m_bPaused;
+     GS_Color_Format m_pixelFormat;
+     GlassesConfig m_GlassesConfig;
+diff --git a/src/Input.h b/src/Input.h
+index bf30066..6fd8eb8 100644
+--- a/src/Input.h
++++ b/src/Input.h
+@@ -66,6 +66,7 @@ public:
+     Input(Processor* pProcessor, Video* pVideo, const u64* pMasterClockCycles);
+     void Init();
+     void Reset(bool bGameGear, bool bPAL = false, bool bGameGearInSMSMode = false);
++    void SetGameGearSMSMode(bool enabled) { m_bGameGearInSMSMode = enabled; }
+     void KeyPressed(GS_Joypads joypad, GS_Keys key);
+     void KeyReleased(GS_Joypads joypad, GS_Keys key);
+     bool IsKeyPressed(GS_Joypads joypad, GS_Keys key) const;
+diff --git a/src/Video.cpp b/src/Video.cpp
+index 440e62b..8747272 100644
+--- a/src/Video.cpp
++++ b/src/Video.cpp
+@@ -283,6 +283,21 @@ void Video::SetNoSpriteLimit(bool noSpriteLimit)
+     m_bNoSpriteLimit = noSpriteLimit;
+ }
+ 
++// The EverDrive switches the console to Master System mode while it is running.
++void Video::SetGameGearSMSMode(bool enabled)
++{
++    m_bGameGearSMSMode = enabled;
++    m_iScreenWidth = (m_bGameGear && !enabled) ? GS_RESOLUTION_GG_WIDTH : GS_RESOLUTION_SMS_WIDTH;
++    m_iTMS9918Mode = CalculateVideoMode();
++    m_bTMS9918 = (!m_bGameGear || (enabled && IsEverdrive())) && (m_iTMS9918Mode != 4);
++    m_bGGPaletteExternalAccess = true;
++}
++
++bool Video::IsEverdrive() const
++{
++    return m_pCartridge->GetType() == Cartridge::CartridgeEverdriveMapper;
++}
++
+ void Video::Reset(bool bGameGear, bool bPAL, int iGGASIC, bool bGameGearSMSMode)
+ {
+     m_bGameGear = bGameGear;
+@@ -859,7 +874,7 @@ void Video::WriteControl(u8 data)
+ #endif
+                     m_bExtendedMode224 = ((m_VdpRegister[0] & 0x06) == 0x06) && ((m_VdpRegister[1] & 0x18) == 0x10);
+                     m_iTMS9918Mode = CalculateVideoMode();
+-                    m_bTMS9918 = !m_bGameGear && (m_iTMS9918Mode != 4);
++                    m_bTMS9918 = (!m_bGameGear || (m_bGameGearSMSMode && IsEverdrive())) && (m_iTMS9918Mode != 4);
+                     m_iNextEventCycle = 0;
+ #if !defined(GS_DISABLE_DISASSEMBLER)
+                     if (previous_mode != m_iTMS9918Mode)
+diff --git a/src/Video.h b/src/Video.h
+index 1965570..bd0c8cf 100644
+--- a/src/Video.h
++++ b/src/Video.h
+@@ -69,6 +69,7 @@ public:
+     ~Video();
+     void Init();
+     void Reset(bool bGameGear, bool bPAL, int iGGASIC = 0, bool bGameGearSMSMode = false);
++    void SetGameGearSMSMode(bool enabled);
+     INLINE bool Tick(unsigned int clockCycles);
+     u8 GetVCounter();
+     u8 GetHCounter();
+@@ -120,6 +121,7 @@ private:
+     void InitOutputPalettes();
+     void InitBitplaneLUT();
+     int CalculateVideoMode();
++    bool IsEverdrive() const;
+     void CheckPhaser();
+     INLINE void UpdateGGPalette(int palette_color);
+     INLINE u16 CachedColorFromPalette(int palette_color);

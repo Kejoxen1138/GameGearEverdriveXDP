@@ -2,6 +2,10 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.5-dev, emulators only:
+  - The menu's demo mode shows real cheat names, and cheats can be switched on and off there.
+  - Try it on a PC: Gearsystem with an EverDrive GG cartridge added. It browses your own card folder, applies cheats, starts games and keeps saves. It does not prove how a real cartridge behaves.
+  - The card maker reads games inside `.zip` files and unpacks them into the card files.
 - 0.4-dev, simulator only:
   - New menu music: *Lanterns at the Depot*, in place of *Toward the Unknown*.
   - The button beeps and the Sound setting are gone, so menu music can use all four voices.

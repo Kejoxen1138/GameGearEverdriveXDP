@@ -36,6 +36,16 @@ static const char *const demo_sms[] = {
     "Phantasy Star (USA, Europe).sms", "Sonic The Hedgehog (USA, Europe).sms", "Wonder Boy in Monster Land (USA, Europe).sms"};
 static const char *const demo_sg[] = {"Choplifter (Japan).sg", "Girl's Garden (Japan).sg", "Sega Galaga (Japan).sg"};
 static u8 demo_dir;
+#ifdef FULL                                             /* real cheat names (src/democheats.c), made by tools/democheats.py */
+extern const char *const demo_cheats_gg[], *const demo_cheats_sms[], *const demo_cheats_sg[];
+static u8 demo_game;                                    /* the chosen game: 0-16 Game Gear, 17-21 Master System, 22-24 SG-1000 */
+
+static const char *demo_cheat(u8 n) {                   /* cheat n of the chosen game, or "" */
+    const char *s = demo_game < 17 ? demo_cheats_gg[demo_game] : demo_game < 22 ? demo_cheats_sms[demo_game - 17] : demo_cheats_sg[demo_game - 22];
+    for (; n && *s; n--) while (*s++) ;
+    return s;
+}
+#endif
 
 static const char *demo_item(u16 i) {
     if (!fs_depth) return demo_root[i];
@@ -416,6 +426,9 @@ u8 fs_pick(u16 i) {                     /* escolhe o item i da pasta atual */
     g_type = fs_type(i);
     fs_name(i, game_name, 126);
     g_size = fs_size(i);
+#ifdef FULL
+    if (demo) demo_game = (u8)i + (demo_dir == 0 ? 0 : demo_dir == 1 ? 17 : 22);
+#endif
     if (demo) return 0;
     e = dent(ent[i] & 0x1FFF);
     if (!e) return FE_READ;
@@ -1023,12 +1036,21 @@ u8 fs_cheat_lost;
 static u16 ch_rec;                                      /* 1º setor do registro do jogo escolhido no pacote */
 
 u8 fs_cheats(void) {                                    /* nº de cheats do jogo escolhido */
+#ifdef FULL
+    if (demo) {
+        for (ch_rec = 0; *demo_cheat((u8)ch_rec); ch_rec++) ;
+        return (u8)ch_rec;
+    }
+#endif
     ch_rec = pack_find(PK_CHEATS, 4);
     if (!ch_rec || rd(pack_lba(PK_CHEATS, ch_rec))) return 0;
     return SECBUF[0] > MAX_CHEATS ? MAX_CHEATS : SECBUF[0];
 }
 
 const char *fs_cheat_name(u8 i) {                       /* cheat i (nome, nº de códigos, códigos), no buffer de setor */
+#ifdef FULL
+    if (demo) return demo_cheat(i);
+#endif
     if (rd(pack_lba(PK_CHEATS, ch_rec + (i >> 3)))) return "";
     return (const char *)(SECBUF + 1 + (u16)(i & 7) * 62);
 }
@@ -1064,12 +1086,18 @@ void fs_cheat_init(void) {
 
 void fs_cheat_recall(void) {                            /* máscara guardada para o jogo escolhido */
     fs_cheat_mask = 0;
+#ifdef FULL
+    if (demo) { fs_cheat_mask = slot[demo_game]; return; }                         /* demo: kept until the console is turned off */
+#endif
     if (!demo && ck_find(game_hash()) != 0xFF) fs_cheat_mask = *(u32 *)(slot + 4);
 }
 
 void fs_cheat_store(void) {                             /* guarda (ou apaga, se zerou) a máscara do jogo escolhido */
     u32 h;
     u8 i;
+#ifdef FULL
+    if (demo) slot[demo_game] = (u8)fs_cheat_mask;
+#endif
     if (demo) return;
     h = game_hash();
     i = ck_find(h);

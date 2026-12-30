@@ -3,7 +3,8 @@
 usage: python make_card.py [SD_CARD_FOLDER] [--out NEW_FOLDER] [--no-pictures]
 
 Reads the games on the SD card (or a full copy of it), and makes a new folder on the PC with
-  card files/     what goes on the card: the menu, cheats, covers, screenshots, game details and lists
+  card files/     what goes on the card: the menu, cheats, covers, screenshots, game details and lists, and the games
+                  that were inside .zip files, which the cartridge cannot open
   report.html     every game with its cover and what was found for it
   report.txt      the same as text, with everything that was left out and why
   details.json    the exact bytes that each cheat changes
@@ -11,7 +12,7 @@ Nothing on the card is changed; copy_card.py does that. Games are recognised by 
 do not matter. Only pictures are downloaded, from github.com/libretro-thumbnails. Nothing about you or your games is sent
 except the names of the pictures.
 """
-import argparse, base64, concurrent.futures, configparser, hashlib, html, io, json, re, struct, sys, threading, time, warnings
+import argparse, base64, concurrent.futures, configparser, hashlib, html, io, json, re, struct, sys, threading, time, warnings, zipfile, zlib
 import urllib.error, urllib.parse, urllib.request
 from collections import Counter
 from pathlib import Path
@@ -23,7 +24,7 @@ import cartao, gamegenie as gg, ramhook
 warnings.filterwarnings('ignore', module='PIL')          # about odd palettes in some pictures
 from build_lists import KINDS, SYSTEMS, split_name
 
-VERSION = '0.4-dev'
+VERSION = '0.5-dev'
 LISTS = HERE.parent / 'cheats'
 MENU_ROM = [REPO / 'ggedxdp.gg', REPO / 'gearmenu/build/ggedxdp.gg']
 URL = 'https://raw.githubusercontent.com/libretro-thumbnails/%s/master/%s/%s'
@@ -190,6 +191,21 @@ def saves_something(rom):
     return re.search(rb'[\x01\x11\x21\x22\x32]\xFC\xFF', rom) is not None
 
 
+def zipped(path):
+    """-> [(file name, size, name inside)] of the games in a .zip file"""
+    out = []
+    with zipfile.ZipFile(path) as z:
+        for i in z.infolist():
+            name = re.split(r'[\\/]', i.filename)[-1]
+            if i.is_dir() or name.startswith('.') or '__MACOSX' in i.filename or name.rsplit('.', 1)[-1].lower() not in SYSTEMS or '.' not in name: continue
+            out.append((re.sub(r'[\x00-\x1f<>:"|?*]', '_', name), i.file_size, i.filename))
+    return out
+
+
+def unzip(path, inside):
+    with zipfile.ZipFile(path) as z: return z.read(inside)
+
+
 def scan(root, games_list, cheat_list, mine, progress=print):
     """-> ([games], [notes for the user])"""
     known = {(g['system'], g['sha1']): g for g in games_list}
@@ -197,40 +213,55 @@ def scan(root, games_list, cheat_list, mine, progress=print):
     for g in games_list:
         for t in split_name(g['name'])[0]: by_title.setdefault((g['system'], t), []).append(g)
     lists = {(g['system'], g['sha1']): g['cheats'] for g in cheat_list}
-    games, notes, folders, zips, used = [], [], Counter(), 0, set()
-    files = []
+    games, notes, folders, packed, unpacked, used = [], [], Counter(), 0, 0, set()
+    files, zips = [], []
     for p in sorted(root.rglob('*'), key=lambda p: str(p).lower()):
         rel = p.relative_to(root)
         if any(x.startswith('.') or x.lower() in SKIP for x in rel.parts): continue
         if p.is_dir(): folders[rel.parent.as_posix()] += 1; continue
-        if p.suffix.lower() in ('.zip', '.7z', '.rar'): zips += 1
+        if p.suffix.lower() == '.zip': zips.append(p); continue
+        packed += p.suffix.lower() in ('.7z', '.rar')
         if p.suffix[1:].lower() not in SYSTEMS or rel.as_posix().lower() == 'ggedxdp.gg' or rel.name.lower() == 'gearmenu.gg': continue
-        files.append(p)
+        files.append((p, rel, None))
+    have = {rel.as_posix().lower() for _, rel, _ in files}
+    for p in zips:                                       # a game next to its own .zip counts once
+        where = p.relative_to(root).as_posix()
+        try: inside = zipped(p)
+        except (OSError, zipfile.BadZipFile, NotImplementedError, ValueError) as e: notes.append('%s: could not be opened (%s)' % (where, e)); continue
+        for name, size, member in inside:
+            rel = p.relative_to(root).parent / name
+            if rel.as_posix().lower() in have: continue
+            if size > MAX_ROM + 512: notes.append('%s in %s: larger than 1 MB, the cartridge cannot load it' % (name, where)); continue
+            have.add(rel.as_posix().lower()); files.append((p, rel, member))
+    files.sort(key=lambda f: f[1].as_posix().lower())
     progress('Found %d games' % len(files))
-    for n, p in enumerate(files, 1):
-        rel = p.relative_to(root).as_posix(); system = p.suffix[1:].lower(); folders[p.relative_to(root).parent.as_posix()] += 1
+    for n, (p, path, member) in enumerate(files, 1):
+        rel = path.as_posix(); system = path.suffix[1:].lower(); folders[path.parent.as_posix()] += 1
         if n % 100 == 0: progress('  %d of %d games read' % (n, len(files)))
-        try: data = p.read_bytes()
-        except OSError as e: notes.append('%s: could not be read (%s)' % (rel, e.strerror or e)); continue
+        try: data = unzip(p, member) if member else p.read_bytes()
+        except (OSError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError, EOFError) as e:
+            notes.append('%s: could not be read%s (%s)' % (rel, ' from ' + p.name if member else '', getattr(e, 'strerror', None) or e)); continue
         rom = data[512:] if len(data) % 1024 == 512 else data      # 512 bytes added by old copiers; the cartridge skips them
         if not rom: notes.append('%s: empty file' % rel); continue
         if len(rom) > MAX_ROM: notes.append('%s: larger than 1 MB, the cartridge cannot load it' % rel); continue
-        if len(p.name) > NAME_LIMIT: notes.append('%s: the name is too long for the menu; shorten it to %d letters' % (rel, NAME_LIMIT))
+        if len(path.name) > NAME_LIMIT: notes.append('%s: the name is too long for the menu; shorten it to %d letters' % (rel, NAME_LIMIT))
         sha1 = hashlib.sha1(rom).hexdigest(); entry = known.get((system, sha1)); guess = False
         if entry is None:
-            same = [g for t in split_name(p.stem)[0] for g in by_title.get((system, t), [])]
+            same = [g for t in split_name(path.stem)[0] for g in by_title.get((system, t), [])]
             if same: entry, guess = max(same, key=lambda g: len(g['pictures'])), True
-        own = [k for k in (p.stem.lower(), entry['name'].lower() if entry and not guess else None) if k in mine]
+        own = [k for k in (path.stem.lower(), entry['name'].lower() if entry and not guess else None) if k in mine]
         used.update(own); cheats = [c for k in dict.fromkeys(own) for c in mine[k]] + (lists.get((system, sha1), []))
         good, bad, hook = fit(cheats, rom) if cheats else ([], [], None)
         games.append({'file': rel, 'system': system, 'sha1': sha1, 'name': entry['name'] if entry else None, 'guess': guess,
                       'meta': entry['meta'] if entry else {}, 'pictures': entry['pictures'] if entry else {},
-                      'cheats': good, 'left_out': bad, 'hook': hook, 'listed': len(cheats), 'saves': saves_something(rom)})
+                      'cheats': good, 'left_out': bad, 'hook': hook, 'listed': len(cheats), 'saves': saves_something(rom),
+                      'zip': (p, member) if member else None}); unpacked += bool(member)
     for f, n in sorted(folders.items()):
         if n > FOLDER_LIMIT:
             notes.insert(0, 'The folder "%s" has %d items and the menu lists only %d. Split it into smaller folders, for example A-M and N-Z, '
                          'then run this again.' % (f if f != '.' else 'top of the card', n, FOLDER_LIMIT))
-    if zips: notes.append('%d compressed files (.zip, .7z or .rar) were skipped. The cartridge cannot open them; extract the games first.' % zips)
+    if packed: notes.append('%d .7z or .rar files were skipped. The cartridge cannot open them; extract the games first.' % packed)
+    if unpacked: notes.append('%d games were inside .zip files, which the cartridge cannot open. They are unpacked in the card files.' % unpacked)
     names = {}
     for g in games: names.setdefault(g['file'].rsplit('/', 1)[-1].lower(), []).append(g)
     for same in names.values():                          # the menu knows a game by its file name alone
@@ -258,6 +289,8 @@ def write_card(out, games, menu):
         if g.get('shots'): shots.setdefault(h, g['shots'])
     cartao.write_packs(gm, covers, chts, infos, shots, cartao.colls_pack([(g['file'], g['meta']) for g in games]))
     if menu: (out / 'ggedxdp.gg').write_bytes(menu.read_bytes())
+    for g in games:
+        if g['zip']: to = out / g['file']; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(unzip(*g['zip']))
 
 
 def summary(games):
@@ -359,7 +392,7 @@ def main(argv=None, get=None, menu=None):
     (out / 'report.txt').write_text(report_text(games, notes, pics), encoding='utf-8-sig')
     (out / 'report.html').write_text(report_html(games, notes, pics), encoding='utf-8')
     data = {'format': 'GGEDXDP card 1', 'version': VERSION, 'status': 'cheats untested in play', 'notes': notes, 'games': [
-        {k: g[k] for k in ('file', 'system', 'sha1', 'name', 'guess', 'got', 'saves', 'cheats', 'left_out')} | {'hook': g['hook'] and g['hook'].offset} for g in games]}
+        {k: g[k] for k in ('file', 'system', 'sha1', 'name', 'guess', 'got', 'saves', 'cheats', 'left_out')} | {'hook': g['hook'] and g['hook'].offset, 'unpacked': bool(g['zip'])} for g in games]}
     (out / 'details.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('\n' + '\n'.join('%-28s %6d' % x for x in summary(games)))
     print('\nThings to look at: %d' % len(notes)); [print('  ' + n) for n in notes[:8]]

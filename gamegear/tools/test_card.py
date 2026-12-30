@@ -1,9 +1,9 @@
 """Self-contained tests for the card tools, with made-up ROMs and pictures. Nothing is downloaded."""
-import contextlib, hashlib, io, json, struct, sys, tempfile, unittest
+import contextlib, hashlib, io, json, struct, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_lists as imp, copy_card, gamegenie as gg, make_card as card, ramhook
+import build_lists as imp, copy_card, gamegenie as gg, make_card as card, play_on_pc, ramhook
 from make_card import cartao
 
 
@@ -177,7 +177,7 @@ class Card(unittest.TestCase):
         covers = (out / "card files/GEARMENU/covers.gmc").read_bytes(); self.assertEqual(struct.unpack_from("<H", covers, 8)[0], 3)
         self.assertIn(b"IDAT", card.untile(covers[1024:3072], cartao.W, cartao.H))
         text = (out / "report.txt").read_text(encoding="utf-8-sig")
-        for x in ("big.gg: larger than 1 MB", "1 compressed", "Bad: not a cheat code", "no game called [nobody]", "Wrong byte: left out, the ROM holds", "RAM code, cannot be checked"): self.assertIn(x, text)
+        for x in ("big.gg: larger than 1 MB", "x.zip: could not be opened", "Bad: not a cheat code", "no game called [nobody]", "Wrong byte: left out, the ROM holds", "RAM code, cannot be checked"): self.assertIn(x, text)
         self.assertIn("any name \u00e9.gg", (out / "report.html").read_text(encoding="utf-8"))
         n = len(self.asked); self.assertEqual(n, 4)                                   # one of each; a link takes two; the missing one is asked once
         self.make("again"); self.assertEqual(len(self.asked), n)
@@ -209,6 +209,37 @@ class Card(unittest.TestCase):
     def test_copy_refuses_another_card(self):
         self.make("out"); (self.t / "sd/Game Gear").rename(self.t / "sd/Games"); r, log = self.copy()
         self.assertEqual(r, 1); self.assertIn("not made for it", log); self.assertFalse((self.t / "sd/ggedxdp.gg").exists())
+
+    def zip(self, name, **files):
+        with zipfile.ZipFile(self.t / "sd" / name, "w", zipfile.ZIP_DEFLATED) as z:
+            for n, b in files.items(): z.writestr(n, b)
+        self.files[name] = (self.t / "sd" / name).read_bytes()
+
+    def test_zip(self):
+        self.zip("Game Gear/One.zip", **{"One (World).gg": self.a, "read me.txt": b"x", "__MACOSX/._One.gg": b"mac"})
+        self.zip("Master System/two.zip", **{"../../out.sms": self.b, "in/B:ad?.sms": rom(3), "huge.sms": bytes(card.MAX_ROM + 1024), "other.sms": self.a, "odd.sms/": b""})
+        self.make("out"); self.untouched(); files = self.t / "out/card files"
+        d = {g["file"]: g for g in json.loads((self.t / "out/details.json").read_text(encoding="utf-8"))["games"]}
+        self.assertEqual({n for n in d if d[n]["unpacked"]}, {"Game Gear/One (World).gg", "Master System/out.sms", "Master System/B_ad_.sms"})
+        self.assertEqual({p.relative_to(files).as_posix(): p.read_bytes() for p in files.rglob("*") if p.is_file() and p.suffix != ".gmc" and p.name != "ggedxdp.gg"},
+                         {"Game Gear/One (World).gg": self.a, "Master System/out.sms": self.b, "Master System/B_ad_.sms": rom(3)})
+        self.assertEqual(d["Game Gear/One (World).gg"]["name"], "Made Up (World)"); self.assertTrue(d["Game Gear/One (World).gg"]["cheats"])
+        text = (self.t / "out/report.txt").read_text(encoding="utf-8-sig")
+        for x in ("3 games were inside .zip", "huge.sms in Master System/two.zip: larger"): self.assertIn(x, text)
+        r, log = self.copy(); self.assertEqual(r, 0, log); self.assertEqual((self.t / "sd/Game Gear/One (World).gg").read_bytes(), self.a)
+
+    def test_play_on_pc(self):
+        self.make("out"); pc = self.t / "pc"; saved = play_on_pc.MENU_ROM; play_on_pc.MENU_ROM = [self.t / "menu.gg"]; self.addCleanup(setattr, play_on_pc, "MENU_ROM", saved)
+        def go(*a):
+            with contextlib.redirect_stdout(io.StringIO()): return play_on_pc.main([*map(str, a), "--from", str(self.t / "out"), "--pc", str(pc), "--no-start"])
+        self.assertEqual(go(self.t / "sd"), 0); self.untouched()
+        have = {p.relative_to(pc).as_posix() for p in pc.rglob("*") if p.is_file()}
+        self.assertEqual(have, {"ggedxdp.gg", "ggedxdp.card", "games folder.txt", "changes/GEARMENU/saves.gmc", "changes/SAVE/any name \u00e9.srm"})      # copier.srm is on the card
+        lines = (pc / "ggedxdp.card").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[2:], ["folder=%s" % (self.t / "out/card files").resolve(), "folder=%s" % (self.t / "sd").resolve()])
+        (pc / "changes/SAVE/any name \u00e9.srm").write_bytes(b"\5" * 16384); self.assertEqual(go(), 0)                          # remembers the folder, keeps the save
+        self.assertEqual((pc / "changes/SAVE/any name \u00e9.srm").read_bytes(), b"\5" * 16384)
+        self.assertEqual(go(self.t), 1)
 
     def test_same_file_name(self):
         for d, b in (("p", self.a), ("q", self.a[:-1] + b"\2")): (self.t / d / "x").mkdir(parents=True)

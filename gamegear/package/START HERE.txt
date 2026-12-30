@@ -1,17 +1,18 @@
-GGEDXDP 0.4-dev - TEST VERSION
+GGEDXDP 0.5-dev - TEST VERSION
 ==============================
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
 Master System and SG-1000 games on your SD card.
 
-This version has only run in a simulator, never on a real cartridge.
-You can do steps 1 to 4 without the cartridge. Leave step 5 for later.
+This version has only run in emulators, never on a real cartridge.
+You can do steps 1 to 5 without the cartridge. Leave step 6 for later.
 
 
 BEFORE YOU START
 ----------------
 You need a Windows PC, an internet connection and about 500 MB of free space.
-Your games must be .gg, .sms or .sg files, not .zip files.
+Your games can be .gg, .sms or .sg files, or .zip files with those inside. The
+cartridge cannot open .zip files, so the games in them are unpacked for you.
 
 1. Right-click the downloaded ZIP, choose "Extract All" and open the new
    folder. Do not run anything from inside the ZIP.
@@ -44,11 +45,32 @@ file report.txt from the "My card" folder. The report has the names of your
 game files, but not the games.
 
 
+TRY IT ON YOUR PC
+-----------------
+5. Double-click  Try it on this PC  and choose the folder with your games, or
+   your SD card. It remembers the folder.
+
+   The menu starts in an emulator with an EverDrive cartridge in it. Browse
+   your games, press down on a game to choose cheats, and play.
+
+     Arrows    move                 Ctrl+R   back to the menu, like turning
+     A         button 1                      the console off and on
+     S         button 2             Ctrl+F   faster, handy while a game loads
+     Enter     Start                         (press again for normal speed)
+
+   Your games and card files are only read. Saves and favourites go to the
+   folder "PC card". Delete that folder to start afresh.
+
+   This is an imitation of the cartridge, made without a real one to compare
+   it with. It shows how the menu works and lets you try cheats, but it does
+   not prove that everything works on a real cartridge.
+
+
 PUT THEM ON THE CARD
 --------------------
 Wait with this step until you have the cartridge at hand.
 
-5. Double-click  2 Copy to SD card  and choose the same card.
+6. Double-click  2 Copy to SD card  and choose the same card.
    It shows what it will add and replace, and asks before it does anything.
    The old files are kept on your PC in "Card backups". Your games and saves
    are never replaced.
@@ -74,5 +96,7 @@ Menu music: "Lanterns at the Depot", made with OpenAI Codex and Furnace.
 Cheats and game details: the Libretro database (CC BY-SA 4.0).
 More Game Gear cheats: Ridwan Hughes.
 Pictures: the libretro-thumbnails project.
+Emulator: Gearsystem by Ignacio Sanchez (GNU GPL 3), changed to add the
+cartridge. The changes and the license are in app\emulator.
 GGEDXDP follows TurboEverdriveXDP, which was forked from Retrogamer POA and
 built on Krikzz's OS. No games and no part of Krikzz's OS are included.

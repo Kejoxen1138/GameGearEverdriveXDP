@@ -9,11 +9,17 @@ HERE = REPO / 'gamegear'
 FILES = {p.name: p for p in sorted((HERE / 'package').iterdir()) if p.is_file()}
 FILES.update({'app/ggedxdp.gg': REPO / 'gearmenu/build/ggedxdp.gg', 'app/gearmenu/tools/cartao.py': REPO / 'gearmenu/tools/cartao.py',
               'app/gearmenu/LICENSE': REPO / 'gearmenu/LICENSE', 'app/LICENSE': REPO / 'LICENSE', 'app/gamegear/README.md': HERE / 'README.md'})
-FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card.py', 'copy_card.py', 'gamegenie.py', 'ramhook.py', 'build_lists.py')})
+FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card.py', 'copy_card.py', 'play_on_pc.py', 'gamegenie.py', 'ramhook.py', 'build_lists.py')})
 FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json', 'parcodes.txt')})
+EMULATOR = HERE / 'build/emulator'                       # made by emulator/build_windows.sh
+FILES.update({'app/emulator/' + n: EMULATOR / n for n in ('gearsystem-everdrive.exe', 'SDL3.dll', 'gamecontrollerdb.txt', 'SDL3 LICENSE.txt')})
+FILES.update({'app/emulator/' + n: HERE / 'emulator' / n for n in ('LICENSE', 'THIRD_PARTY.md', 'README.md')})
+FILES.update({'app/emulator/source/' + p.name: p for p in sorted((HERE / 'emulator').iterdir()) if p.suffix in ('.cpp', '.h', '.patch', '.sh')})
 
 
 def main():
+    lost = [str(p) for p in FILES.values() if not p.exists()]
+    if lost: sys.exit('missing: ' + ', '.join(lost))
     if VERSION.encode() not in FILES['app/ggedxdp.gg'].read_bytes(): sys.exit('ggedxdp.gg is not version %s; run make first' % VERSION)
     if VERSION not in FILES['START HERE.txt'].read_text(encoding='utf-8'): sys.exit('START HERE.txt does not say %s' % VERSION)
     top = 'GGEDXDP-' + VERSION; out = HERE / 'build' / (top + '.zip'); out.parent.mkdir(exist_ok=True)

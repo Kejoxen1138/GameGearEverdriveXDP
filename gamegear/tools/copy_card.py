@@ -60,9 +60,10 @@ def main(argv=None, ask=input):
     print('Using "%s", made for %d games.' % (made, len(games)))
     card = a.card or choose_folder('Choose your SD card (the whole card, not a folder in it)')
     if not card or not card.is_dir(): print('Nothing was chosen, so nothing was done.'); return 1
-    there = sum((card / g['file']).exists() for g in games)
-    if there < len(games) * 0.9:
-        print('Stopped: only %d of the %d games are in %s, so these files were not made for it.\nChoose the whole card, or run "1 Make my card" again with this card.' % (there, len(games), card)); return 1
+    loose = [g for g in games if not g.get('unpacked')]  # games from .zip files are in the card files, so they may be missing
+    there = sum((card / g['file']).exists() for g in loose)
+    if there < len(loose) * 0.9:
+        print('Stopped: only %d of the %d games are in %s, so these files were not made for it.\nChoose the whole card, or run "1 Make my card" again with this card.' % (there, len(loose), card)); return 1
     kind = file_system(card)
     if kind and kind != 'FAT32': print('Stopped: this card is formatted as %s and the menu can only read FAT32. Nothing was changed.' % kind); return 1
     files, saves, box = plan(made, card, games)

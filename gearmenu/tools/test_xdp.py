@@ -46,6 +46,13 @@ if __name__ == '__main__':
               and not s.sd.writes and not s.erased and not s.programmed and bytes(s.flash) == flash, t)
     s = sim.Sim(rom, None, 0, cart=False); fr(220); t = scr()
     check('plain emulator: demo mode', 'DEMO' in t and 'Game Gear' in t, t[:50])
+    tap('1'); fr(60); tap('1'); fr(60); snap('demo-game'); a = scr()     # Aladdin, the first game of the first folder
+    tap('D'); fr(40); b = scr(); snap('demo-cheats'); tap('D'); tap('1'); fr(20); tap('2'); fr(60); tap('2'); fr(60)
+    tap('1'); fr(60); tap('D'); fr(40); c = scr(); snap('demo-cheats-on')
+    check('  demo shows cheats, and remembers one that is on', 'CHEATS' in a.upper() and 'Infinite Life' in b and 'Invulnerability' in b
+          and '*' not in b and c.count('*') == 1, ' | '.join((a[-60:], b[:70], c[:70])))
+    tap('2'); fr(60); tap('2'); fr(60); tap('D', 6); tap('1'); fr(60)
+    check('  a demo game without cheats offers none', 'Out Run' in scr() and 'CHEATS' not in scr().upper(), scr()[:60])
     s = sim.Sim(rom, None, 0); fr(400)
     check('no SD card: says so', 'NO SD CARD' in scr() and not s.fatal, scr())
     os.remove(work)

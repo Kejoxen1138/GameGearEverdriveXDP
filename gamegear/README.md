@@ -4,7 +4,7 @@ The card maker and its lists of cheats and games. The menu itself is in [`gearme
 
 ## Use it
 
-The ZIP for users has two files to double-click and [plain steps](package/START%20HERE.txt). To run it from this folder instead, you need Python 3.9 or later and Pillow (`pip install pillow`). On Windows, type `py` instead of `python` if `python` is not found.
+The ZIP for users has three files to double-click and [plain steps](package/START%20HERE.txt). To run it from this folder instead, you need Python 3.9 or later and Pillow (`pip install pillow`). On Windows, type `py` instead of `python` if `python` is not found.
 
 ```sh
 python gamegear/tools/make_card.py "path/to/your/SD card"
@@ -13,7 +13,17 @@ python gamegear/tools/copy_card.py "path/to/your/SD card"
 
 `make_card.py` only reads the card. It makes a `My card <date>` folder with the menu's files and a report of every game. `copy_card.py` shows what it will add and replace, asks, backs up what it replaces, and never replaces a save.
 
+Games inside `.zip` files are unpacked into the card files, because the cartridge cannot open a ZIP.
+
 Games are recognised by their contents, so your file names do not matter. The menu finds a game's cheats and pictures by its file name, so make the card files again after renaming a game.
+
+## Try it on a PC
+
+```sh
+python gamegear/tools/play_on_pc.py "path/to/your/games"
+```
+
+This starts the menu in [Gearsystem with an EverDrive cartridge added](emulator/README.md), a Windows program that comes in the ZIP. It reads the newest `My card` folder and your games, and keeps saves in `PC card`. It shows how the menu works. It does not prove how a real cartridge behaves.
 
 ## Cheats
 
@@ -44,6 +54,7 @@ The cheats and game details come from the [Libretro database](https://github.com
 ```sh
 python gamegear/tools/test_card.py
 python gearmenu/tools/test_ramcodes.py gearmenu/build/gearmenu.gg gearmenu/build/ramtest
+python gamegear/emulator/test/test_everdrive.py path/to/gearsystem
 ```
 
-`python gamegear/tools/package.py` makes the ZIP for users.
+`python gamegear/tools/package.py` makes the ZIP for users. Build the menu and the [emulator](emulator/README.md) first.
