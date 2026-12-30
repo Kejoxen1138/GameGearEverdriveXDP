@@ -24,7 +24,7 @@ import cartao, gamegenie as gg, ramhook
 warnings.filterwarnings('ignore', module='PIL')          # about odd palettes in some pictures
 from build_lists import KINDS, SYSTEMS, split_name
 
-VERSION = '0.6-dev'
+VERSION = '0.7-dev'
 LISTS = HERE.parent / 'cheats'
 MENU_ROM = [REPO / 'ggedxdp.gg', REPO / 'gearmenu/build/ggedxdp.gg']
 URL = 'https://raw.githubusercontent.com/libretro-thumbnails/%s/master/%s/%s'
@@ -266,7 +266,7 @@ def scan(root, games_list, cheat_list, mine, progress=print):
         for t in split_name(g['name'])[0]: by_title.setdefault((g['system'], t), []).append(g)
     lists = {(g['system'], g['sha1']): g['cheats'] for g in cheat_list}
     games, notes, folders, packed, unpacked, used = [], [], Counter(), 0, 0, set()
-    files, zips, wrong, seen, beside = [], [], [], set(), 0
+    files, zips, wrong, seen, beside, numbered = [], [], [], set(), 0, {}
     for p in sorted(root.rglob('*'), key=lambda p: str(p).lower()):
         rel = p.relative_to(root)
         if any(x.startswith('.') or x.lower() in SKIP for x in rel.parts): continue
@@ -314,6 +314,13 @@ def scan(root, games_list, cheat_list, mine, progress=print):
                       'cheats': good, 'left_out': bad, 'hook': hook, 'listed': len(cheats), 'saves': saves_something(rom),
                       'zip': (p, member) if member else None}); unpacked += bool(member)
         if not member: seen.add(place)
+        elif re.fullmatch(r'\d+', path.stem): numbered[rel, sha1] = {sha1} | {hashlib.sha1(rom[:n]).hexdigest() for n in (k << 13 for k in range(1, 128)) if n < len(rom)}
+    # a file named only with a number that is, or starts with, another game here: a copy made to fill a chip, not a game of its own
+    proper = {g['sha1'] for g in games if (g['file'], g['sha1']) not in numbered}
+    copies = {k for k, v in numbered.items() if v & proper}
+    left = [g['file'] for g in games if (g['file'], g['sha1']) in copies and g['zip']]; unpacked -= len(left)
+    games = [g for g in games if not ((g['file'], g['sha1']) in copies and g['zip'])]
+    if left: notes.append(note('Numbered copies of other games, not unpacked: %d.' % len(left), left))
     games.sort(key=lambda g: g['file'].lower())
     for f, n in sorted(folders.items()):
         if n > FOLDER_LIMIT:

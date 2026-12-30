@@ -2,6 +2,8 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.7-dev, emulators only:
+  - The card maker leaves out zipped files that are named only with a number and are copies of another game in the library, also when they are filled up to a larger size.
 - 0.6-dev, emulators only. Fixes from a test with a real library of 881 games:
   - Games saved under the other system's extension are recognised, such as Game Gear games named `.sms`.
   - Unpacked games with the same name, such as `1.sms`, get different names, so they keep their cheats and their own saves. Before, only the first of them was unpacked when their `.zip` files were in one folder.

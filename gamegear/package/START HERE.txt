@@ -1,4 +1,4 @@
-GGEDXDP 0.6-dev - TEST VERSION
+GGEDXDP 0.7-dev - TEST VERSION
 ==============================
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
@@ -14,6 +14,8 @@ You need a Windows PC, an internet connection and about 500 MB of free space.
 Your games can be .gg, .sms or .sg files, or .zip files with those inside. The
 cartridge cannot open .zip files, so the games in them are unpacked for you.
 Two unpacked games with the same name, such as 1.sms, get different names.
+A zipped game named only with a number is left out if it is a copy of another
+game in your library.
 
 1. Right-click the downloaded ZIP, choose "Extract All" and open the new
    folder. Do not run anything from inside the ZIP.

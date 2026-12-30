@@ -4,7 +4,7 @@
 #include "ui.h"
 #include "menu.h"
 
-#define VERSION "0.6-dev"
+#define VERSION "0.7-dev"
 
 u8 theme, lang;
 static u8 cth[44], n_custom, mounted;           /* tema do cartão em uso: nome (12) + 16 cores */
