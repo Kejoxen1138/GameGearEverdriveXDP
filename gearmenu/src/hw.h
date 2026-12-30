@@ -24,6 +24,7 @@ __sfr __at 0x7F PSG_PORT;
 #define IO_CARD   (*(u8 *)0xC005)
 #define IO_NFRAG  (*(u8 *)0xC006)
 #define IO_FLAGS  (*(u8 *)0xC007)
+#define IO_PAL    (*(u16 *)0xC027)
 #define IO_NSECT  (*(u16 *)0xC008)
 #define IO_SKIP   (*(u8 *)0xC00A)
 #define IO_FRAGS  (*(u16 *)0xC00B)

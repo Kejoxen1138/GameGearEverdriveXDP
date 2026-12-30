@@ -43,7 +43,7 @@ def main(source):
     with tempfile.TemporaryDirectory() as t:
         t = Path(t); build(source, t); card = t / 'card \u00e9'; games = {
             'Game Gear/Aaa (USA).gg': game(t, 128, gg=1), 'Game Gear/Aab (USA).gg': game(t, 1024, gg=1), 'Game Gear/Aac (Europe).gg': game(t, 256, gg=1, codemasters=1),
-            'Master System/Bbb (Europe).sms': game(t, 256), 'SG 1000/Ccc (Japan).sg': game(t, 48, tms=1)}
+            'Master System/Bbb (Europe).sms': game(t, 256), 'SG 1000/Ccc (Japan).sg': game(t, 48, tms=1), 'SG 1000/Ddd (Japan).sms': game(t, 48, tms=1)}
         for n, b in games.items(): (card / n).parent.mkdir(parents=True, exist_ok=True); (card / n).write_bytes(b)
         (t / 'my.txt').write_text('[Aaa (USA)]\nHold = 00C1-0009\n')
         with contextlib.redirect_stdout(io.StringIO()):
@@ -65,6 +65,11 @@ def main(source):
         got, _ = run(OPEN, ['press D', 'press D'], OPEN, PLAY, ['flash flash']); check('Codemasters game', got and got[0][3] == 0 and got[0][6] == 5 and flash('Game Gear/Aac (Europe).gg'), got)
         got, size = run(['press D'], OPEN, OPEN, PLAY, ['shot a', 'press S'], ['peek C100 7'], RESET, ['shot b']); check('Master System mode, with the pause button', size == [('256x192', '1'), ('160x144', '0')] and got[0][3] == 0 and got[1][5] > got[0][5], (got, size))
         got, size = run(['press D', 'press D'], OPEN, OPEN, PLAY, ['shot a']); check('SG-1000 game', size == [('256x192', '1')] and got[0][3] == 0, (got, size))
+        colours = lambda: {bytes(d[i:i + 3]) for d in [(t / 'a.ppm').read_bytes()[-256 * 192 * 3:]] for i in range(0, len(d), 3)}
+        rgb = lambda table: {bytes((v >> s & 3) * 85 for s in (0, 2, 4)) for v in bytes.fromhex(table)}
+        seen = colours(); check('  colours close to an SG-1000, all different', seen == rgb('00181D3435163D172B1A2F08262A3F') and len(seen) == 15, sorted(x.hex() for x in seen))
+        got, size = run(['press D', 'press D'], OPEN, ['press D'], OPEN, PLAY, ['shot a']); seen = colours()
+        check('  Master System game in an old graphics mode: Master System colours', got[0][3] == 0 and seen == rgb('00080C1030013C0203050F0433153F'), (got, sorted(x.hex() for x in seen)))
         check('games and card files unchanged', inputs() == before)
         (t / 'pc/ggedxdp.card').unlink(); subprocess.run([str(t / 'harness'), str(t / 'pc/ggedxdp.gg'), str(t / 's'), str(t)], capture_output=True, check=True)
         check('no .card file: nothing is written', inputs() == before)

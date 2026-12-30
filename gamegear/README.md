@@ -25,6 +25,10 @@ python gamegear/tools/play_on_pc.py "path/to/your/games"
 
 This starts the menu in [Gearsystem with an EverDrive cartridge added](emulator/README.md), a Windows program that comes in the ZIP. It reads the newest `My card` folder and your games, and keeps saves in `PC card`. It shows how the menu works. It does not prove how a real cartridge behaves.
 
+## SG-1000 colours
+
+A Game Gear can run SG-1000 games, but it has no colours of its own for their graphics, so they stay black until something sets them. The menu does that before the game starts. In this mode the Game Gear has [64 colours to choose from](https://www.smspower.org/Development/Palette), so they are close to an SG-1000's, not exact. Master System games that use the same graphics, such as F-16 Fighting Falcon, get exactly what a Master System shows. Not checked on a real console yet.
+
 ## Cheats
 
 `cheats/cheats.json` has 8,603 different cheats: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. **Only one has been tried in play:** Invincibility in Galaga 2 (Europe) worked in the emulator. The rest are untested. The menu holds 32 per game, with up to 8 codes in each.

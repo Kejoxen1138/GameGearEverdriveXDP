@@ -306,7 +306,7 @@ index bf30066..6fd8eb8 100644
      void KeyReleased(GS_Joypads joypad, GS_Keys key);
      bool IsKeyPressed(GS_Joypads joypad, GS_Keys key) const;
 diff --git a/src/Video.cpp b/src/Video.cpp
-index 440e62b..8747272 100644
+index 440e62b..d0497f6 100644
 --- a/src/Video.cpp
 +++ b/src/Video.cpp
 @@ -283,6 +283,21 @@ void Video::SetNoSpriteLimit(bool noSpriteLimit)
@@ -340,6 +340,37 @@ index 440e62b..8747272 100644
                      m_iNextEventCycle = 0;
  #if !defined(GS_DISABLE_DISASSEMBLER)
                      if (previous_mode != m_iTMS9918Mode)
+@@ -1501,6 +1516,15 @@ void Video::Render32bit(u16* srcFrameBuffer, u8* dstFrameBuffer, GS_Color_Format
+     const u32* output_palette = use_gg_palette ? m_GGOutputPalette32[bgr ? 1 : 0] : m_SMSOutputPalette32[bgr ? 1 : 0];
+     const u8* sg1000_palette = m_pCartridge->IsSG1000II() ? kSG1000_palette_888_sg1000ii : (m_pCartridge->IsSG1000() ? kSG1000_palette_888_normal : kSG1000_palette_888_sms);
+ 
++    // A Game Gear has no fixed colours for these modes: it takes them from the second palette in CRAM.
++    u8 game_gear_palette[16 * 3];
++    if (m_bTMS9918 && m_bGameGear)
++    {
++        for (int i = 0; i < 16 * 3; i++)
++            game_gear_palette[i] = ((m_pVdpCRAM[16 + i / 3] >> ((i % 3) * 2)) & 0x03) * 85;
++        sg1000_palette = game_gear_palette;
++    }
++
+     if (m_bGameGear)
+         overscan = false;
+ 
+@@ -1610,6 +1634,14 @@ void Video::Render16bit(u16* srcFrameBuffer, u8* dstFrameBuffer, GS_Color_Format
+             pal = green_6bit ? m_SG1000_palette_565_rgb_sms : m_SG1000_palette_555_rgb_sms;
+     }
+ 
++    u16 game_gear_palette[16];
++    if (m_bTMS9918 && m_bGameGear)
++    {
++        for (int i = 0; i < 16; i++)
++            game_gear_palette[i] = m_SMSOutputPalette16[format][m_pVdpCRAM[16 + i] & 0x3F];
++        pal = game_gear_palette;
++    }
++
+     if (m_bGameGear)
+         overscan = false;
+ 
 diff --git a/src/Video.h b/src/Video.h
 index 1965570..bd0c8cf 100644
 --- a/src/Video.h

@@ -2,6 +2,10 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.8-dev, emulators only:
+  - SG-1000 games have better colours. A Game Gear has none of its own for them, so the menu sets them. They are now close to the real ones, and all 15 are different; before, two pairs were the same.
+  - Master System games that use the same old graphics, such as F-16 Fighting Falcon and Loretta no Shouzou, get the colours of a Master System.
+  - The emulator shows the colours that the menu sets, instead of its own fixed ones.
 - 0.7-dev, emulators only:
   - The card maker leaves out zipped files that are named only with a number and are copies of another game in the library, also when they are filled up to a larger size.
 - 0.6-dev, emulators only. Fixes from a test with a real library of 881 games:

@@ -31,6 +31,7 @@
         IO_SUM   = 0xc022       ; 2: soma dos bytes gravados
         IO_NCHT  = 0xc024       ; 1: nº de correções (cheats) a aplicar
         IO_CHT   = 0xc025       ; 2: tabela de correções, 7 bytes: setor (bit15 = em toda página), deslocamento, valor, comparar, usa comparar
+        IO_PAL   = 0xc027       ; 2: 16 colours for the old graphics modes, in RAM
 
         V_BLK    = 0xc030       ; variáveis do driver
         V_IDX    = 0xc031       ; 2: índice do setor do jogo
@@ -929,7 +930,7 @@ go:     ld      a, #0x02
         ld      a, (SPIST)
         and     #0x08
         jr      z, 2$
-        xor     a                       ; paleta fixa (jogos de SG-1000 não programam a CRAM)
+        xor     a                       ; old graphics modes (SG-1000) take their colours from CRAM 16-31 on a Game Gear, and those games never set them
         out     (0xbf), a
         ld      a, #0xc0
         out     (0xbf), a
@@ -937,7 +938,7 @@ go:     ld      a, #0x02
         xor     a
 1$:     out     (0xbe), a
         djnz    1$
-        ld      hl, #tmspal
+        ld      hl, (IO_PAL)
         ld      bc, #0x10be
         otir
 2$:     ld      a, (IO_FLAGS)
@@ -962,6 +963,4 @@ go:     ld      a, #0x02
         ld      (0xc000), a
         jp      0x0000
 
-tmspal: .db     0x00, 0x00, 0x08, 0x0c, 0x20, 0x30, 0x02, 0x3c   ; as 16 cores do TMS9918 como o sistema original as usa
-        .db     0x02, 0x03, 0x0a, 0x0f, 0x08, 0x33, 0x2a, 0x3f
 drvend:

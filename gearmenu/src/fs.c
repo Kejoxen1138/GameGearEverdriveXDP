@@ -447,10 +447,24 @@ u32 fs_game_size(void) { return g_size; }
 #define RAM_MAX 40
 static u8 cheats_build(void);
 
+/* A Game Gear has no fixed colours for the graphics modes of the SG-1000, and those games never set any, so the driver
+   does it at the start (%00BBGGRR). In RAM, because the driver replaces this ROM. */
+static u8 colours[16];
+static void set_colours(u8 sg) {
+    static const u8 tab[2][16] = {
+        /* .sms: what a Master System shows in these modes (smspower.org/Development/Palette) */
+        {0x00, 0x00, 0x08, 0x0C, 0x10, 0x30, 0x01, 0x3C, 0x02, 0x03, 0x05, 0x0F, 0x04, 0x33, 0x15, 0x3F},
+        /* .sg: close to the SG-1000's own colours, and all of them different */
+        {0x00, 0x00, 0x18, 0x1D, 0x34, 0x35, 0x16, 0x3D, 0x17, 0x2B, 0x1A, 0x2F, 0x08, 0x26, 0x2A, 0x3F}};
+    u8 i;
+    for (i = 0; i < 16; i++) colours[i] = tab[sg][i];
+    IO_PAL = (u16)colours;
+}
+
 u8 fs_prepare(void) {
     u8 nfrag, skip, nblk;
     u16 nsect, lo, hi;
-    IO_FLAGS = g_type == FT_GG ? 0 : 0x40;
+    IO_FLAGS = g_type == FT_GG ? 0 : 0x40; set_colours(g_type == FT_SG);
     if (demo) return 0;
     if (!g_size || g_size > 0x100200) return FE_BIG;
     nsect = (u16)((g_size + 511) >> 9);
@@ -538,7 +552,7 @@ u8 fs_resume(void) {
     fram(FRAM_P1, 0x8200, (u16)r, 3);
     fram(FRAM_P1, 0x8000, (u16)n, 1);
     if (r[1] != 0x55 || r[2] != 0xAA || !n[0]) return 1;
-    IO_FLAGS = r[0] & 0x48;
+    IO_FLAGS = r[0] & 0x48; set_colours(0);
     drv_call(DRV_GO);
     return 1;
 }
