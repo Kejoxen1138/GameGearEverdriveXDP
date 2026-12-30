@@ -21,9 +21,7 @@ assert top <= 0x7F00, 'código passou de 0x7F00 (%04X)' % top
 rom[0x7F00], rom[0x7F01] = 0x47, 0x4D               # sonda: num emulador comum lê-se isto em 0x7F00/0x7F01
 extra = b''.join((lambda d: d.ljust(-(-len(d) // 0x4000) * 0x4000, b'\xff'))(Path(p).read_bytes()) for p in sys.argv[3:])
 rom = bytearray(bytes(rom) + extra)
-if bank7:                                            # página 7: dados constantes (BANK7 no Makefile)
-    assert len(rom) <= 7 * 0x4000, 'as páginas extras invadem a página 7'
-    rom += b'\xff' * (7 * 0x4000 - len(rom)) + bank7.ljust(0x4000, b'\xff')
+if bank7: rom[0x8000:0x8000] = bank7.ljust(0x4000, b'\xff')      # page 2: constant data (BANK7 in the Makefile)
 size = len(rom)
 code = {0x8000: 0xC, 0x10000: 0xE, 0x20000: 0xF, 0x40000: 0x0, 0x80000: 0x1, 0x100000: 0x2}
 while size not in code: rom += b'\xff' * 0x4000; size = len(rom)
@@ -33,5 +31,5 @@ rom[0x7FFC:0x7FFF] = b'\x00\x00\x00'
 rom[0x7FFF] = 0x70 | code[size]                      # Game Gear internacional
 rom[0x7FFA:0x7FFC] = struct.pack('<H', (sum(rom[:0x7FF0]) + sum(rom[0x8000:])) & 0xFFFF)
 Path(sys.argv[2]).write_bytes(rom)
-print('gearmenu.gg: %d KB, código até %04X (%d bytes livres); página 7: %d bytes (%d livres)'
+print('gearmenu.gg: %d KB, código até %04X (%d bytes livres); página 2: %d bytes (%d livres)'
       % (size // 1024, top, 0x7F00 - top, len(bank7), 0x4000 - len(bank7)))

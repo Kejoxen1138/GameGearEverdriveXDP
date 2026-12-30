@@ -27,7 +27,7 @@ if __name__ == '__main__':
         for _ in range(n): s.buttons(k); fr(4); s.buttons(''); fr(10)
     def scr(): return ' / '.join(r.strip() for r in s.text(base=0) if r.strip(' .'))
     fr(220); root = scr()
-    t = 'GEAR MENU' in root and 'Game Gear' in root and s.area[:2] == [0, 0] and s.bank[:2] == [4, 5]
+    t = 'GGEDXDP' in root and 'Game Gear' in root and s.area[:2] == [0, 0] and s.bank[:2] == [4, 5]
     print('1. parte no menu como sistema:', 'OK' if t else 'FALHOU', '|', root[:60]); ok &= t
     tap('1'); fr(90); tap('D', 2); tap('1'); fr(60); tap('1'); fr(20)
     while s.frames < 4000 and not launched(s): fr(20)
@@ -37,10 +37,10 @@ if __name__ == '__main__':
     print('2. carga: flash == arquivo %s | registro %s | disparo %s | sistema intacto %s | alertas %s' %
           (bytes(s.flash[:size]) == game, rec, last_launch(s) == LAUNCH, hashlib.sha1(s.sysflash).hexdigest() == sys0, s.fatal[:1])); ok &= t
     s2 = sim.Sim(bytes(s.flash), work, os_image=mso); s2.sram = s.sram; s = s2          # desliga e liga: flash e FRAM ficam
-    fr(220); root = scr(); t = 'GEAR MENU' in root
+    fr(220); root = scr(); t = 'GGEDXDP' in root
     tap('S'); fr(30); tap('D', 2); tap('1'); fr(40)
     while s.frames < 600 and not launched(s): fr(10)
     t &= launched(s) and s.programmed == 0 and not s.erased and last_launch(s) == LAUNCH and not s.fatal and bytes(s.flash[:size]) == game
-    print('3. religado: menu de volta %s | "Jogo na flash" disparou %s | nada regravado %s' % ('GEAR MENU' in root, launched(s), s.programmed == 0 and not s.erased)); ok &= t
+    print('3. religado: menu de volta %s | "Jogo na flash" disparou %s | nada regravado %s' % ('GGEDXDP' in root, launched(s), s.programmed == 0 and not s.erased)); ok &= t
     os.remove(work)
     print('RESULTADO:', 'OK' if ok else 'FALHOU'); sys.exit(0 if ok else 1)

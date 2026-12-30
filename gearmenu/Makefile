@@ -28,7 +28,7 @@ build/drv.bin: src/drv.s
 build/drvglue.rel: src/drvglue.s build/drv.bin
 	$(AS) -g -o $@ $<
 
-build/assets.c: tools/gfx.py assets/font.bin
+build/assets.c: tools/gfx.py tools/logo.py assets/font.bin
 	@mkdir -p build
 	$(PY) tools/gfx.py $@
 
@@ -42,22 +42,12 @@ build/%.rel: src/%.c $(wildcard src/*.h)
 build/gearmenu.ihx: $(OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(OBJ)
 
-# Abertura: se local.mk apontar SONIC_ROM para a ROM do Sonic de Game Gear do usuário, grava a tela SEGA dela
-# (tools/intro_sonic.py); senão usa a abertura sintetizada (tools/intro.py). A ROM nunca entra no repositório.
 -include local.mk
-ifneq ($(wildcard $(SONIC_ROM)),)
-build/intro_player.bin: tools/intro_sonic.py tools/sim.py local.mk
-	@mkdir -p build
-	$(PY) tools/intro_sonic.py "$(SONIC_ROM)" build/intro_player.bin build/intro_pcm.bin
-else
-build/intro_player.bin: tools/intro.py
-	@mkdir -p build
-	$(PY) tools/intro.py build/intro_player.bin build/intro_pcm.bin
-endif
 
-# páginas do ROM: 0-1 código, 2 player da abertura, 3-6 PCM da abertura
-build/gearmenu.gg: build/gearmenu.ihx tools/mkrom.py build/intro_player.bin
-	$(PY) tools/mkrom.py build/gearmenu.ihx $@ build/intro_player.bin build/intro_pcm.bin
+# ROM pages: 0-1 code, 2 constant data and extra screens (area BANK7). 64 KB, so the stock menu loads it quickly.
+build/gearmenu.gg: build/gearmenu.ihx tools/mkrom.py
+	$(PY) tools/mkrom.py build/gearmenu.ihx $@
+	cp $@ build/ggedxdp.gg
 
 # prepara o cartão montado: firmware na raiz, .srm que faltam e pacote de capas
 card: build/gearmenu.gg
@@ -93,6 +83,7 @@ test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img
 	$(PY) tools/test_cartao.py build/cartaotest
 	$(PY) tools/test_sort.py build/gearmenu.gg build/sorttest
 	$(PY) tools/test_os.py build/gearmenu.mso build/card.img
+	$(PY) tools/test_xdp.py build/gearmenu.gg build/card.img
 	@if [ -n "$(SONIC_ROM)" ] && [ -e "$(SONIC_ROM)" ]; then $(PY) tools/test_intro.py build/gearmenu.gg "$(SONIC_ROM)" | tail -4; \
 	 else echo "test_intro: pulado (sem SONIC_ROM)"; fi
 	@if [ -e ref/os-v9.mso ] && [ -e ref/os-v8.mso ]; then $(MAKE) test-install; else echo "test_install: pulado (sem ref/os-v9.mso e ref/os-v8.mso)"; fi

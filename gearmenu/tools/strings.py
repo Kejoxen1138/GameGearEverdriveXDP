@@ -27,7 +27,6 @@ STR = [   # (id, português, inglês, espanhol)
     ('S_BACK', '2:VOLTAR', '2:BACK', '2:ATRAS'),
     ('S_THEME', 'Tema', 'Theme', 'Tema'),
     ('S_LANG', 'Idioma', 'Language', 'Idioma'),
-    ('S_INTRO', 'Abertura', 'Intro', 'Intro'),
     ('S_RECENT', 'Recentes', 'Recent', 'Recientes'),
     ('S_FAV', 'Favoritos', 'Favourites', 'Favoritos'),
     ('S_STORE', 'Guardar save', 'Store save', 'Guardar partida'),
@@ -43,9 +42,10 @@ STR = [   # (id, português, inglês, espanhol)
     ('S_MENU', 'MENU', 'MENU', 'MENU'),
     ('S_STORED', 'Save guardado', 'Save stored', 'Partida guardada'),
     ('S_NOSAVE', 'Sem save a guardar', 'No save to store', 'Nada que guardar'),
-    ('S_AB1', 'Firmware livre para', 'Free firmware for', 'Firmware libre para'),
-    ('S_AB2', 'Flash Gear / EDGG', 'Flash Gear / EDGG', 'Flash Gear / EDGG'),
+    ('S_AB1', 'por Matt Pearson', 'by Matt Pearson', 'por Matt Pearson'),
+    ('S_AB2', 'Base: Gear Menu', 'Based on Gear Menu', 'Base: Gear Menu'),
     ('S_AB3', 'por Hudson Brendon', 'by Hudson Brendon', 'por Hudson Brendon'),
+    ('S_AB4', 'EverDrive: Krikzz', 'EverDrive: Krikzz', 'EverDrive: Krikzz'),
     ('S_MHINT', '<>:MUDA 1:OK 2:SAI', '<>:SET 1:OK 2:EXIT', '<>:CAMBIA 1:OK 2:SAL'),
     ('S_STOREFAIL', 'Falha ao guardar', 'Could not store', 'Error al guardar'),
     ('S_FOLDER', 'pasta', 'folder', 'carpeta'),
@@ -89,6 +89,12 @@ STR = [   # (id, português, inglês, espanhol)
     ('S_DESCUP', 'Cima: descricao', 'Up: description', 'Arriba: descripcion'),
     ('S_DESCHINT', '^v:ROLA    2:VOLTAR', '^v:SCROLL     2:BACK', '^v:MUEVE   2:ATRAS'),
     ('S_PLAYED', 'Jogado ', 'Played ', 'Jugado '),
+    ('S_CARTINFO', 'Cartucho', 'Cartridge info', 'Cartucho'),
+    ('S_NOCART', 'Sem cartucho', 'No EverDrive found', 'Sin cartucho'),
+    ('S_UNSUP1', 'NAO COMPATIVEL', 'NOT SUPPORTED', 'NO COMPATIBLE'),
+    ('S_UNSUP2', 'Memoria de save', 'This cartridge has', 'Memoria de partida'),
+    ('S_UNSUP3', 'diferente.', 'other save memory.', 'diferente.'),
+    ('S_UNSUP4', 'Nada foi alterado.', 'Nothing was changed.', 'Nada ha cambiado.'),
 ]
 
 

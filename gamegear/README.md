@@ -1,6 +1,6 @@
 # Game Gear work
 
-There is no Game Gear menu here yet. This folder has the parts that do not need the console: a cheat list and the tool that matches it to your ROMs.
+A cheat list and the tool that matches it to your ROMs. The menu itself is in [`gearmenu`](../gearmenu/README.md).
 
 ## Try it
 
@@ -10,7 +10,9 @@ You need Python 3.10 or later. On Windows, type `py` instead of `python` if `pyt
 python gamegear/tools/make_gg_card.py "path/to/your/Game Gear ROMs"
 ```
 
-It makes a folder called `gg-card`. Open `report.txt` in it to see which cheats fit your ROMs and why others were left out. Your ROMs are only read. Do not copy the folder to an SD card yet, because no menu uses it.
+It makes a folder called `gg-card`. Open `report.txt` in it to see which cheats fit your ROMs and why others were left out. Your ROMs are only read. `GEARMENU/cheats.gmc` is the file the menu reads from the root of the SD card. It has been tested in a simulator only.
+
+The menu holds 16 cheats per game. The report marks any that did not fit.
 
 ## Cheat list
 

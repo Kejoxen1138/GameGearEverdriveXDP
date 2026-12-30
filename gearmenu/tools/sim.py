@@ -177,7 +177,7 @@ def clone(src, dst):
 class Sim:
     """Console + fita. A flash de jogo (1 MB) começa com o ROM dado, como se o sistema original
     o tivesse carregado "como jogo". cart=False simula um emulador comum (sem os registradores)."""
-    def __init__(self, rom, sd_path, sram_fill=0x00, cart=True, os_image=None):
+    def __init__(self, rom, sd_path, sram_fill=0x00, cart=True, os_image=None, save_pages=2):
         """os_image: sistema de 32 KB nas páginas 04-05 da área de sistema; o console parte dele (como depois de
         um "Update OS") e `rom`, se dado, é o que está na área de jogo."""
         self.flash = bytearray((rom or b'').ljust(0x100000, b'\xff'))      # área de jogo
@@ -186,7 +186,8 @@ class Sim:
         if self.os_mode: self.sysflash[0x10000:0x18000] = os_image.ljust(0x8000, b'\xff')[:0x8000]
         self.allow_sys = False              # gravar na área de sistema só quando o teste pede (atualização de sistema)
         self.npages = 64 if cart else max(1, -(-len(rom) // 0x4000))
-        self.cart = cart
+        self.cart = cart; self.cpld = 3
+        self.save_pages = save_pages        # 1: both page numbers reach the same memory; 0: no save memory
         self.m = m = z80.Z80Machine()
         self.mem = m.memory
         self.bank = [4, 5, 2] if self.os_mode else [0, 1, 2]     # página em cada slot
@@ -207,7 +208,7 @@ class Sim:
         for slot in range(3): self.map_slot(slot)
         m.mark_addrs(0x0000, 0xC000, m.WRITE_MARK)
         m.mark_addrs(0xE000, 0x2000, m.WRITE_MARK)
-        m.mark_addrs(0x7F00, 2, m.READ_MARK)
+        m.mark_addrs(0x7F00, 4, m.READ_MARK)
         m.mark_addrs(0xFFF8, 2, m.READ_MARK)
         m.set_read_callback(self.rd); m.set_write_callback(self.wr)
         self.stack_lo = None; self.stack_min = 0xDFF0
@@ -227,7 +228,7 @@ class Sim:
 
     def set_fffc(self, v):
         if self.page is not None: self.sram[self.page][:] = self.mem[0x8000:0xC000]
-        self.page = ((v >> 2) & 1) if v & 8 else None
+        self.page = ((v >> 2) & 1 if self.save_pages == 2 else 0) if v & 8 and self.save_pages else None
         if self.regs_on: self.area[2] = v & 2            # jogos travados escrevem FFFC=0x08 para o save: a área não muda
         self.map_slot(2)
 
@@ -235,6 +236,7 @@ class Sim:
         if not self.cart: return self.mem[a]
         if a == 0x7F00: return self.spi if self.regs_on else self.mem[a]
         if a == 0x7F01: return 0x00 if self.regs_on else self.mem[a]
+        if a == 0x7F03: return self.cpld if self.regs_on else self.mem[a]
         if a == 0xFFF8: return self.cfg
         return self.mem[a]
 

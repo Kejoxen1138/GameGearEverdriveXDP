@@ -2,7 +2,7 @@
         .module drvglue
         .globl  _drv_install
         .globl  _drv_call
-        .globl  _intro_play
+        .globl  _cart_id
 
         .area   _CODE
 _drv_install::
@@ -26,16 +26,34 @@ _drv_call::                             ; A = nº da entrada
         ret
 jphl:   jp      (hl)
 
-;; abertura: o player fica na página 2 do ROM (slot 2, 0x8000) e começa com DI (0xF3).
-;; Roda com interrupções desligadas, usa o slot 1 para as páginas de PCM e o devolve na saída.
-_intro_play::
-        ld      a, (0x8000)
-        cp      #0xf3
-        ret     nz
+;; reads the cartridge's status and CPLD version. With the registers on, 0x7F00-0x7FFF stops being ROM, so this runs
+;; from RAM (the sector buffer), then the driver's probe locks the cartridge again and puts the pages back.
+_cart_id::
         di
-        call    0x8000
+        ld      hl, #cid
+        ld      de, #0xc800
+        ld      bc, #cid_end - cid
+        ldir
+        call    0xc800
+        push    hl
+        call    0xc100                  ; d_probe
+        pop     hl
+        ld      (0xc01e), hl
         ei
         ret
+cid:    ld      hl, #0xfff9
+        ld      (hl), #0
+        ld      (hl), #0x52             ; 'R'
+        ld      (hl), #0x45             ; 'E'
+        ld      (hl), #0x4e             ; 'N'
+        dec     hl
+        ld      (hl), #0x01
+        ld      a, (0x7f01)
+        ld      l, a
+        ld      a, (0x7f03)
+        ld      h, a
+        ret
+cid_end:
 
 drv_blob:
         .incbin "build/drv.bin"

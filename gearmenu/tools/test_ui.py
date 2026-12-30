@@ -55,7 +55,7 @@ if __name__ == '__main__':
     for k in 'RRRRLL': combo(k); seq.append(sel()[:3])
     check(3, 'pulo por letra (2 + lado)', seq == ['Col', 'Hoo', 'Shi', 'Ala', 'Shi', 'Hoo'], seq)
     tap('2'); fr(120)
-    check(4, 'botão 2 sozinho ainda volta uma pasta', 'GEAR MENU' in scr() and 'Master Syst' in scr(), scr()[:60])
+    check(4, 'botão 2 sozinho ainda volta uma pasta', 'GGEDXDP' in scr() and 'Master Syst' in scr(), scr()[:60])
 
     # ---- favoritos: 22, com rolagem
     def favs(s):

@@ -23,6 +23,7 @@ extern u16 fs_n;                /* entradas da pasta atual (pastas primeiro, dep
 extern u8 fs_depth;
 extern u8 demo;                 /* 1 = sem a fita (emulador comum): árvore de demonstração */
 
+u8 fs_ram_ok(void);              /* 0 = no save memory, or only one page of it; nothing is left changed */
 u8 fs_mount(void);
 void fs_list(void);
 u8 fs_type(u16 i);

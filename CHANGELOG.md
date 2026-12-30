@@ -1,7 +1,9 @@
 # Changelog
 
 ## GameGearEverdrive XDP — project started
-- New repository, started from TurboEverdriveXDP v28 with its history. No Game Gear firmware yet.
+- New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.1-dev: Game Gear menu based on Gear Menu 0.5, in English, with cartridge info and a save-memory check. Simulator only.
+- Game Gear cheat list from the Libretro database, and `make_gg_card.py` to match it to your ROMs.
 - The entries below are for the PC Engine firmware.
 
 ## EN v28 — longer startup screen, reported working on hardware

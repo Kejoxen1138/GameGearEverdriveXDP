@@ -1,3 +1,21 @@
+# GGEDXDP menu
+
+This folder is [Gear Menu](https://github.com/hudsonbrendon/gearmenu) 0.5 by **Hudson Brendon** (MIT, see [LICENSE](LICENSE)), changed for GameGearEverdrive XDP:
+
+- English on first start, with the GGEDXDP name and logo.
+- **Cartridge info** in the menu shows the CPLD version, status byte and SD card type, for reports from testers.
+- It stops before saving anything if the cartridge does not have the two save-memory pages it needs.
+- A cheat that would not fit completely is skipped, never applied in part.
+- The intro was removed. The file is 64 KB instead of 128 KB, so the stock menu has less to load.
+
+**No version with these changes has run on a real cartridge.** `make` builds `build/ggedxdp.gg`. It runs like a game and does not replace the cartridge's OS. The 32 KB `gearmenu.mso` variant does replace it: do not install that one.
+
+Do not run `tools/cartao.py` on a card you care about: by default it moves other versions of your games off the card. For cheats, use [`gamegear/tools/make_gg_card.py`](../gamegear/README.md).
+
+Gear Menu's own README follows. Its intro, releases and hardware reports are about Gear Menu, not this version.
+
+---
+
 <p align="center"><img src="docs/logo.png" width="360" alt="Gear Menu"></p>
 
 <p align="center"><b>An open game menu for the Game Gear flash cartridge (EverDrive GG / Flash Gear clones):

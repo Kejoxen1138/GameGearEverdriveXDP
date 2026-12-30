@@ -99,8 +99,19 @@ class Card(unittest.TestCase):
             for g in got:
                 self.assertEqual([c['edits'] for c in g['cheats']], [[{'offset': 0x4D1, 'old': 0x32, 'new': 0x3A}]])
                 self.assertEqual([b[0] for b in g['left_out']], ['Wrong byte'])
+            pack = (t / 'out/GEARMENU/cheats.gmc').read_bytes()
+            self.assertEqual((pack[:5], pack[8:10], len(pack)), (b'GMCH\2', b'\2\0', 512 * 6))
+            self.assertEqual(pack[1024:1024 + 28], b'\1' + b'Fits'.ljust(21, b'\0') + bytes([1, 0xD1, 4, 0x3A, 0x32, 1]))
             self.assertIn('made for another release', text); self.assertIn('Without cheats: 2', text)
             self.assertEqual({n: (roms / n).read_bytes() for n in files}, files)
+
+    def test_menu_limits(self):
+        c = [{'name': 'n%d' % i, 'codes': ['3A4-D1F-2A2'] * (9 if i == 0 else 1), 'match': 'title' if i < 5 else 'exact', 'edits': []}
+             for i in range(25)]
+        got = card.menu_cheats(c)
+        self.assertEqual([x['name'] for x in got], ['n%d' % i for i in range(5, 21)])
+        same = [{'file': '%s/A.gg' % d, 'cheats': [x]} for d, x in zip('ab', got)]
+        with self.assertRaisesRegex(ValueError, 'share the name'): card.cheat_file(same)
 
 
 if __name__ == '__main__':

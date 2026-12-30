@@ -15,10 +15,13 @@ LETTERS = {                              # (largura, caminhos); o que passa da l
     'R': (24, [[(L, 36), (L, T), (16, T), (16, M), (L, M)], [(12, M), (R, M), (R, 36)]]),
     'M': (32, [[(L, 36), (L, T), (28, T), (28, 36)], [(16, T), (16, 36)]]),
     'N': (24, [[(L, 36), (L, T), (R, T), (R, 36)]]),
+    'D': (24, [[(L, T), (13, T), (R, T + 7), (R, B - 7), (13, B), (L, B), (L, T)]]),
+    'P': (24, [[(L, 36), (L, T), (R, T), (R, M + 2), (L, M + 2)]]),
+    'X': (24, [[(L, -4), (L, 5), (R, 27), (R, 36)], [(R, -4), (R, 5), (L, 27), (L, 36)]]),
     'U': (24, [[(L, 0), (L, B), (R, B), (R, 0)]]),
 }
 GAP, LINE = 3, 40                        # entre letras; distância entre as duas linhas
-WORDS = ('GEAR', 'MENU')
+WORDS = ('GGED', 'XDP')
 
 def width(word): return sum(LETTERS[c][0] for c in word) + GAP * (len(word) - 1)
 BW = -(-max(width(w) for w in WORDS) // 16) * 16        # bloco com número par de tiles: centra na janela de 20

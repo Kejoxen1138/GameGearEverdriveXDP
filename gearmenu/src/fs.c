@@ -51,6 +51,23 @@ static void fram(u8 page, u16 src, u16 dst, u16 len) {
 
 void fs_fram(u8 page, u16 src, u16 dst, u16 len) { if (!demo) fram(page, src, dst, len); }
 
+/* The menu keeps its data in save page 1 and the game's save is in page 0. On a cartridge with a single page the two would be
+   the same memory, so test the last byte of page 1 (unused, docs/hardware.md) and put it back. */
+u8 fs_ram_ok(void) {
+    static u8 a, b, t, r;
+    if (demo) return 1;
+    fram(FRAM_P0, 0xBFFF, (u16)&a, 1);
+    fram(FRAM_P1, 0xBFFF, (u16)&b, 1);
+    t = ~b;
+    fram(FRAM_P1, (u16)&t, 0xBFFF, 1);
+    fram(FRAM_P1, 0xBFFF, (u16)&r, 1);
+    t = r == t;
+    fram(FRAM_P0, 0xBFFF, (u16)&r, 1);
+    if (r != a) t = 0;
+    fram(FRAM_P1, (u16)&b, 0xBFFF, 1);
+    return t;
+}
+
 static u16 d_si = 0xFFFF;               /* setor do diretório que está em SECBUF (0xFFFF = nenhum) */
 
 static u8 rd(u32 lba) {
@@ -213,7 +230,7 @@ void fs_list(void) {
             }
             if (!(e[11] & 0x0E) && e[0] != '.') {
                 type = (e[11] & 0x10) ? FT_DIR : ext_type(e);
-                if (!fs_depth && (eq8(e, "SAVE       ") || eq8(e, "GEARMENUGG ") || eq8(e, "GEARMENU   ") ||
+                if (!fs_depth && (eq8(e, "SAVE       ") || eq8(e, "GGEDXDP GG ") || eq8(e, "GEARMENUGG ") || eq8(e, "GEARMENU   ") ||
                                   eq8(e, "SYSTEM~1   "))) type = FT_NONE;
                 if (type != FT_NONE) {
                     if (!have) { k[0] = e[0]; k[1] = e[1]; k[2] = e[2]; }
@@ -1066,7 +1083,8 @@ static u8 cheats_build(void) {                          /* tabela de correções
     for (i = 0; i < n; i++) {
         if (!(fs_cheat_mask & ((u16)1 << i))) continue;
         c = (const u8 *)fs_cheat_name(i) + 21;
-        for (j = *c++; j && k < CH_MAX; j--, c += 5) {
+        if (k + *c > CH_MAX) continue;              /* never apply part of a cheat */
+        for (j = *c++; j; j--, c += 5) {
             addr = *(u16 *)c;
             if (addr >= 0xC000) continue;               /* RAM: não é correção de ROM */
             t = cht_tab + k * 7;

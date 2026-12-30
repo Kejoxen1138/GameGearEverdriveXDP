@@ -12,7 +12,8 @@
 #define LIST_START 0xFFFE
 typedef void (*item_fn)(u16 i);
 
-extern u8 theme, lang, intro, nmlen;
+#define LANG_EN 1
+extern u8 theme, lang, nmlen;
 extern char nm[82], tmp[82];
 extern char cache[ROWS][20];
 /* buffers só do menu na sobra do bloco de E/S do driver (0xC040-0xC0FF; mapa em hw.h), longe da pilha */

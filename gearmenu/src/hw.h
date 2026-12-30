@@ -63,7 +63,7 @@ __sfr __at 0x7F PSG_PORT;
 #define FRAM_P1 0x0C
 
 void drv_install(void);
-void intro_play(void);         /* abertura (se o ROM a traz) */
+void cart_id(void);             /* IO_PROBE0 = status (0x7F01), IO_PROBE1 = CPLD version (0x7F03); uses SECBUF */
 void drv_call(u8 n);            /* desliga interrupções, chama a entrada n, religa */
 
 #endif

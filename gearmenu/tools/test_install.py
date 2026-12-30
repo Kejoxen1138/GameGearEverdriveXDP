@@ -41,7 +41,7 @@ if __name__ == '__main__':
     fr(400)
     gm = ' / '.join(osrows(s)) if volta else ' / '.join(r.strip() for r in s.text(base=0) if r.strip(' .'))
     ok = bytes(s.sysflash[0x10000:0x18000]) == mso and bytes(s.sysflash[:0x10000]) == boot0 and s.syserased == [0x10000] \
-        and ('page:' if volta else 'GEAR MENU') in gm and not s.fatal
+        and ('page:' if volta else 'GGEDXDP') in gm and not s.fatal
     print('área de sistema 04-05 == arquivo: %s | boot/reserva (00-03) intactos: %s | setores de sistema apagados: %s'
           % (bytes(s.sysflash[0x10000:0x18000]) == mso, bytes(s.sysflash[:0x10000]) == boot0, ['%05X' % x for x in s.syserased]))
     print('bytes gravados no sistema: %d | alertas: %s | tela depois de reiniciar: %s' % (getattr(s, 'sysprog', 0), s.fatal[:2], gm[:70]))

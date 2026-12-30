@@ -4,9 +4,9 @@
 #include "ui.h"
 #include "menu.h"
 
-#define VERSION "0.5"
+#define VERSION "0.1-dev"
 
-u8 theme, lang, intro;
+u8 theme, lang;
 static u8 cth[44], n_custom, mounted;           /* tema do cartão em uso: nome (12) + 16 cores */
 static u8 hold2;                                /* botão 2: 1 = apertado, 2 = já serviu de atalho (2 + lado = letra) */
 static u16 cur, top;
@@ -74,7 +74,7 @@ static void cfg_load(void) {
     for (i = 0; i < 7; i++) x ^= cfg[i];
     if (cfg[0] != 'G' || cfg[1] != 'M' || cfg[7] != x) return;
     if (cfg[3] < N_THEMES + 8) theme = cfg[3];  /* os do cartão são conferidos depois de montar */
-    lang = cfg[4] < N_LANG ? cfg[4] : 0; intro = cfg[5] & 1; snd_on = !(cfg[6] & 1);
+    lang = cfg[4] < N_LANG ? cfg[4] : LANG_EN; snd_on = !(cfg[6] & 1);
 #ifdef FULL
     music_on = !(cfg[6] & 2);
 #endif
@@ -82,7 +82,7 @@ static void cfg_load(void) {
 
 static void cfg_save(void) {
     u8 i, x = 0xA5;
-    cfg[0] = 'G'; cfg[1] = 'M'; cfg[2] = 1; cfg[3] = theme; cfg[4] = lang; cfg[5] = intro; cfg[6] = !snd_on;
+    cfg[0] = 'G'; cfg[1] = 'M'; cfg[2] = 1; cfg[3] = theme; cfg[4] = lang; cfg[5] = 0; cfg[6] = !snd_on;
 #ifdef FULL
     if (!music_on) cfg[6] |= 2;
 #endif
@@ -153,7 +153,7 @@ void not_found(void) { center(16, T(S_NOTFOUND), A_ACC); wait_key(K_1 | K_2); }
 static void bars(void) {
     fill(0, 0, 20, A_BAR);
     if (fs_depth) txtn(1, 0, fs_title(), 18, A_BAR);
-    else txt(1, 0, "GEAR MENU", A_BAR);
+    else txt(1, 0, "GGEDXDP", A_BAR);
     if (demo) txt(15, 0, T(S_DEMOTAG), A_BAR | A_ACC);
     fill(0, 17, 20, A_BAR);
     txt(0, 17, T(fs_depth ? S_HINT : S_HINT_ROOT), A_BAR);
@@ -434,7 +434,7 @@ static void slots_screen(u8 base, u8 count, u8 title) {     /* recentes (0, 8) o
 /* ------------------------------------------------------------------ menu rápido */
 #ifdef FULL
 #define M_ROWS 13
-static const u8 menu_ids[M_ROWS] = {S_THEME, S_LANG, S_INTRO, S_RECENT, S_FAV, S_SEARCH, S_COLL, S_RANDOM, S_STORE, S_CARD,
+static const u8 menu_ids[M_ROWS] = {S_THEME, S_LANG, S_CARTINFO, S_RECENT, S_FAV, S_SEARCH, S_COLL, S_RANDOM, S_STORE, S_CARD,
                                     S_SOUND, S_MUSIC, S_ABOUT};
 #else
 #define M_ROWS 9                                /* como sistema: no lugar da abertura, o jogo já gravado */
@@ -446,11 +446,35 @@ static void about(void) {
     cls();
     logo_draw(1);                               /* nas cores do tema (texto e apagado) */
     center(11, "v" VERSION, A_DIM);
-    message(12, S_AB1); message(13, S_AB2);
-    center(15, T(S_AB3), A_ACC);
+    center(12, T(S_AB1), A_ACC); message(13, S_AB2); message(14, S_AB3); message(15, S_AB4);
     center(17, T(S_BACK), A_BAR);
     wait_key(K_2 | K_1);
 }
+
+#ifdef FULL
+/* what a tester needs to report about a cartridge; reads registers only */
+static void cart_row(u8 y, const char *label, const char *v) { txt(1, y, label, A_DIM); txt(19 - slen(v), y, v, 0); }
+
+static void hex2(u8 v, char *p) {
+    static const char dig[] = "0123456789ABCDEF";
+    p[0] = dig[v >> 4]; p[1] = dig[v & 15]; p[2] = 0;
+}
+
+static void cart_screen(void) {
+    cls();
+    fill(0, 0, 20, A_BAR); center(0, T(S_CARTINFO), A_BAR);
+    cart_row(3, "GGEDXDP", VERSION);
+    if (demo) center(6, T(S_NOCART), A_ACC);
+    else {
+        cart_id();
+        hex2(IO_PROBE1, tmp); cart_row(5, "CPLD", tmp);
+        hex2(IO_PROBE0, tmp); cart_row(6, "STATUS", tmp);
+        cart_row(8, T(S_CARD), fs_info(0) ? "SDHC" : "SD");
+    }
+    fill(0, 17, 20, A_BAR); center(17, T(S_BACK), A_BAR);
+    wait_key(K_2 | K_1);
+}
+#endif
 
 static void menu_row(u8 r, u8 sel) {
     u8 y = 2 + r, id = menu_ids[r], attr = r == sel ? A_BAR : 0, n;
@@ -460,7 +484,6 @@ static void menu_row(u8 r, u8 sel) {
     txt(1, y, T(id), attr);
     if (id == S_THEME) v = theme_name();
     else if (id == S_LANG) v = T(S_LANGNAME);
-    else if (id == S_INTRO) v = T(intro ? S_YES : S_NO);
     else if (id == S_SOUND) v = T(snd_on ? S_YES : S_NO);
 #ifdef FULL
     else if (id == S_MUSIC) v = T(music_on ? S_YES : S_NO);
@@ -504,8 +527,7 @@ static void quick_menu(void) {
         } else if (id == S_LANG) {
             lang = (k & K_LEFT) ? (lang ? lang - 1 : N_LANG - 1) : (lang + 1 < N_LANG ? lang + 1 : 0);
             dirty = 1; menu_draw(sel);
-        } else if (id == S_INTRO) { intro ^= 1; dirty = 1; }
-        else if (id == S_SOUND) { snd_on ^= 1; dirty = 1; }
+        } else if (id == S_SOUND) { snd_on ^= 1; dirty = 1; }
 #ifdef FULL
         else if (id == S_MUSIC) { music_on ^= 1; dirty = 1; if (music_on) music_start(); else music_stop(); }
 #endif
@@ -521,6 +543,7 @@ static void quick_menu(void) {
 #ifdef FULL
         else if (id == S_COLL) { colls_screen(); menu_draw(sel); }
         else if (id == S_SEARCH) { search_screen(); menu_draw(sel); }
+        else if (id == S_CARTINFO) { cart_screen(); menu_draw(sel); }
         else if (id == S_RANDOM) {
             if (fs_random()) center(M_MSG, T(S_NONE), A_ACC);
             else { game_screen(); menu_draw(sel); }
@@ -544,22 +567,21 @@ static void splash(void) {
 }
 
 void main(void) {
-    u8 e, k;
+    u8 e, k, ram_ok;
     drv_install();
-    theme = 0; lang = 0; intro = 1;
+    theme = 0; lang = LANG_EN;
     drv_call(DRV_PROBE);
     demo = IO_PROBE0 == PROBE0 && IO_PROBE1 == PROBE1;
-    fs_record_init();
-    fs_lists_init();
-    fs_cheat_init();
+    ram_ok = fs_ram_ok();                       /* before the first write that stays: a cartridge with other save memory is left alone */
+    if (ram_ok) {
+        fs_record_init();
+        fs_lists_init();
+        fs_cheat_init();
 #ifdef FULL
-    fs_play_init();
+        fs_play_init();
 #endif
-    cfg_load();
-#ifdef FULL
-    if (intro) intro_play();                    /* a abertura só existe na versão que roda como jogo */
-    *(volatile u8 *)0xFFFF = 7; IO_BANK = 7;    /* textos, fonte, logotipo e música ficam na página 7 do ROM (slot 2) */
-#endif
+        cfg_load();
+    }
     vdp_init();
     pal_set(splash_pal);
     vdp_on();
@@ -567,6 +589,10 @@ void main(void) {
     music_start();
 #endif
     splash();
+    if (!ram_ok) {
+        center(6, T(S_UNSUP1), A_ACC); center(8, T(S_UNSUP2), 0); center(9, T(S_UNSUP3), 0); center(11, T(S_UNSUP4), A_DIM);
+        for (;;) wait();
+    }
     for (;;) {
         cls();
         center(8, T(S_READING), A_DIM);
