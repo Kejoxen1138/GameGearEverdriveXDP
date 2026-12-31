@@ -365,6 +365,7 @@ class Sim:
         m, vdp = self.m, self.vdp
         if self.skip_splash and self.frames % 4 == 0 and self.frames > 20:
             asks = 'Press any button' in ' '.join(self.text() + self.text(base=0))
+            asks |= self.bank[2] == 3            # page 3 = the start screen's animation is running
             if asks: self.pad &= ~16; self.skip_splash = 'pressed'
             elif self.skip_splash == 'pressed': self.pad |= 16; self.skip_splash = False
         for self.line in range(262):

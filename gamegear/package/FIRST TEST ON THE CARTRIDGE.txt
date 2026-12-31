@@ -1,5 +1,5 @@
-FIRST TEST ON THE CARTRIDGE - GGEDXDP 0.9-dev
-=============================================
+FIRST TEST ON THE CARTRIDGE - GGEDXDP 0.10-dev
+==============================================
 
 This version has only run in emulators. Use a spare SD card with a few games,
 and keep your normal card out of the console until every step has passed.
@@ -17,8 +17,8 @@ BEFORE YOU START
 
 THE TEST, IN THIS ORDER (switch off before you take the card out)
  1. Start a game from the cartridge's own menu. It must run.
- 2. Switch off and on. Open ggedxdp.gg. The start screen shows the version, with
-    music. Press any button.
+ 2. Switch off and on. Open ggedxdp.gg. A blue blur draws the logo, then the version
+    appears, with music. Press any button.
  3. Press Start, choose Cartridge info and take a photo.
  4. Browse the folders. No garbled letters, and covers on the right games.
  5. Start the small game with no cheats on.

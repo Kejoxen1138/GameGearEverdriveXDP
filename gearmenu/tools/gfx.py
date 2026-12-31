@@ -1,4 +1,5 @@
-"""Gera build/assets.c: fonte e ícones como tiles do VDP (4 planos) e o logotipo (2 planos, tools/logo.py).
+"""Makes build/font.c (letters and icons as VDP tiles, 4 planes; in the code pages) and build/assets.c (the logo, 2 planes,
+tools/logo.py; in page 2).
 Cores dos tiles (índices na paleta): 0 fundo, 1 texto, 2 apagado, 3 destaque, 4-7 ícones."""
 import sys
 from pathlib import Path
@@ -33,6 +34,7 @@ font = (ROOT / 'assets/font.bin').read_bytes()
 gfx = b''.join(tile_bytes(ICONS[k]) for k in ('full', 'empty', 'folder', 'gg', 'sms', 'sg', 'up', 'down'))
 bt, bm = biglogo.tiles()
 assert len(bt) // 16 <= 128, 'logotipo grande não cabe nos tiles 320-447'
-out = '/* gerado por tools/gfx.py */\n' + carr('font_bin', font) + carr('gfx_tiles', gfx) + 'const unsigned int gfx_len = %d;\n' % len(gfx)
-out += carr('logo_tiles', bt) + carr('logo_map', bm) + 'const unsigned int logo_len = %d;\nconst unsigned char logo_w = %d, logo_h = %d;\n' % (len(bt), biglogo.BW // 8, biglogo.BH // 8)
-Path(sys.argv[1]).write_text(out)
+head = '/* made by tools/gfx.py */\n'
+font_c = head + carr('font_bin', font) + carr('gfx_tiles', gfx) + 'const unsigned int gfx_len = %d;\n' % len(gfx)
+out = head + carr('logo_tiles', bt) + carr('logo_map', bm) + 'const unsigned int logo_len = %d;\nconst unsigned char logo_w = %d, logo_h = %d;\n' % (len(bt), biglogo.BW // 8, biglogo.BH // 8)
+Path(sys.argv[1]).write_text(out); Path(sys.argv[1]).with_name('font.c').write_text(font_c)

@@ -22,7 +22,7 @@ if __name__ == '__main__':
         print('%s: %s %s' % (what, 'OK' if t else 'FAILED', extra)); ok &= bool(t)
 
     for fill in (0x00, 0xFF, 0x5A):                                  # a cartridge that never saw this menu
-        s = sim.Sim(rom, work, fill); game = bytes(s.sram[0]); s.skip_splash = False; fr(60)
+        s = sim.Sim(rom, work, fill); game = bytes(s.sram[0]); s.skip_splash = False; fr(120)
         if not fill: snap('splash')
         s.skip_splash = True; fr(160); t = scr()
         check('first start in English, save memory full of %02X' % fill,

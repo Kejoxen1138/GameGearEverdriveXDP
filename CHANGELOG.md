@@ -2,6 +2,9 @@
 
 ## GameGearEverdrive XDP — project started
 - New repository, started from TurboEverdriveXDP v28 with its history.
+- 0.10-dev, emulators only:
+  - New start screen: a blue blur shoots across and leaves GGED, then shoots back and leaves XDP. Each pass has a whoosh, and a light runs over the letters as the music starts. Any button ends it at any moment. With the menu's Music setting off, it is silent.
+  - New menu music: *Dash Uppercut*, in place of *Brightwork Junction*.
 - 0.9-dev, the first build meant for a real cartridge, so far emulators only:
   - New menu music: *Brightwork Junction*, in place of *Lanterns at the Depot*.
   - Instructions for a careful first test on a cartridge, `FIRST TEST ON THE CARTRIDGE.txt`.

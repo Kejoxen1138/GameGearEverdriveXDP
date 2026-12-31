@@ -70,11 +70,25 @@ void vdp_init(void) {
     __asm__("ei");
 }
 
+#ifdef FULL
+void vdp_font(u8 n) {                           /* puts back 4 tiles of the dim and accent letters and the icons (tiles 96-295); n = 0-49 */
+    const u8 *p; u8 i;
+    vdp_seek(0x4000 + 96 * 32 + (u16)n * 128);
+    if (n < 48) {
+        p = font_bin + (u16)(n % 24) * 32;
+        for (i = 32; i; i--, p++) { vdp_w2(n < 24 ? (u16)*p << 8 : *p | (u16)*p << 8); vdp_w2(0); }
+    } else {
+        p = gfx_tiles + (n - 48) * 128;
+        for (i = 64; i; i--, p += 2) vdp_w2(p[0] | (u16)p[1] << 8);
+    }
+}
+#endif
+
 u16 vdp_cell(u8 x, u8 y) { return 0x7800 + (((u16)(y + 3) << 6) | ((u16)(x + 6) << 1)); }
 
 #ifdef FULL
 static const u16 *cur_pal;                      /* paleta do tema na tela, para as transições */
-static u8 faded;                                /* 1 = cls() escureceu a tela; o próximo wait() a acende */
+u8 faded;                                /* 1 = cls() escureceu a tela; o próximo wait() a acende */
 #endif
 
 void pal_set(const u16 *pal) {
@@ -96,11 +110,11 @@ void fill(u8 x, u8 y, u8 n, u8 attr) {
 }
 
 #ifdef FULL
-static u16 dim(u16 c, u8 l) {                   /* cor com brilho l/4, canal a canal */
+u16 dim(u16 c, u8 l) {                   /* cor com brilho l/4, canal a canal */
     return ((c & 15) * l >> 2) | (((c >> 4 & 15) * l >> 2) << 4) | (((c >> 8 & 15) * l >> 2) << 8);
 }
 
-static void pal_level(u8 l) {                   /* só as 8 cores da tela e as 4 das barras: as 4-15 da paleta 1 são da capa */
+void pal_level(u8 l) {                   /* só as 8 cores da tela e as 4 das barras: as 4-15 da paleta 1 são da capa */
     u8 i;
     __asm__("halt");
     vdp_seek(0xC000); for (i = 0; i < 8; i++) vdp_w2(dim(cur_pal[i], l));

@@ -41,4 +41,33 @@ for b in 'UDLR12S':
             for _ in range(gap): s.frame(); gone += up(s)
         for _ in range(300): s.frame()
         check('%s %s' % (b, how), gone <= 8 and text(s) == quiet, (gone, text(s)))
+def start():
+    s = sim.Sim(rom, work); s.skip_splash = False
+    while s.bank[2] != 3: s.frame()
+    return s
+
+
+# the blur: every picture on the screen is the one that tools/splash.py drew
+import numpy as np, splash
+from PIL import Image
+s = start(); pal = np.array(splash.PAL, np.uint8) * 17; bad = []; shot = os.path.join(t, 'x.png')
+for f, px in enumerate(splash.frames()[0]):
+    s.shot(shot, 1)
+    if (np.array(Image.open(shot).convert('RGB')) != pal[px]).any(): bad.append(f)
+    s.frame()
+check('the blur is drawn as designed, each picture in its own frame', not bad, bad)
+for _ in range(200): s.frame()
+check('writes slow enough for the real video chip', not s.vdp_fast and not s.fatal, (s.vdp_fast[:3], s.fatal))
+font = bytes(s.vdp.vram[96 * 32:296 * 32])
+r = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'gearmenu.gg'), 'rb').read(); q = sim.Sim(r, work); q.skip_splash = False
+while q.bank[2] != 3: q.frame()
+check('the letters it borrowed are put back', font == bytes(q.vdp.vram[96 * 32:296 * 32]))
+for at in (1, 20, 28, 40, 60, 70, 76, 90, 105):              # a button at any moment
+    s = start()
+    for _ in range(at): s.frame()
+    s.buttons('1')
+    for _ in range(3): s.frame()
+    s.buttons('')
+    for _ in range(300): s.frame()
+    check('button %d frames into it' % at, text(s) == quiet and font == bytes(s.vdp.vram[96 * 32:296 * 32]) and s.bank[2] == 2 and not s.vdp_fast, text(s))
 shutil.rmtree(t); print('RESULT:', 'OK' if ok else 'FAILED'); sys.exit(0 if ok else 1)

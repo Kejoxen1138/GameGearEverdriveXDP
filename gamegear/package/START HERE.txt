@@ -1,4 +1,4 @@
-GGEDXDP 0.9-dev - TEST VERSION
+GGEDXDP 0.10-dev - TEST VERSION
 ==============================
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
@@ -106,7 +106,7 @@ To add your own codes, open "my cheats.txt" and follow the example in it.
 THANKS
 ------
 The menu is based on Gear Menu 0.5 by Hudson Brendon (MIT license).
-Menu music: "Brightwork Junction" by ChatGPT, made with Furnace.
+Menu music: "Dash Uppercut" by Claude.
 Cheats and game details: the Libretro database (CC BY-SA 4.0).
 More Game Gear cheats: Ridwan Hughes.
 Pictures: the libretro-thumbnails project.

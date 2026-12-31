@@ -33,6 +33,11 @@ extern volatile u8 key_acc;
 extern u8 music_on;                             /* música de fundo ligada nos ajustes */
 void music_start(void);
 void music_stop(void);
+extern u8 faded;                                /* 1 = the screen is dark and the next wait() lights it */
+u16 dim(u16 c, u8 l);                           /* a colour at l/4 of its brightness */
+void pal_level(u8 l);
+void vdp_font(u8 n);
+void splash(void);                              /* splash.c */
 #endif
 
 void vdp_init(void);

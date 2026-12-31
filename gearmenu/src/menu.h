@@ -2,6 +2,7 @@
    compartilham. */
 #ifndef MENU_H
 #define MENU_H
+#define VERSION "0.10-dev"
 #include "vdp.h"
 #include "fs.h"
 #include "ui.h"

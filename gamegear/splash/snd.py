@@ -4,7 +4,7 @@ GM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'gearm
 sys.path.insert(0, GM + '/tools'); import sim
 from PIL import Image
 R = np.load('frames.npy'); D1, D2, SONG = np.load('marks.npy') if os.path.exists('marks.npy') else (24, 59, 130); N = len(R); SR = 44100; T = lambda f: int(f * SR / 60)
-import vgm; sig = vgm.render(GM + '/song/Brightwork-Junction.vgm', 10)
+import vgm; sig = vgm.render(GM + '/song/Dash-Uppercut.vgm', 10)
 print('peak', sig.max(), sig.min())
 VOL = np.array([10 ** (-a / 10) for a in range(15)] + [0.])
 out = np.zeros((T(N) + 10, 2))
