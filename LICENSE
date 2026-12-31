@@ -1,5 +1,6 @@
-MIT License (applies to the code in tools/)
+MIT License (applies to the PC tools in gamegear/)
 
+Copyright (c) 2026 Matt Pearson and contributors
 Copyright (c) 2026 Retrogamer POA (Antonio & The Nobre)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -20,5 +21,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The original Turbo EverDrive OS is (c) Krikzz and is not covered by this license.
-Box art is (c) its respective owners (via libretro-thumbnails).
+Not covered by this license:
+- gearmenu/: MIT, (c) Hudson Brendon, see gearmenu/LICENSE. The changes are under the same license.
+- gamegear/emulator/: GNU GPL 3, see gamegear/emulator/LICENSE and THIRD_PARTY.md.
+- gamegear/cheats/*.json: CC BY-SA 4.0, from the Libretro database.
+- gamegear/cheats/parcodes.txt: (c) Ridwan Hughes, distributable with its header intact.
+- Box art and game pictures, in docs/screenshots too: (c) their respective owners (via libretro-thumbnails).
+- The original EverDrive OS: (c) Krikzz. No part of it is included.
