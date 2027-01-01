@@ -11,6 +11,11 @@ FILES.update({'app/ggedxdp.gg': REPO / 'gearmenu/build/ggedxdp.gg', 'app/gearmen
               'app/gearmenu/LICENSE': REPO / 'gearmenu/LICENSE', 'app/LICENSE': REPO / 'LICENSE', 'app/gamegear/README.md': HERE / 'README.md'})
 FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card.py', 'copy_card.py', 'play_on_pc.py', 'gamegenie.py', 'ramhook.py', 'build_lists.py')})
 FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json', 'parcodes.txt')})
+STARTER = HERE / 'build/starter'                         # start at power-on: the files that were tested on a real cartridge, not a new build
+TESTED = {'ggstart.mso': '55c905a215abf09a08de9ef61017ea80aeb3071ee82bd87af617ef768ca0d20f',
+          'ggcheck.gg': '4f4d75732c3fe2505f163b5ffad133c9fbd2f7c743b36ef8576d346e3709da42'}
+EXTRA = 'Optional - start at power-on/'
+FILES.update({EXTRA + n: STARTER / n for n in TESTED}); FILES[EXTRA + 'START AT POWER-ON.txt'] = REPO / 'docs/START-AT-POWER-ON.md'
 EMULATOR = HERE / 'build/emulator'                       # made by emulator/build_windows.sh
 FILES.update({'app/emulator/' + n: EMULATOR / n for n in ('gearsystem-everdrive.exe', 'SDL3.dll', 'gamecontrollerdb.txt', 'SDL3 LICENSE.txt')})
 FILES.update({'app/emulator/' + n: HERE / 'emulator' / n for n in ('LICENSE', 'THIRD_PARTY.md', 'README.md', 'SHA256SUMS')})
@@ -26,12 +31,15 @@ def main():
     for line in FILES['app/emulator/SHA256SUMS'].read_text().splitlines():
         want, name = line.split('  ', 1)
         if hashlib.sha256((EMULATOR / name).read_bytes()).hexdigest() != want: sys.exit('%s is not the file in emulator/SHA256SUMS' % name)
+    for n, want in TESTED.items():
+        if hashlib.sha256((STARTER / n).read_bytes()).hexdigest() != want: sys.exit('%s is not the file that was tested' % n)
     top = 'GGEDXDP-' + VERSION; out = HERE / 'build' / (top + '.zip'); out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, p in FILES.items():
             data = p.read_bytes()
-            if p.suffix in ('.txt', '.bat'): data = data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+            if name.endswith(('.txt', '.bat')): data = data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
             z.writestr('%s/%s' % (top, name), data)
+        z.writestr('%s/%sggcheck.bin' % (top, EXTRA), b'\xff' * 0x20000)     # empty; the check fills it
     print('%s: %d files, %d KB' % (out, len(FILES), out.stat().st_size >> 10))
 
 

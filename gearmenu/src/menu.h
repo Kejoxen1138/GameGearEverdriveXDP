@@ -5,7 +5,7 @@
 #ifdef OSMODE
 #define VERSION "1.1-dev"         /* the starter that is installed in the cartridge */
 #else
-#define VERSION "1.0"
+#define VERSION "1.1"
 #endif
 #include "vdp.h"
 #include "fs.h"

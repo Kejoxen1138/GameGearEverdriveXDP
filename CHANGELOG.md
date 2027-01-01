@@ -1,14 +1,15 @@
 # Changelog
 
-## Next version
+## 1.1
 
-Not on a real cartridge yet.
+The first public release.
 
-- Games start sooner when the `SAVE` folder holds hundreds of files. With 1,054 saves, a start that took 18 seconds in the simulator takes 13. With one save it takes 8.
+- Games start sooner, above all when the `SAVE` folder holds hundreds of files. With 1,054 saves, the slowest start took 28 seconds in the simulator with 1.0 and takes 13 now. With one save it takes 8.
+- Optional: the cartridge can [start GGEDXDP at power-on](docs/START-AT-POWER-ON.md), with a small starter in place of its own menu. A check that only reads the cartridge comes first. Tested on one cartridge.
 
 ## 1.0
 
-The first release. The menu is the same as 0.10-dev, apart from the version number.
+Never published. The menu is the same as 0.10-dev, apart from the version number.
 
 - 0.10-dev passed all 12 steps of the cartridge test on a Game Gear, with a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8): starting games, saves, a cheat, a 1 MB game, Master System and SG-1000 games, and going back to the cartridge's own menu. Other cartridges are untested.
 - The guides now say what was tested.

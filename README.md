@@ -10,9 +10,11 @@ By **Matt Pearson**. The menu is based on [Gear Menu](https://github.com/hudsonb
 | ![Game screen with cover and details](docs/screenshots/game.png) | ![Cheats, one switched on](docs/screenshots/cheats.png) |
 | ![Title screen picture](docs/screenshots/pictures.png) | ![Menu](docs/screenshots/menu.png) |
 
-> **Status: 1.0.** Its last test version, 0.10-dev, passed all 12 steps of the [cartridge test](docs/INSTALL.md#first-test-on-a-cartridge) on **one cartridge**: a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). Other cartridges are untested, so use a spare SD card until you have seen it work on yours. You use it at your own risk.
+> **Status: 1.1.** Tested on **one cartridge**: a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). It passed all 12 steps of the [cartridge test](docs/INSTALL.md#first-test-on-a-cartridge) with 0.10-dev, and has been used with the full library and with the start at power-on since. Other cartridges are untested, so use a spare SD card until you have seen it work on yours. You use it at your own risk.
 
 **It does not replace the cartridge's OS.** You open `ggedxdp.gg` from the cartridge's own menu, like a game. Switch the console off and on, and the cartridge's own menu is back.
+
+**Optional:** the cartridge can also [start GGEDXDP at power-on](docs/START-AT-POWER-ON.md). That does replace its own menu, and can leave a cartridge without a working spare menu unusable. Read the whole guide first.
 
 ## Quick start
 
