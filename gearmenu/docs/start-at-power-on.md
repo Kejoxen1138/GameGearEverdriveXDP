@@ -14,7 +14,8 @@ The system area of the cartridge's flash is separate from the 1 MB that holds th
 
 Sources: `boot_entry.s` of Krikzz's OS v6 (github.com/smspower/sms-everdrive-os) has the start program and the Right+2 test,
 `bios_msed.s` of v9 has the update routine, and the README of github.com/sveggeth/ggflashcart reports Right+2 working on a Flash Gear
-Pro. Clones may differ. Forum users report 1+2+Right, and one 1+2+Up (smspower.org/forums/18245).
+Pro. Clones may differ. The stock menu's Device Info
+reads its "Asm date" from page 3, so a readable date there means the spare pages are not empty. Forum users report 1+2+Right, and one 1+2+Up (smspower.org/forums/18245).
 
 The cartridge never looks for a system file on the card, unlike the Turbo EverDrive with `TOS.PCE`. Starting another menu at power-on
 therefore means replacing pages 4-5. The cartridge's own **Update OS** does that, so this project needs no flash routine for it.
@@ -48,4 +49,5 @@ that has no file on the card. In that last case starting anything would erase th
 ## Tests
 
 `tools/test_boot.py` (power-on, saves, START held, missing file or card), `tools/test_check.py` (the check), `tools/test_os.py` (the small
-menu) and `tools/test_install.py` (the install by the original's own update routine; needs the original `.mso` files in `ref/`).
+menu) and `tools/test_install.py` (the install by the original's own update routine; needs the original `.mso` files in `ref/`, from
+krikzz.com/pub/support/master-everdrive/v1/os-bin/). On 2027-01-01 the install from v8 and v9, and putting v9 back with v8, passed.

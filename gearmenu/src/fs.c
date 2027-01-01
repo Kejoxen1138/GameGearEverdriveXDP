@@ -395,9 +395,21 @@ static void srm_name(const char *game) {
     rec_name[dot] = '.'; rec_name[dot + 1] = 's'; rec_name[dot + 2] = 'r'; rec_name[dot + 3] = 'm'; rec_name[dot + 4] = 0;
 }
 
+#ifndef FULL
+static const char menu_name[] = "ggedxdp.gg";
+static u8 is_menu(const char *s) {
+    u8 i;
+    for (i = 0; i < sizeof menu_name; i++) if (up(s[i]) != up(menu_name[i])) return 0;
+    return 1;
+}
+#endif
+
 static u8 save_extents(const char *game) {              /* nº de setores do .srm do jogo (0 = não há) */
     u32 sdir, c, size;
     u8 n;
+#ifndef FULL
+    if (is_menu(game)) return 0;                        /* the menu has no save: skip the search, slow in a large SAVE folder */
+#endif
     if (!save_dir(&sdir)) return 0;
     srm_name(game);
     if (!find(sdir, rec_name, &c, &size) || size < 512) return 0;
@@ -624,10 +636,9 @@ static u8 pick_slot(void) {                             /* escolhe o jogo do ata
 
 #ifndef FULL
 u8 fs_pick_menu(void) {                                 /* chooses /ggedxdp.gg, the full menu; 0 = it is on the card */
-    static const char nm[] = "ggedxdp.gg";
     u8 n;
     fs_cheat_mask = 0;
-    for (n = 0; n < sizeof nm; n++) game_name[n] = nm[n];
+    for (n = 0; n < sizeof menu_name; n++) game_name[n] = menu_name[n];
     g_dir = root_clus; g_type = FT_GG;
     return !find(root_clus, game_name, &g_clus, &g_size);
 }
