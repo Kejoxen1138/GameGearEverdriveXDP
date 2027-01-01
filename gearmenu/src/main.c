@@ -295,7 +295,7 @@ static void launch(void) {
     else { name_line(6, A_ACC); by = 9; }
     for (c = 0; c < 18; c++) tile(1 + c, by, T_EMPTY, 0);
     center(by + 2, T(S_LOADGAME), A_DIM);
-    fs_save_backup();                           /* o save do jogo anterior volta ao seu .srm (faz parte da carga) */
+    fs_save_next();                             /* o save do jogo anterior volta ao seu .srm (faz parte da carga) */
     e = fs_prepare();
     if (e) {
         center(by + 2, T(e == FE_BIG ? S_BIG : e == FE_FRAG ? S_FRAG : S_RDERR), A_ACC);

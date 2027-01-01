@@ -333,6 +333,74 @@ static u8 extents(u32 clus, u16 nsect, u8 *tab, u8 maxfrag) {
 }
 
 u8 slen(const char *s);                              /* main.c */
+#ifdef FULL
+/* One directory entry against `name` (n letters). st: 0 no long name so far, 1 equal so far, 2 another name. Each piece of a long
+   name is compared where it lies and the first difference skips the rest of that file. */
+static u8 cmp_long(const u8 *e, const char *name, u8 n, u8 st) {
+    u8 k = e[0] & 0x1F, j, c, i;
+    if (e[0] & 0x40) st = k == (u8)((n + 12) / 13) ? 1 : 2;     /* the last piece comes first */
+    if (st != 1) return st;
+    i = (u8)(k - 1) * 13;
+    for (j = 0; j < 13; j++, i++) {
+        c = e[lfn_off[j]]; if (e[lfn_off[j] + 1] || (c && (c > 126 || c < 32))) c = '?';   /* as long_name() writes it */
+        if (i >= n) return c ? 2 : 1;
+        if (up(name[i]) != up(c)) return 2;
+    }
+    return 1;
+}
+
+static u8 cmp_short(const u8 *e, const char *name, u8 n) {      /* só nome 8.3 */
+    u8 j, i = 0;
+    for (j = 0; j < 11; j++) {
+        if (j == 8 && e[8] != ' ' && name[i++] != '.') return 2;
+        if (e[j] != ' ' && up(name[i++]) != up(e[j])) return 2;
+    }
+    return i == n ? 1 : 2;
+}
+
+static u8 cmp_entry(const u8 *e, const char *name, u8 n, u8 st) {      /* the new st; 3: this is the file */
+    if (e[0] == 0xE5) return 0;
+    if (e[11] == 0x0F) return cmp_long(e, name, n, st);
+    if (!st) st = cmp_short(e, name, n);
+    return st == 1 ? 3 : 0;
+}
+
+/* A second name to look for in the same pass: starting a game needs the last game's save and the new game's, and a SAVE folder
+   can hold over 1,000 files. also_r: 0 not looked for, or a read failed; 1 found; 2 not in the folder. */
+static const char *also;
+static u32 also_clus, also_size;
+static u8 also_r;
+
+/* Looks in the folder `clus` for a file whose long name is `name` (upper and lower case count as equal). */
+static u8 find_in(u32 clus, const char *name, u32 *fclus, u32 *fsize) {
+    u16 ord;
+    u8 *e, st = 0, j, r = 0, n = slen(name);
+    u8 st2 = 0, n2 = also ? slen(also) : 0;
+    if (n2) also_r = 0;
+    dir_open(clus);
+    for (ord = 0; ord < 0x2000; ord += 16) {            /* um setor (16 entradas) por vez */
+        e = dent(ord);
+        if (!e) return r;
+        for (j = 0; j < 16; j++, e += 32) {
+            if (!e[0]) goto end;
+            if (n2 && also_r != 1) {
+                st2 = cmp_entry(e, also, n2, st2);
+                if (st2 == 3) { also_clus = ent_clus(e); also_size = *(u32 *)(e + 28); also_r = 1; if (r) return 1; }
+            }
+            if (r) continue;
+            st = cmp_entry(e, name, n, st);
+            if (st == 3) {
+                *fclus = ent_clus(e); *fsize = *(u32 *)(e + 28); r = 1;
+                if (n2 && also_r != 1) continue;
+                return 1;
+            }
+        }
+    }
+end:
+    if (n2 && !also_r) also_r = 2;
+    return r;
+}
+#else                                                   /* the starter: as tested on a cartridge */
 /* Looks in the folder `clus` for a file whose long name is `name` (upper and lower case count as equal). Each piece of a long name
    is compared where it lies and the first difference skips the rest of that file: a SAVE folder can hold over 1,000 files. */
 static u8 find_in(u32 clus, const char *name, u32 *fclus, u32 *fsize) {
@@ -371,6 +439,7 @@ static u8 find_in(u32 clus, const char *name, u32 *fclus, u32 *fsize) {
     }
     return 0;
 }
+#endif
 
 /* find() e save_dir() leem outro diretório com o mesmo leitor da lista: na volta, a lista precisa voltar a ler a pasta
    aberta (senão os itens passam a sair da pasta GEARMENU, depois de abrir um pacote). */
@@ -393,13 +462,19 @@ static u8 save_dir(u32 *clus) {
     return r;
 }
 
-/* "Jogo (USA).gg" -> "Jogo (USA).srm" em rec_name */
+/* "Jogo (USA).gg" -> "Jogo (USA).srm" em `to` (128 bytes) */
+#ifdef FULL
+static void srm_name(char *to, const char *game) {
+#else
+#define to rec_name
 static void srm_name(const char *game) {
+#endif
     u8 n = 0, dot = 0;
-    while (game[n] && n < 120) { rec_name[n] = game[n]; if (game[n] == '.') dot = n; n++; }
+    while (game[n] && n < 120) { to[n] = game[n]; if (game[n] == '.') dot = n; n++; }
     if (!dot) dot = n;
-    rec_name[dot] = '.'; rec_name[dot + 1] = 's'; rec_name[dot + 2] = 'r'; rec_name[dot + 3] = 'm'; rec_name[dot + 4] = 0;
+    to[dot] = '.'; to[dot + 1] = 's'; to[dot + 2] = 'r'; to[dot + 3] = 'm'; to[dot + 4] = 0;
 }
+#undef to
 
 static const char menu_name[] = "ggedxdp.gg";
 static u8 is_menu(const char *s) {
@@ -408,6 +483,29 @@ static u8 is_menu(const char *s) {
     return 1;
 }
 
+static char game_name[128];             /* jogo escolhido */
+
+#ifdef FULL
+static u8 save_tabs(u32 c, u32 size) {
+    u8 n;
+    if (size < 512) return 0;
+    n = size >= 16384 ? 32 : (u8)(size >> 9);
+    return extents(c, n, save_tab, FS_SAVEFRAGS) ? n : 0;
+}
+
+/* nº de setores do .srm do jogo (0 = não há). next: look for the chosen game's save too; its name takes the place of `game` */
+static u8 save_ext2(char *game, u8 next) {
+    u32 sdir, c, size;
+    if (is_menu(game)) return 0;                        /* the menu has no save: skip the search, slow in a large SAVE folder */
+    if (!save_dir(&sdir)) return 0;
+    srm_name(rec_name, game);
+    if (next) { srm_name(game, game_name); also = game; }
+    next = find(sdir, rec_name, &c, &size);
+    also = 0;
+    return next ? save_tabs(c, size) : 0;
+}
+static u8 save_extents(char *game) { return save_ext2(game, 0); }
+#else
 static u8 save_extents(const char *game) {              /* nº de setores do .srm do jogo (0 = não há) */
     u32 sdir, c, size;
     u8 n;
@@ -419,9 +517,9 @@ static u8 save_extents(const char *game) {              /* nº de setores do .sr
     if (!extents(c, n, save_tab, FS_SAVEFRAGS)) return 0;
     return n;
 }
+#endif
 
 /* ------------------------------------------------------------------ jogo escolhido e preparo da carga */
-static char game_name[128];
 static u32 g_dir, g_clus, g_size;       /* pasta, 1º cluster e tamanho do jogo escolhido */
 static u8 g_type;
 
@@ -499,7 +597,12 @@ u8 fs_prepare(void) {
     IO_CHT = (u16)cht_tab;
     IO_NFRAG = nfrag; IO_NSECT = nsect; IO_SKIP = skip;
     IO_FRAGS = (u16)frag_tab;
+#ifdef FULL
+    IO_SVN = also_r == 1 ? save_tabs(also_clus, also_size) : also_r == 2 ? 0 : save_extents(game_name);
+    also_r = 0;
+#else
     IO_SVN = save_extents(game_name);
+#endif
     IO_SVFR = (u16)save_tab;
     IO_NAME = (u16)game_name;
     nblk = (u8)((nsect + 127) >> 7);
@@ -510,20 +613,28 @@ u8 fs_prepare(void) {
 const char *fs_game_name(void) { return game_name; }
 
 /* devolve a FRAM (save do jogo que estava na flash) ao seu SAVE/<nome>.srm. 0 = gravado */
+#ifdef FULL
+static u8 save_back(u8 next) {                          /* next: the chosen game is about to start, so look for its save too */
+#else
+#define save_ext2(g, n) save_extents(g)
 u8 fs_save_backup(void) {
+#endif
     static u8 sig[3];
     static char prev[128];
     u8 n, s, f = 0, q, i;
     const u8 *p;
     u32 lba;
     u16 left = 0;
+#ifdef FULL
+    also_r = 0;
+#endif
     if (demo) return 1;
     fram(FRAM_P1, 0x8200, (u16)sig, 3);
     if (sig[1] != 0x55 || sig[2] != 0xAA) return 1;
     fram(FRAM_P1, 0x8000, (u16)prev, 127);
     prev[127] = 0;
     if (!prev[0]) return 1;
-    n = save_extents(prev);                             /* daqui em diante `prev` serve de rascunho */
+    n = save_ext2(prev, next);                          /* daqui em diante `prev` serve de rascunho */
     if (!n) return 2;
     lba = 0;
     for (s = 0; s < n; s++) {
@@ -546,6 +657,11 @@ u8 fs_save_backup(void) {
     }
     return 0;
 }
+
+#ifdef FULL
+u8 fs_save_backup(void) { return save_back(0); }
+u8 fs_save_next(void) { return save_back(1); }          /* the same, just before fs_prepare() */
+#endif
 
 /* registro do "jogo na flash" (FRAM pág. 1): cria vazio se a fita ainda não tiver um */
 void fs_record_init(void) {
