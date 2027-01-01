@@ -199,6 +199,26 @@ build/check.img: build/ggcheck.gg build/ggcheck.bin tools/mkfixture.py tools/fat
 	$(PY) tools/mkfixture.py build/fix/check build/ggcheck.gg build/ggcheck.bin
 	$(PY) tools/fatimg.py build/fix/check $@
 
+# ---- memory test: which pages can be shown in slot 0 (src/check/slottest.c). Page 3 of the file is filled with a pattern.
+build/chk/slottest.rel: src/check/slottest.c $(wildcard src/*.h)
+	@mkdir -p build/chk
+	$(CC) $(CFLAGS) -DOSMODE -DCHECK -c -o $@ $<
+
+build/chk/slots.rel: src/check/slots.s
+	@mkdir -p build/chk
+	$(AS) -g -o $@ $<
+
+# the driver is called with interrupts on here, so that the clock also counts while it waits for the card
+build/chk/drvclock.rel: src/drvglue.s build/drv.bin
+	@mkdir -p build/chk
+	$(PY) -c "import sys; s = open(sys.argv[1]).read(); a = '        di\n        call    jphl\n'; assert a in s; open(sys.argv[2], 'w').write(s.replace(a, '        ei\n        call    jphl\n'))" $< build/chk/drvclock.s
+	$(AS) -g -o $@ build/chk/drvclock.s
+
+build/ggslots.gg: build/chk/slottest.rel build/chk/slots.rel build/crt0.rel build/chk/fs.rel build/chk/vdp.rel build/chk/themes.rel build/os/assets.rel build/os/font.rel build/chk/drvclock.rel tools/mkrom.py
+	$(CC) -mz80 --no-std-crt0 --code-loc 0x0100 --data-loc 0xca00 -o build/chk/slottest.ihx build/crt0.rel build/chk/slottest.rel build/chk/slots.rel build/chk/fs.rel build/chk/vdp.rel build/chk/themes.rel build/os/assets.rel build/os/font.rel build/chk/drvclock.rel
+	$(PY) -c "open('build/chk/pattern.bin', 'wb').write(bytes((i * 167 + (i >> 8) * 31 + 91) & 255 for i in range(0x8000)))"
+	$(PY) tools/mkrom.py build/chk/slottest.ihx $@ build/chk/pattern.bin
+
 .PHONY: test-rescue check all card card-auto-on card-auto-off test test-install hello mso clean
 clean:
 	rm -rf build

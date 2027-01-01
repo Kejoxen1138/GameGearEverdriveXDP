@@ -1268,4 +1268,9 @@ u8 fs_dump_write(u16 n) {                               /* SECBUF to sector n of
     cur_lba = 0xFFFFFFFF;
     return !rd(lba) && a == sec_sum();
 }
+
+void fs_look(u8 save) {                                 /* the searches that the starter does, for the memory test's clock */
+    u32 c, size;
+    if (save) save_extents("No such game.gg"); else find(root_clus, menu_name, &c, &size);
+}
 #endif
