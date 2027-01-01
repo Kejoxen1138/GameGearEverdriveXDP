@@ -2,8 +2,10 @@
 
 ## 1.2
 
-In development, emulators only.
+The first public release. Tested on one cartridge: a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8).
 
+- The optional [start at power-on](docs/START-AT-POWER-ON.md) is faster. The starter keeps the menu in the cartridge instead of reading it from the card each time, and no longer searches `SAVE` at power-on. The first starter took about 14 seconds on the console. The new one has not been timed there. In the simulator it is ready in 1 to 2 seconds, or about 6 the first time, without the time the cartridge needs to erase its memory.
+- The last game's save now goes to the SD card when the next game starts, not at power-on.
 - Games start sooner: the last game's save and the new game's are found in one search of the `SAVE` folder.
 - Games that can't save start at once: the card tool marks them, and the menu no longer looks for their saves. In the simulator, with 1,054 files in `SAVE`, the wait before loading went from 10 seconds to less than 1.
 - The card tool adds an empty save file only for games that save, or may save. Before, it added one for most games, and a full `SAVE` folder slows the menu down.
@@ -11,7 +13,7 @@ In development, emulators only.
 
 ## 1.1
 
-The first public release.
+Never published.
 
 - Games start sooner, above all when the `SAVE` folder holds hundreds of files. With 1,054 saves, the slowest start took 28 seconds in the simulator with 1.0 and takes 13 now. With one save it takes 8.
 - Optional: the cartridge can [start GGEDXDP at power-on](docs/START-AT-POWER-ON.md), with a small starter in place of its own menu. A check that only reads the cartridge comes first. Tested on one cartridge.

@@ -2,7 +2,7 @@
 
 > This menu has been tested on **one cartridge**, a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). On any other, use a spare SD card for the first time and follow [the first test](#first-test-on-a-cartridge).
 
-GGEDXDP runs like a game. It does not replace the cartridge's own OS, so there is nothing to flash and nothing to undo in the cartridge. Only the optional [start at power-on](START-AT-POWER-ON.md) does, so leave that for later.
+GGEDXDP runs like a game. It does not replace the cartridge's own OS, so there is nothing to flash and nothing to undo in the cartridge. Only the optional [start at power-on](START-AT-POWER-ON.md) does, so leave that until the menu works well on your cartridge.
 
 ## Before you start
 
@@ -57,6 +57,8 @@ python3 app/gamegear/tools/copy_card.py "/path/to/your/SD card"
 
 To choose another game, switch off and on, and open `ggedxdp.gg` again.
 
+When everything works, you can make the console [start GGEDXDP at power-on](START-AT-POWER-ON.md). That is an optional firmware upgrade with a real risk, so read the whole guide first.
+
 ## First test on a cartridge
 
 Use a spare card with about five games: a small Game Gear game with a cheat, one that saves, a large one, a Master System game and an SG-1000 game. Use fresh batteries or a power adapter. Do the steps in this order.
@@ -82,7 +84,7 @@ Please [open an issue](https://github.com/Kejoxen1138/GameGearEverdriveXDP/issue
 
 ## Update or add games
 
-Run **1 Make my card** and **2 Copy to SD card** again after you add or rename games, because the menu finds covers and cheats by file name. For a new version of the menu, extract the new ZIP and do the same. Copy `my cheats.txt` over from the old folder if you added codes. Your settings and favourites are kept in the cartridge.
+Run **1 Make my card** and **2 Copy to SD card** again after you add or rename games, because the menu finds covers and cheats by file name. For a new version of the menu, extract the new ZIP and do the same, also if you use the start at power-on. Copy `my cheats.txt` over from the old folder if you added codes. Your settings and favourites are kept in the cartridge.
 
 ## Remove it
 

@@ -10,11 +10,12 @@ By **Matt Pearson**. The menu is based on [Gear Menu](https://github.com/hudsonb
 | ![Game screen with cover and details](docs/screenshots/game.png) | ![Cheats, one switched on](docs/screenshots/cheats.png) |
 | ![Title screen picture](docs/screenshots/pictures.png) | ![Menu](docs/screenshots/menu.png) |
 
-> **Status: 1.1.** Tested on **one cartridge**: a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). It passed all 12 steps of the [cartridge test](docs/INSTALL.md#first-test-on-a-cartridge) with 0.10-dev, and has been used with the full library and with the start at power-on since. Other cartridges are untested, so use a spare SD card until you have seen it work on yours. You use it at your own risk.
+> **Status: 1.2.** Tested on **one cartridge**: a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). It passed all 12 steps of the [cartridge test](docs/INSTALL.md#first-test-on-a-cartridge) with 0.10-dev. 1.2 and the start at power-on work on it with a library of 1,442 games. Other cartridges are untested, so use a spare SD card until you have seen it work on yours. You use it at your own risk.
 
-**It does not replace the cartridge's OS.** You open `ggedxdp.gg` from the cartridge's own menu, like a game. Switch the console off and on, and the cartridge's own menu is back.
+There are two ways to use it:
 
-**Optional:** the cartridge can also [start GGEDXDP at power-on](docs/START-AT-POWER-ON.md). That does replace its own menu, and can leave a cartridge without a working spare menu unusable. Read the whole guide first.
+- **From the SD card.** You open `ggedxdp.gg` from the cartridge's own menu, like a game. Nothing in the cartridge's OS changes. Switch the console off and on, and the cartridge's own menu is back. Start with this one.
+- **At power-on, an optional firmware upgrade.** The console goes straight to GGEDXDP. This replaces the cartridge's own menu, and has a real risk. See [Start at power-on](#start-at-power-on-optional-firmware-upgrade).
 
 ## Quick start
 
@@ -29,6 +30,21 @@ You need a Windows PC, an internet connection, a FAT32 SD card with your own gam
 You can also try the menu with your own games on the PC first: double-click **Try it on this PC**.
 
 The [install guide](docs/INSTALL.md) has every step, Mac and Linux, updating, going back and a careful first test.
+
+## Start at power-on (optional firmware upgrade)
+
+With this upgrade, GGEDXDP opens by itself when you switch the console on, in place of the cartridge's own menu.
+
+> **This writes to the cartridge. If it goes wrong and the cartridge has no working spare menu, it may never start again.** It has been tested on one cartridge only, the one named above. Others may differ, also when they look the same. GGEDXDP works without it.
+
+The [full guide](docs/START-AT-POWER-ON.md) has every step, and says when to stop. Read all of it first. In short:
+
+1. **Check the cartridge.** `ggcheck.gg` only reads it, and looks for the spare menu that you would need to go back.
+2. **Prove the way back.** Install another version of Krikzz's own menu, then hold **Right and 2** while switching on. The spare menu must open and show a different version.
+3. **Install the starter.** In the cartridge's own menu, highlight `ggstart.mso` and choose **Update OS**. Use fresh batteries or a mains adapter, and don't switch off before the console restarts.
+4. **To go back,** hold **Right and 2** while switching on, highlight `os-v8.mso` or `os-v9.mso`, and choose **Update OS**.
+
+`ggcheck.gg` and `ggstart.mso` are in the download, in `Optional - start at power-on`. Krikzz's two files are not ours to share; the guide links to them on Krikzz's site. You install the starter once. After that, a new version of the menu normally only needs a new `ggedxdp.gg` on the card.
 
 ## What works with what
 
@@ -74,6 +90,7 @@ The list has **8,603 cheats**: 5,133 for Game Gear, 3,402 for Master System and 
 
 ## Limits
 
+- The more files there are in `SAVE`, the longer a game that saves takes to start. Games that can't save skip that search.
 - At most 512 items per folder. Split a larger collection, for example into A-M and N-Z.
 - 22 favourites and 8 recent games.
 - The menu finds covers and cheats by file name. Make the card files again after you add or rename games.
@@ -96,7 +113,7 @@ The list has **8,603 cheats**: 5,133 for Game Gear, 3,402 for Master System and 
 | `ERROR 37` | The game in the cartridge does not match the file, so it was not started. |
 | `ERROR 38` | A save could not be written. |
 
-After an `ERROR`, switch off and on. The cartridge's own menu should come back. If the same game fails twice, stop and open an issue.
+After an `ERROR`, switch off and on. The cartridge's own menu should come back, or GGEDXDP if you installed the start at power-on. If the same game fails twice, stop and open an issue.
 
 ## For developers
 

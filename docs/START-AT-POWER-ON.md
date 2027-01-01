@@ -1,6 +1,7 @@
 # Optional: start GGEDXDP when the console is switched on
 
-Normally you open `ggedxdp.gg` from the cartridge's standard menu. With this extra, the cartridge goes straight to GGEDXDP.
+Normally you open `ggedxdp.gg` from the cartridge's standard menu. With this optional firmware upgrade, the cartridge goes straight
+to GGEDXDP.
 
 **This replaces the cartridge's own menu in its memory. If it goes wrong and your cartridge has no working spare menu, the cartridge may
 never start again.** You do this at your own risk. It has been tested on one cartridge only: a clone whose board is marked V1.3,
@@ -38,7 +39,7 @@ installed, install the other version and compare again. If they still never diff
 Highlight `ggstart.mso`, press 1, move down to **Update OS** and press 1. Wait until the console restarts. A logo with a progress bar
 appears, then GGEDXDP. Check that it also does so after switching off and on, and that Right and 2 still opens the spare menu.
 
-From then on, a new version of GGEDXDP only needs a new `ggedxdp.gg` on the card.
+From then on, a new version of GGEDXDP normally only needs a new `ggedxdp.gg` on the card.
 
 - The starter keeps a copy of the menu in the cartridge. It is quickest when no game was loaded since the last start, and a little slower
   after a game. It takes longest the first time, after you put a new `ggedxdp.gg` on the card, and after a game larger than 960 KB.

@@ -1,9 +1,10 @@
 # Starting GGEDXDP at power-on
 
 Status: works on one cartridge, the one described below. On 2027-01-01 Matt installed Krikzz's v9 and then our starter with **Update OS**, and
-confirmed the start at power-on, a save kept over a power cycle, and Right+2 opening the spare v8. The installed file was `gearmenu.mso`,
-SHA-256 `55c905a215abf09a08de9ef61017ea80aeb3071ee82bd87af617ef768ca0d20f`, loading the menu of release 1.0. No other cartridge has been
-tried. A starter with any other checksum is untested. Guide for users: `docs/START-AT-POWER-ON.md` in the top level of the repository.
+confirmed the start at power-on, a save kept over a power cycle, and Right+2 opening the spare v8. That first file was `gearmenu.mso`,
+SHA-256 `55c905a215abf09a08de9ef61017ea80aeb3071ee82bd87af617ef768ca0d20f`, loading the menu of release 1.0. Later that day Matt installed
+the faster starter of release 1.2, SHA-256 `fb13d2b97d9a6afafb6ea9d763aadc3f2063cc20e1908fcfc23b44a7a04a4e8e`, with menu 1.2, and reported it
+working. No other cartridge has been tried. A starter with any other checksum is untested. Guide for users: `docs/START-AT-POWER-ON.md` in the top level of the repository.
 
 ## How the cartridge starts
 
@@ -84,7 +85,7 @@ The same test compared what the slots show. In the game area only the first 1 KB
 smspower.org/Development/MasterEverdrive describes the same fault ("the other way around", it breaks Space Gun). Slot 1 follows FFFE
 correctly. In the system area slot 0 does show page 4 in full, since our starter runs there. The simulator now behaves like this.
 
-## The kept menu (starter 1.2-dev, menu 1.2-dev; simulator only so far)
+## The kept menu (starter and menu 1.2)
 
 The starter shows its logo before it touches the card. It keeps the menu in the last 64 KB of the game area, pages 60-63, which only
 games over 960 KB erase. Because of the fault above, the menu's first 16 KB must also be in page 0, where every game erases them. So:

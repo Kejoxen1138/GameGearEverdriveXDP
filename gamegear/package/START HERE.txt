@@ -1,4 +1,4 @@
-GGEDXDP 1.1
+GGEDXDP 1.2
 ===========
 
 This makes covers, screenshots, game details and cheats for the Game Gear,

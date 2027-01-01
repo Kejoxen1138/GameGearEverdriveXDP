@@ -12,7 +12,7 @@ FILES.update({'app/ggedxdp.gg': REPO / 'gearmenu/build/ggedxdp.gg', 'app/gearmen
 FILES.update({'app/gamegear/tools/' + n: HERE / 'tools' / n for n in ('make_card.py', 'copy_card.py', 'play_on_pc.py', 'gamegenie.py', 'ramhook.py', 'build_lists.py')})
 FILES.update({'app/gamegear/cheats/' + n: HERE / 'cheats' / n for n in ('cheats.json', 'games.json', 'parcodes.txt')})
 STARTER = HERE / 'build/starter'                         # start at power-on: the files that were tested on a real cartridge, not a new build
-TESTED = {'ggstart.mso': '55c905a215abf09a08de9ef61017ea80aeb3071ee82bd87af617ef768ca0d20f',
+TESTED = {'ggstart.mso': 'fb13d2b97d9a6afafb6ea9d763aadc3f2063cc20e1908fcfc23b44a7a04a4e8e',
           'ggcheck.gg': '4f4d75732c3fe2505f163b5ffad133c9fbd2f7c743b36ef8576d346e3709da42'}
 EXTRA = 'Optional - start at power-on/'
 FILES.update({EXTRA + n: STARTER / n for n in TESTED}); FILES[EXTRA + 'START AT POWER-ON.txt'] = REPO / 'docs/START-AT-POWER-ON.md'

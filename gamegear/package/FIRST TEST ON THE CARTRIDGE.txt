@@ -1,4 +1,4 @@
-FIRST TEST ON THE CARTRIDGE - GGEDXDP 1.1
+FIRST TEST ON THE CARTRIDGE - GGEDXDP 1.2
 =========================================
 
 The menu has passed this test on one cartridge, a clone marked V1.3,
