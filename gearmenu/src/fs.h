@@ -21,7 +21,11 @@
 
 extern u16 fs_n;                /* entradas da pasta atual (pastas primeiro, depois jogos, em ordem) */
 extern u8 fs_depth;
+#ifdef OSMODE
+#define demo 0                  /* the starter is always in a cartridge */
+#else
 extern u8 demo;                 /* 1 = sem a fita (emulador comum): árvore de demonstração */
+#endif
 
 u8 fs_ram_ok(void);              /* 0 = no save memory, or only one page of it; nothing is left changed */
 u8 fs_mount(void);
@@ -72,6 +76,8 @@ u8 fs_save_next(void);          /* the same, and finds the chosen game's save in
 #endif
 #ifndef FULL
 u8 fs_pick_menu(void);
+u8 fs_kept_menu(void);
+void fs_keep_menu(void);
 u8 fs_save_waiting(void);
 #endif
 void fs_fram(u8 page, u16 src, u16 dst, u16 len);

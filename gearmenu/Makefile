@@ -106,6 +106,7 @@ test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img build/b
 	$(PY) tools/test_sort.py build/gearmenu.gg build/sorttest
 	$(PY) tools/test_os.py build/gearmenu.mso build/card.img
 	$(PY) tools/test_boot.py build/gearmenu.mso build/ggedxdp.gg build/boot.img build/card.img
+	$(PY) tools/test_big.py build/gearmenu.mso build/ggedxdp.gg build/bigtest
 	$(PY) tools/test_check.py build/ggcheck.gg build/gearmenu.mso build/check.img build/check
 	$(PY) tools/test_xdp.py build/gearmenu.gg build/card.img
 	$(PY) tools/test_splash.py build/gearmenu.gg build/card.img
@@ -137,7 +138,11 @@ hello: build/crt0.rel
 	makebin -s 32768 build/hello.ihx build/hello.gg
 
 # ---- variante que roda como SISTEMA da fita (instalação fixa): 32 KB, sem a abertura
-OSOBJ = build/os/crt0.rel $(patsubst src/%.c,build/os/%.rel,$(SRC)) build/os/assets.rel build/os/font.rel build/os/drvglue.rel
+OSOBJ = build/os/crt0.rel $(patsubst src/%.c,build/os/%.rel,$(SRC)) build/os/assets.rel build/os/font.rel build/os/drvglue.rel build/os/resident.rel
+
+build/os/resident.rel: src/os/resident.s
+	@mkdir -p build/os
+	$(AS) -g -o $@ $<
 
 build/os/crt0.rel: src/crt0_os.s
 	@mkdir -p build/os

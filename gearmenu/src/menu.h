@@ -3,7 +3,7 @@
 #ifndef MENU_H
 #define MENU_H
 #ifdef OSMODE
-#define VERSION "1.1-dev"         /* the starter that is installed in the cartridge */
+#define VERSION "1.2-dev"         /* the starter that is installed in the cartridge */
 #else
 #define VERSION "1.2-dev"
 #endif

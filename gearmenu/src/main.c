@@ -574,22 +574,30 @@ static void start_screen(void) {
 #ifndef FULL
 /* Installed as the cartridge's system: load the full menu, /ggedxdp.gg, and start it. Comes back, and this small menu opens instead,
    when START is held, when the card or the file is missing, or when the last game's save could not be put back on the card:
-   loading anything would erase that save. */
+   loading anything would erase that save. A menu from 1.2 on is kept at the end of the game area (fs_kept_menu): it starts from there,
+   without touching the save memory, and puts the last save back itself when the next game starts. */
 static void boot_menu(void) {
-    u8 c;
+    u8 c, kept;
+    cls();
+    logo_draw(3);
+    center(14, "Starting...", A_DIM);
     waitn(10);                                  /* lets the card power up */
     if (keys() & K_START) return;
     for (c = 0; fs_mount(); c++) { if (c == 2) return; waitn(30); }
     if (fs_pick_menu()) return;
-    if (fs_save_backup() && fs_save_waiting()) return;
-    if (fs_prepare()) return;
-    cls();
-    logo_draw(3);
-    for (c = 0; c < 18; c++) tile(1 + c, 12, T_EMPTY, 0);
-    center(14, "Starting...", A_DIM);
-    IO_BAR = vdp_cell(1, 12);
-    IO_ERRAD = vdp_cell(6, 15);
-    drv_call(DRV_LOAD);                         /* does not come back */
+    kept = fs_kept_menu();
+    if (kept) {
+        if (kept == 2 && fs_save_backup() && fs_save_waiting()) return;
+        if (fs_prepare()) return;
+        for (c = 0; c < 18; c++) tile(1 + c, 12, T_EMPTY, 0);
+        IO_BAR = vdp_cell(1, 12);
+        IO_ERRAD = vdp_cell(6, 15);
+        if (kept == 2) drv_call(DRV_LOAD);      /* does not come back */
+        center(14, "Updating the menu...", A_DIM);
+        fs_keep_menu();
+    }
+    IO_TGT = MENU_PAGE; IO_FLAGS = 0;
+    drv_call(DRV_GO);                         /* does not come back */
 }
 #endif
 
@@ -598,7 +606,9 @@ void main(void) {
     drv_install();
     theme = 0; lang = LANG_EN;
     drv_call(DRV_PROBE);
+#ifndef OSMODE
     demo = IO_PROBE0 == PROBE0 && IO_PROBE1 == PROBE1;
+#endif
     ram_ok = fs_ram_ok();                       /* before the first write that stays: a cartridge with other save memory is left alone */
     if (ram_ok) {
         fs_record_init();

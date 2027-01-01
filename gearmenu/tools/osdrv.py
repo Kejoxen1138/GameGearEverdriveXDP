@@ -1,5 +1,5 @@
 """Gera a variante do driver para o Gear Menu rodando como sistema (área de sistema, FFFA/FFFB = 0, FFFD/E = 4/5).
-A única diferença é a saída das rotinas: o sistema fica destravado (FFF8 = 1) e não mexe nas páginas dos slots 0/1.
+As diferenças são as linhas marcadas com ;OS; e a saída das rotinas: o sistema fica destravado (FFF8 = 1) e não mexe nas páginas dos slots 0/1.
 uso: osdrv.py src/drv.s build/drv_os.s"""
 import sys
 s = open(sys.argv[1]).read()
@@ -10,4 +10,6 @@ lock = """lock:   ld      a, #0x01                ; sistema: registradores conti
         ld      (MAPC), a
         ret
 """
-open(sys.argv[2], 'w').write(s[:a] + lock + s[b:])
+s = s[:a] + lock + s[b:]
+assert ';OS;' in s
+open(sys.argv[2], 'w').write(s.replace(';OS;', '    '))      # lines that only the starter needs

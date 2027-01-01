@@ -5,7 +5,9 @@
 
 u16 fs_n;
 u8 fs_depth;
+#ifndef OSMODE
 u8 demo;
+#endif
 
 static u16 ent[FS_MAX];                 /* bits 0-12: posição da entrada no diretório; 13-15: tipo */
 static u8 key[FS_MAX * 4];              /* 3 primeiras letras (maiúsculas) para ordenar; 4 bytes por entrada evita multiplicar */
@@ -23,6 +25,7 @@ static u8 save_tab[FS_SAVEFRAGS * 6];
 static char rec_name[128];
 
 /* ------------------------------------------------------------------ demonstração */
+#ifndef OSMODE
 static const char *const demo_root[] = {"Game Gear", "Master System", "SG 1000"};
 static const char *const demo_gg[] = {
     "Aladdin (USA, Europe).gg", "Columns (USA, Europe).gg", "Ecco the Dolphin (USA, Europe).gg",
@@ -52,6 +55,10 @@ static const char *demo_item(u16 i) {
     if (demo_dir == 0) return demo_gg[i];
     return demo_dir == 1 ? demo_sms[i] : demo_sg[i];
 }
+#else
+static u8 demo_dir;
+#define demo_item(i) ""
+#endif
 
 /* ------------------------------------------------------------------ acesso ao cartão */
 static void fram(u8 page, u16 src, u16 dst, u16 len) {
@@ -222,11 +229,13 @@ void fs_list(void) {
     u16 ord;
     u8 *e, k[3], have = 0, type, i, j;
     fs_n = 0;
+#ifndef OSMODE
     if (demo) {
         if (!fs_depth) fs_n = 3;
         else fs_n = demo_dir == 0 ? sizeof demo_gg / sizeof demo_gg[0] : demo_dir == 1 ? sizeof demo_sms / sizeof demo_sms[0] : sizeof demo_sg / sizeof demo_sg[0];
         return;
     }
+#endif
     dir_open(dstack[fs_depth]);
     for (ord = 0; ord < 0x2000; ord += 16) {            /* um setor (16 entradas) por vez */
         e = dent(ord);
@@ -403,6 +412,7 @@ end:
 #else                                                   /* the starter: as tested on a cartridge */
 /* Looks in the folder `clus` for a file whose long name is `name` (upper and lower case count as equal). Each piece of a long name
    is compared where it lies and the first difference skips the rest of that file: a SAVE folder can hold over 1,000 files. */
+static u8 *found_e;                                     /* the entry found, in SECBUF until the next read */
 static u8 find_in(u32 clus, const char *name, u32 *fclus, u32 *fsize) {
     u16 ord;
     u8 *e, st = 0, k, j, c, i, n = slen(name);          /* st: 0 no long name so far, 1 equal so far, 2 another name */
@@ -432,7 +442,7 @@ static u8 find_in(u32 clus, const char *name, u32 *fclus, u32 *fsize) {
             if (i != n) st = 2;
         }
         if (st == 1) {
-            *fclus = ent_clus(e); *fsize = *(u32 *)(e + 28);
+            *fclus = ent_clus(e); *fsize = *(u32 *)(e + 28); found_e = e;
             return 1;
         }
         st = 0;
@@ -753,13 +763,62 @@ static u8 pick_slot(void) {                             /* escolhe o jogo do ata
 }
 
 #ifndef FULL
+static u8 mark[20];
 u8 fs_pick_menu(void) {                                 /* chooses /ggedxdp.gg, the full menu; 0 = it is on the card */
     u8 n;
     fs_cheat_mask = 0;
     for (n = 0; n < sizeof menu_name; n++) game_name[n] = menu_name[n];
     g_dir = root_clus; g_type = FT_GG;
-    return !find(root_clus, game_name, &g_clus, &g_size);
+    if (!find(root_clus, game_name, &g_clus, &g_size)) return 1;
+    for (n = 0; n < 12; n++) mark[4 + n] = found_e[20 + n];     /* first cluster, date and time of the change, size */
+    return 0;
 }
+
+#ifndef CHECK
+/* The full menu is kept in the last 64 KB of the game area, so that it doesn't have to be loaded at every start. The last 32 bytes
+   there, free in the file, get a mark: "GGR1", the file's directory entry, its checksum, and a sum of samples of the copy, which
+   finds a copy that a large game or a power cut erased in part. */
+#define SLOT2 (*(volatile u8 *)0xFFFF)
+#define MARK_AT ((const u8 *)0xBFE0)
+void mark_write(void);                                  /* os/resident.s */
+
+static void mark_put(u8 on) {
+    u8 i;
+    u8 *d = SECBUF + 256;
+    cur_lba = 0xFFFFFFFF; d_si = 0xFFFF;
+    for (i = 0; i < 32; i++) d[i] = !on ? 0 : i < sizeof mark ? mark[i] : 0xFF;
+    mark_write();
+}
+
+static void samples(void) {
+    const u8 *p;
+    u16 s = 0;
+    u8 pg;
+    for (pg = MENU_PAGE; pg < MENU_PAGE + 4; pg++) {
+        SLOT2 = pg;
+        for (p = (const u8 *)0x8000; p != MARK_AT; p += 32) s = (s << 1 | s >> 15) + *p;
+    }
+    *(u16 *)(mark + 18) = s;
+}
+
+u8 fs_kept_menu(void) {                                 /* 0 = the kept copy is this file, 1 = it must be written, 2 = a menu that can't be kept */
+    u8 i;
+    if (g_size != 0x10000 || !extents(g_clus, 128, frag_tab, FS_FRAGS) || *(u16 *)(frag_tab + 4) < 64 || rd(*(u32 *)frag_tab + 63)) return 2;
+    for (i = 0; i < 4; i++) if ((mark[i] = SECBUF[0x1D0 + i]) != (u8)"GGR1"[i]) return 2;
+    *(u16 *)(mark + 16) = *(u16 *)(SECBUF + 0x1FA);
+    samples();                                          /* leaves page 63 in slot 2 */
+    for (i = 0; i < sizeof mark; i++) if (MARK_AT[i] != mark[i]) return 1;
+    return 0;
+}
+
+void fs_keep_menu(void) {                               /* after fs_prepare(). The save memory is not touched. */
+    mark_put(0);                                        /* first of all the old mark goes, so that a power cut can't leave a bad copy */
+    IO_TGT = MENU_PAGE;
+    drv_call(DRV_LOAD);                                 /* comes back only if the copy is right */
+    samples();
+    mark_put(1);
+}
+#endif
 
 u8 fs_save_waiting(void) {                              /* 1 = the save memory is not empty */
     u16 a;

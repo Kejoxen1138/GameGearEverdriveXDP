@@ -19,7 +19,21 @@
         retn
 
         .org    0x0070
-init:   xor     a                       ; mapper no estado padrão de um jogo
+        ;; The menu runs from the page it was started in: 60 when the starter kept it at the end of the game area
+        ;; (pages 60, 61 and 62 are then already in the slots), otherwise 0, the normal state of a game.
+init:   ld      hl, (0xfffd)
+        ld      de, #0x3d3c
+        xor     a
+        sbc     hl, de
+        jr      nz, 1$
+        ld      a, (0xffff)
+        sub     a, #0x3e
+        jr      nz, 1$
+        ld      a, e
+        .db     0x21                    ; ld hl, nn: skips the next two bytes
+1$:     xor     a
+        nop
+        ld      c, a
         ld      (0xfffd), a
         inc     a
         ld      (0xfffe), a
@@ -28,8 +42,10 @@ init:   xor     a                       ; mapper no estado padrão de um jogo
         ld      hl, #0xc000             ; zera a RAM (menos o topo, onde ficam pilha e espelho do mapper)
         ld      (hl), #0
         ld      de, #0xc001
+        ld      a, c
         ld      bc, #0x1fe0
         ldir
+        ld      (0xc029), a             ; IO_BASE
         call    gsinit
         call    _main
 hang:   jr      hang

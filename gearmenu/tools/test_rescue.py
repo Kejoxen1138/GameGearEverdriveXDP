@@ -43,7 +43,7 @@ if __name__ == '__main__':
     def starts_ours():
         while s.area[0] == 0 and s.frames < 1500: fr(1)
         s.skip_splash = True; fr(400); t = ' '.join(s.text(base=0))
-        return 'GGEDXDP' in t and s.area[0] == 2 and bytes(s.flash[:len(gg)]) == gg
+        return 'GGEDXDP' in t and s.area[0] == 2 and s.bank[0] == 60 and bytes(s.flash[60 * 0x4000:-32]) == gg[:-32]
     def spare_kept(): return bytes(s.sysflash[:0x10000]) == area[:0x10000] and not s.fatal
     SP, OWN = [2, 3], [4, 5]
 
@@ -60,7 +60,7 @@ if __name__ == '__main__':
     power_on(installed, 'R2', s); check('Right+2: spare menu', original(SP))
     t = update('ORIGINAL'); check('way back from the spare menu', t and bytes(s.sysflash[0x10000:0x18000]) == orig and spare_kept())
     power_on(bytes(s.sysflash), old=s); check('power-on: the original menu', original(OWN))
-    for cut in (0, 1, 0x200, 0x4000, 0x7C00):
+    for cut in (0, 1, 0x200, 0x4000, 0x7000):
         power_on(area); original(OWN); t = update('GGSTART', cut); broken = bytes(s.sysflash)
         t &= broken[0x10000:0x18000] != mso and spare_kept()
         power_on(broken, 'R2', s); t &= original(SP) and update('ORIGINAL') and bytes(s.sysflash[0x10000:0x18000]) == orig and spare_kept()

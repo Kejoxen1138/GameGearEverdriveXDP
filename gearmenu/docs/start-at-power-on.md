@@ -74,6 +74,22 @@ krikzz.com/pub/support/master-everdrive/v1/os-bin/). On 2027-01-01 the install f
 | Read it back to check | 0.9 |
 | The menu's own start, until its first picture | 0.4 |
 
-Idea, not built into the starter: keep the menu in the last 64 KB of the game area (pages 60-63). Games up to 960 KB do not erase it, so the
-starter would only look for a newer `ggedxdp.gg` and jump there. A trial build of the menu with 60-63 in place of its page numbers 0-3 (in
-`crt0.s`, the lock in `drv.s`, `drvglue.s` and `splash.c`) started, loaded a 256 KB game, put the last save back and stayed intact.
+Those are the times of the first starter. On the real console the whole took about 14 seconds on 2027-01-01, about 9 of them a blank
+white screen before the loading. The simulator's SD card answers at once, a real one doesn't. `ggslots.gg` (`make build/ggslots.gg`, read-only) measures the card on the console.
+
+## The kept menu (starter 1.2-dev, menu 1.2-dev; simulator only so far)
+
+The starter shows its logo before it touches the card. It keeps the menu in the last 64 KB of the game area, pages 60-63, which only
+games over 960 KB erase. When the copy there is the file on the card, it jumps to page 60 and writes nothing. In the simulator that is
+44 frames after power-on, against 271 when the copy has to be written first (without the time the flash needs to erase).
+
+- `ggedxdp.gg` carries `GGR1` at 0x7FD0 when it can run from page 60. `crt0.s` sees 60, 61, 62 in the slots and sets `IO_BASE`; started any
+  other way, the menu runs from page 0. An older menu without that mark is loaded to page 0 as before, with the save put back first.
+- The last 32 bytes of page 63 hold the starter's own mark, written last and cleared first: `GGR1`, twelve bytes of the file's directory
+  entry (cluster, date and time of change, size), its checksum from 0x7FFA, and a sum of one byte in 32 of the copy. Any difference means
+  "write it again", so an interrupted write or a large game that erased the copy, whole or in part, is noticed.
+- On this way the save memory is not touched at all. The last save stays there, with its record, and the full menu puts it on the card
+  when the next game starts. Until then the card does not have the newest save.
+- START held, no card or no file: the small menu, as before.
+
+`tools/test_boot.py` and `tools/test_big.py` cover this, with power lost at several points, a 1 MB game and the older starter.
