@@ -87,9 +87,14 @@ build/inst.img: build/gearmenu.mso tools/mkfixture.py tools/fatimg.py
 	$(PY) tools/mkfixture.py build/fix/inst build/gearmenu.mso $(wildcard ref/os-v9.mso)
 	$(PY) tools/fatimg.py build/fix/inst $@
 
+# the full menu on the card, for the system version that starts it by itself
+build/boot.img: build/gearmenu.gg tools/mkfixture.py tools/cartao.py tools/fatimg.py
+	$(PY) tools/mkfixture.py build/fix/boot --packs build/ggedxdp.gg
+	$(PY) tools/fatimg.py build/fix/boot $@
+
 # Opcionais, só com os arquivos em mãos (local.mk / ref/): abertura gravada (SONIC_ROM) e instalação pelo atualizador
 # do sistema original (ref/os-v9.mso, ref/os-v8.mso).
-test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img
+test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img build/boot.img build/check.img
 	$(PY) tools/test_load.py build/gearmenu.gg build/test.img gg
 	$(PY) tools/test_load.py build/gearmenu.gg build/test.img sms
 	$(PY) tools/test_save.py build/gearmenu.gg build/test.img
@@ -100,6 +105,8 @@ test: build/gearmenu.gg build/gearmenu.mso build/test.img build/card.img
 	$(PY) tools/test_cartao.py build/cartaotest
 	$(PY) tools/test_sort.py build/gearmenu.gg build/sorttest
 	$(PY) tools/test_os.py build/gearmenu.mso build/card.img
+	$(PY) tools/test_boot.py build/gearmenu.mso build/ggedxdp.gg build/boot.img build/card.img
+	$(PY) tools/test_check.py build/ggcheck.gg build/gearmenu.mso build/check.img build/check
 	$(PY) tools/test_xdp.py build/gearmenu.gg build/card.img
 	$(PY) tools/test_splash.py build/gearmenu.gg build/card.img
 	$(PY) tools/test_music.py build/gearmenu.gg song/Dash-Uppercut.vgm
@@ -164,6 +171,30 @@ build/gearmenu.mso: build/os/gearmenu.ihx tools/mkmso.py
 
 mso: build/gearmenu.mso
 
-.PHONY: all card card-auto-on card-auto-off test test-install hello mso clean
+# ---- cartridge check: reads the cartridge's own menu and its spare copy, and saves them on the card (src/check/check.c)
+CHKOBJ = build/crt0.rel build/chk/check.rel build/chk/fs.rel build/chk/vdp.rel build/chk/themes.rel build/os/assets.rel build/os/font.rel build/drvglue.rel
+
+build/chk/check.rel: src/check/check.c $(wildcard src/*.h)
+	@mkdir -p build/chk
+	$(CC) $(CFLAGS) -DOSMODE -DCHECK -c -o $@ $<
+
+build/chk/%.rel: src/%.c $(wildcard src/*.h)
+	@mkdir -p build/chk
+	$(CC) $(CFLAGS) -DOSMODE -DCHECK -c -o $@ $<
+
+build/ggcheck.gg: $(CHKOBJ) tools/mkrom.py
+	$(CC) -mz80 --no-std-crt0 --code-loc 0x0100 --data-loc 0xca00 -o build/chk/check.ihx $(CHKOBJ)
+	$(PY) tools/mkrom.py build/chk/check.ihx $@
+
+build/ggcheck.bin:
+	$(PY) -c "open('$@', 'wb').write(b'\\xff' * 0x20000)"
+
+check: build/ggcheck.gg build/ggcheck.bin
+
+build/check.img: build/ggcheck.gg build/ggcheck.bin tools/mkfixture.py tools/fatimg.py
+	$(PY) tools/mkfixture.py build/fix/check build/ggcheck.gg build/ggcheck.bin
+	$(PY) tools/fatimg.py build/fix/check $@
+
+.PHONY: check all card card-auto-on card-auto-off test test-install hello mso clean
 clean:
 	rm -rf build

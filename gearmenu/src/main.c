@@ -571,6 +571,28 @@ static void start_screen(void) {
     pal_set(theme_pal());
 }
 
+#ifndef FULL
+/* Installed as the cartridge's system: load the full menu, /ggedxdp.gg, and start it. Comes back, and this small menu opens instead,
+   when START is held, when the card or the file is missing, or when the last game's save could not be put back on the card:
+   loading anything would erase that save. */
+static void boot_menu(void) {
+    u8 c;
+    waitn(10);                                  /* lets the card power up */
+    if (keys() & K_START) return;
+    for (c = 0; fs_mount(); c++) { if (c == 2) return; waitn(30); }
+    if (fs_pick_menu()) return;
+    if (fs_save_backup() && fs_save_waiting()) return;
+    if (fs_prepare()) return;
+    cls();
+    logo_draw(3);
+    for (c = 0; c < 18; c++) tile(1 + c, 12, T_EMPTY, 0);
+    center(14, "Starting...", A_DIM);
+    IO_BAR = vdp_cell(1, 12);
+    IO_ERRAD = vdp_cell(6, 15);
+    drv_call(DRV_LOAD);                         /* does not come back */
+}
+#endif
+
 void main(void) {
     u8 e, k, ram_ok;
     drv_install();
@@ -590,6 +612,9 @@ void main(void) {
     vdp_init();
     pal_set(splash_pal);
     vdp_on();
+#ifndef FULL
+    if (ram_ok && !demo) boot_menu();
+#endif
     start_screen();
     if (!ram_ok) {
         center(6, T(S_UNSUP1), A_ACC); center(8, T(S_UNSUP2), 0); center(9, T(S_UNSUP3), 0); center(11, T(S_UNSUP4), A_DIM);

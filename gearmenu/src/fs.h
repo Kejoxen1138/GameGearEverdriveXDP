@@ -65,6 +65,10 @@ void fs_recent_push(void);
 u8 fs_fav_is(void);
 u8 fs_fav_toggle(void);
 u8 fs_save_backup(void);        /* FRAM -> SAVE/<jogo anterior>.srm (só os setores que mudaram); 0 = em dia */
+#ifndef FULL
+u8 fs_pick_menu(void);
+u8 fs_save_waiting(void);
+#endif
 void fs_fram(u8 page, u16 src, u16 dst, u16 len);
 void fs_record_init(void);
 u8 fs_resume(void);             /* dispara o jogo já gravado na flash; volta só se não houver */

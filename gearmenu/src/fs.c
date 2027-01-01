@@ -622,6 +622,27 @@ static u8 pick_slot(void) {                             /* escolhe o jogo do ata
     return 0;
 }
 
+#ifndef FULL
+u8 fs_pick_menu(void) {                                 /* chooses /ggedxdp.gg, the full menu; 0 = it is on the card */
+    static const char nm[] = "ggedxdp.gg";
+    u8 n;
+    fs_cheat_mask = 0;
+    for (n = 0; n < sizeof nm; n++) game_name[n] = nm[n];
+    g_dir = root_clus; g_type = FT_GG;
+    return !find(root_clus, game_name, &g_clus, &g_size);
+}
+
+u8 fs_save_waiting(void) {                              /* 1 = the save memory is not empty */
+    u16 a;
+    u8 i;
+    for (a = 0x8000; a != 0xC000; a += 128) {
+        fram(FRAM_P0, a, (u16)slot, 128);
+        for (i = 0; i < 128; i++) if (slot[i]) return 1;
+    }
+    return 0;
+}
+#endif
+
 u8 fs_pick_slot(u8 i) {                                 /* escolhe o jogo do atalho i; 0 = achou no cartão */
     if (demo) return 1;
     slot_io(i, 0);
@@ -1194,3 +1215,44 @@ static u8 cheats_build(void) {                          /* table of changes for 
     if (nr && !hook_build(nr)) fs_cheat_lost = 1;
     return ck;
 }
+
+#ifdef CHECK
+/* ------------------------------------------------------------------ cartridge check (src/check.c)
+   Reads the system area of the flash and copies it to /ggcheck.bin, which must already be on the card with 128 KB. It sends no flash
+   command. FFFC = 0 shows the system area in slot 2; the driver's memory copy does that from RAM and then locks the cartridge. */
+u8 fs_dump_open(void) {
+    u32 c, size;
+    if (!find(root_clus, "ggcheck.bin", &c, &size) || size < 0x20000) return 0;
+    return extents(c, 256, frag_tab, FS_FRAGS);
+}
+
+static u16 sec_sum(void) {
+    u16 i, t = 0;
+    for (i = 0; i < 512; i++) t = (t << 1 | t >> 15) + SECBUF[i];
+    return t;
+}
+
+u8 fs_sys_read(u8 page, u8 sec) {                       /* 512 bytes of the system area to SECBUF; 1 = two reads agree */
+    u16 a;
+    cur_lba = 0xFFFFFFFF; d_si = 0xFFFF;
+    *(volatile u8 *)0xFFFF = page;
+    fram(0, 0x8000 + ((u16)sec << 9), (u16)SECBUF, 512);
+    a = sec_sum();
+    *(volatile u8 *)0xFFFF = page;
+    fram(0, 0x8000 + ((u16)sec << 9), (u16)SECBUF, 512);
+    return a == sec_sum();
+}
+
+u8 fs_dump_write(u16 n) {                               /* SECBUF to sector n of the file; 1 = written and read back */
+    u8 *t = frag_tab;
+    u16 a = sec_sum();
+    u32 lba;
+    while (n >= *(u16 *)(t + 4)) { n -= *(u16 *)(t + 4); t += 6; }
+    lba = *(u32 *)t + n;
+    IO_LBA = lba;
+    drv_call(DRV_SDWRITE);
+    if (IO_STAT) return 0;
+    cur_lba = 0xFFFFFFFF;
+    return !rd(lba) && a == sec_sum();
+}
+#endif

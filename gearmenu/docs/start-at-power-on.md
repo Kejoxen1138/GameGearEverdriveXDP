@@ -1,0 +1,51 @@
+# Starting GGEDXDP at power-on
+
+Status: simulator only. Nothing of this has run on a cartridge, and it is not part of a release.
+
+## How the cartridge starts
+
+The system area of the cartridge's flash is separate from the 1 MB that holds the game:
+
+| 16 KB pages | Content | Changed by "Update OS" |
+|---|---|---|
+| 0-1 | start program | no |
+| 2-3 | spare menu, started by holding Right and 2 at power-on | no |
+| 4-5 | the menu that normally starts (32 KB, a `.mso` file) | yes, erased and rewritten |
+
+Sources: `boot_entry.s` of Krikzz's OS v6 (github.com/smspower/sms-everdrive-os) has the start program and the Right+2 test,
+`bios_msed.s` of v9 has the update routine, and the README of github.com/sveggeth/ggflashcart reports Right+2 working on a Flash Gear
+Pro. Clones may differ. Forum users report 1+2+Right, and one 1+2+Up (smspower.org/forums/18245).
+
+The cartridge never looks for a system file on the card, unlike the Turbo EverDrive with `TOS.PCE`. Starting another menu at power-on
+therefore means replacing pages 4-5. The cartridge's own **Update OS** does that, so this project needs no flash routine for it.
+
+## What would be installed
+
+`gearmenu.mso` (`make mso`), our own code, 32 KB. At power-on it puts the last game's save back on the card, copies `/ggedxdp.gg` into
+the game area as if it were a game, and starts it. The full menu stays a file on the card, so later versions need only a new file there,
+not another install.
+
+A small built-in menu opens instead when START is held, when there is no card or no `ggedxdp.gg`, or when the last game left a save
+that has no file on the card. In that last case starting anything would erase the save.
+
+## Risks and the way back
+
+- Power lost during the update (flat batteries, a loose cartridge) leaves pages 4-5 broken. So would a fault in our file.
+- The way back is the spare menu: hold Right and 2 while switching on, choose an original `.mso` file, **Update OS**.
+- If a cartridge has no working spare menu, there is no way back without soldering. Do not install on it.
+
+## Before the first install
+
+1. Right+2 at power-on opens a menu.
+2. The cartridge check (`make check`: `ggcheck.gg` and `ggcheck.bin` in the root of the card, opened like a game) finds the spare menu.
+   It only reads the flash, and does not touch the save memory. It saves the system area to `ggcheck.bin`.
+3. That file, which then holds the cartridge's own start program, spare menu and update routine, goes through the install and the way
+   back in the simulator.
+4. The original menu is on the card as a `.mso` file, also taken from pages 4-5 of that copy.
+
+`ggcheck.bin` contains Krikzz's OS after the check. Never publish it.
+
+## Tests
+
+`tools/test_boot.py` (power-on, saves, START held, missing file or card), `tools/test_check.py` (the check), `tools/test_os.py` (the small
+menu) and `tools/test_install.py` (the install by the original's own update routine; needs the original `.mso` files in `ref/`).
