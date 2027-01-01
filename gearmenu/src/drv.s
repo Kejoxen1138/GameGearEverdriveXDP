@@ -33,6 +33,9 @@
         IO_CHT   = 0xc025       ; 2: tabela de correções, 7 bytes: setor (bit15 = em toda página), deslocamento, valor, comparar, usa comparar
         IO_PAL   = 0xc027       ; 2: 16 colours for the old graphics modes, in RAM
 
+        IO_BASE  = 0xc029       ; 1: 0, or 60 when the full menu's pages 1-3 are 61-63 (crt0.s)
+        IO_TGT   = 0xc02a       ; 1: starter only: first page to load to and to start from, 0 or 60
+
         V_BLK    = 0xc030       ; variáveis do driver
         V_IDX    = 0xc031       ; 2: índice do setor do jogo
         V_CNT    = 0xc033       ; 2: setores que faltam na extensão
@@ -89,6 +92,7 @@ lock:   ld      a, #0x20
         ld      (MAPC), a
         xor     a
         ld      (0xfffd), a
+        ld      a, (IO_BASE)
         inc     a
         ld      (0xfffe), a
         ld      a, (IO_BANK)
@@ -469,6 +473,8 @@ secmap: ld      hl, (V_IDX)
         add     hl, hl
         ld      a, h
         and     #0x3f
+;OS;    ld      hl, #IO_TGT
+;OS;    add     a, (hl)
         ld      (0xffff), a
         ld      h, b
         ld      l, #0
@@ -589,9 +595,8 @@ d_go:   ld      sp, #0xdff0
         call    unlock
         jp      go
 
-;; ------------------------------------------------------------------ carga de jogo (não retorna)
-d_load: ld      sp, #0xdff0
-        call    unlock
+;; ------------------------------------------------------------------ carga de jogo (não retorna, menos com IO_TGT)
+d_load: call    unlock
         ld      a, #0x05
         ld      (CFG), a
         ld      hl, #0
@@ -614,6 +619,8 @@ erase:  call    tick
         ld      a, (V_BLK)
         add     a, a
         add     a, a
+;OS;    ld      hl, #IO_TGT
+;OS;    add     a, (hl)
         ld      b, a
         ld      (0xffff), a
         call    unlk3
@@ -805,6 +812,9 @@ vsec:   call    secmap
         ld      a, #E_VERIFY
         jp      fail
 3$:
+;OS;    ld      a, (IO_TGT)             ; the menu's own copy: back to the starter, and the save memory stays as it is
+;OS;    or      a
+;OS;    jp      nz, lock
         ;; ---- save: zera a FRAM e carrega o .srm do jogo, se houver
         ld      a, #0x0c                ; registro: invalida o nome enquanto a FRAM muda
         ld      (MAPC), a
@@ -947,10 +957,12 @@ go:     ld      a, #0x02
         ld      b, a
         xor     a
         ld      (0xfffd), a
+;OS;    ld      a, (IO_TGT)
         inc     a
         ld      (0xfffe), a
         inc     a
         ld      (0xffff), a
+;OS;    ld      a, #2
         ld      (0xfffa), a
         ld      (0xfffb), a
         ld      (0xfffc), a

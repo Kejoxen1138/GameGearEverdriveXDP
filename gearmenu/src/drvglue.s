@@ -10,7 +10,8 @@ _drv_install::
         ld      de, #0xc100
         ld      bc, #drv_end - drv_blob
         ldir
-        ld      a, #2
+        ld      a, (0xc029)             ; IO_BASE
+        add     a, #2
         ld      (0xc016), a             ; IO_BANK: página do slot 2
         ret
 

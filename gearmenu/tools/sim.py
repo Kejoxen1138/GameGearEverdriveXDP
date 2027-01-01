@@ -219,6 +219,8 @@ class Sim:
         if slot == 2 and self.page is not None: return self.sram[self.page]
         if self.area[slot]:
             n = self.bank[slot] % self.npages
+            # measured on a cartridge (ggslots.gg): in slot 0 only the first 1 KB follows FFFD, the rest is always page 0
+            if slot == 0 and n: return self.flash[n * 0x4000:n * 0x4000 + 0x400] + self.flash[0x400:0x4000]
             return self.flash[n * 0x4000:(n + 1) * 0x4000]
         n = self.bank[slot] % 8
         return self.sysflash[n * 0x4000:(n + 1) * 0x4000]
@@ -317,7 +319,7 @@ class Sim:
         self.flash[off] = v
         page, o = divmod(off, 0x4000)
         for slot in range(3):
-            if self.bank[slot] % 64 == page and not (slot == 2 and self.page is not None) and self.area[slot]:
+            if (self.bank[slot] % 64 if slot or o < 0x400 else 0) == page and not (slot == 2 and self.page is not None) and self.area[slot]:
                 self.mem[slot * 0x4000 + o] = v
 
     def sysmap(self):
@@ -365,7 +367,7 @@ class Sim:
         m, vdp = self.m, self.vdp
         if self.skip_splash and self.frames % 4 == 0 and self.frames > 20:
             asks = 'Press any button' in ' '.join(self.text() + self.text(base=0))
-            asks |= self.bank[2] == 3            # page 3 = the start screen's animation is running
+            asks |= self.bank[2] in (3, 63) and not self.regs_on     # page 3 = the start screen's animation is running
             if asks: self.pad &= ~16; self.skip_splash = 'pressed'
             elif self.skip_splash == 'pressed': self.pad |= 16; self.skip_splash = False
         for self.line in range(262):

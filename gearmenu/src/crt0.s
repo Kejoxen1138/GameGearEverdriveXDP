@@ -19,8 +19,16 @@
         retn
 
         .org    0x0070
-init:   xor     a                       ; mapper no estado padrão de um jogo
+        ;; Slot 0 always shows page 0. The starter shows a kept copy's pages 61 and 62 in the slots 1 and 2; in any other start
+        ;; the menu takes pages 1 and 2, the normal state of a game.
+init:   ld      hl, (0xfffe)
+        ld      de, #0x3e3d
+        xor     a
         ld      (0xfffd), a
+        sbc     hl, de
+        jr      nz, 1$
+        ld      a, #60
+1$:     ld      c, a
         inc     a
         ld      (0xfffe), a
         inc     a
@@ -28,8 +36,10 @@ init:   xor     a                       ; mapper no estado padrão de um jogo
         ld      hl, #0xc000             ; zera a RAM (menos o topo, onde ficam pilha e espelho do mapper)
         ld      (hl), #0
         ld      de, #0xc001
+        ld      a, c
         ld      bc, #0x1fe0
         ldir
+        ld      (0xc029), a             ; IO_BASE
         call    gsinit
         call    _main
 hang:   jr      hang

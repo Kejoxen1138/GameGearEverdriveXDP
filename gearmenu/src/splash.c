@@ -160,12 +160,12 @@ static void whoosh(u8 t, u8 back) {             /* noise that rises and falls, f
 static u8 back_n;                               /* letters and icons put back so far, in steps */
 static void put_back(void) { if (back_n < PUT_BACK) vdp_font(back_n++); }
 
-static void song(void) { PSG_PORT = 0xFF; PSG_STEREO = 0xFF; SLOT2 = 2; music_start(); }       /* page 2 holds the song and the letters */
+static void song(void) { PSG_PORT = 0xFF; PSG_STEREO = 0xFF; SLOT2 = IO_BANK; music_start(); }       /* page 2 holds the song and the letters */
 
 static u8 show(void) {                          /* 1 = a button ended it */
     u8 f; u16 t;
     sp_p = (const u8 *)0x8400;
-    SLOT2 = 3;
+    SLOT2 = IO_BANK + 1;
     for (f = 0; f < SP_FRAMES; f++) {
         wait(); sp_frame();
         if (f >= SP_DASH2 - 1) whoosh(f - (SP_DASH2 - 1), 1); else if (f >= SP_DASH1 - 1) whoosh(f - (SP_DASH1 - 1), 0);
@@ -192,7 +192,7 @@ void splash(void) {
     pal1(sp_pal, 4);
     back_n = 0;
     show();
-    if (SLOT2 == 3) song();                     /* a button during the blur */
+    if (SLOT2 != IO_BANK) song();                     /* a button during the blur */
     for (f = 3; f != 0xFF; f--) { pal_level(f); pal1(sp_pal, f); }
     faded = 1; cls();
     while (back_n < PUT_BACK) put_back();

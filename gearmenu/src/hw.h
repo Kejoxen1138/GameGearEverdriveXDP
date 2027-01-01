@@ -44,6 +44,10 @@ __sfr __at 0x7F PSG_PORT;
 #define IO_NCHT   (*(u8 *)0xC024)
 #define IO_CHT    (*(u16 *)0xC025)
 
+#define IO_BASE   (*(u8 *)0xC029)   /* the menu's pages 1-3 are at IO_BASE + 1 to 3: 0, or MENU_PAGE when the starter kept them there */
+#define IO_TGT    (*(u8 *)0xC02A)   /* starter: first page to load to and to start from */
+#define MENU_PAGE 60                /* the last 64 KB of the 1 MB game area; only games over 960 KB need it */
+
 /* 0xC027-0xC03F: variáveis do driver. 0xC040-0xC0FF: buffers do menu (main.c, fs.c), fora da faixa da pilha */
 #define DRV_BASE   0xC100
 #define DRV_PROBE  0

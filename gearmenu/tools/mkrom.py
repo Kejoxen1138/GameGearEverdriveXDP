@@ -25,6 +25,9 @@ if bank7: rom[0x8000:0x8000] = bank7.ljust(0x4000, b'\xff')      # page 2: const
 size = len(rom)
 code = {0x8000: 0xC, 0x10000: 0xE, 0x20000: 0xF, 0x40000: 0x0, 0x80000: 0x1, 0x100000: 0x2}
 while size not in code: rom += b'\xff' * 0x4000; size = len(rom)
+if bank7 and size == 0x10000:
+    rom[0x7FD0:0x7FD4] = b'GGR1'                    # tells the starter that this menu can run with its pages 1-3 at 61-63 (src/crt0.s)
+    assert rom[0xFFE0:] == b'\xff' * 32, 'the last 32 bytes must stay free for the starter (src/resident.s)'
 rom[0x7FF0:0x7FF8] = b'TMR SEGA'
 rom[0x7FF8:0x7FFA] = b'\x00\x00'
 rom[0x7FFC:0x7FFF] = b'\x00\x00\x00'
