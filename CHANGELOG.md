@@ -1,5 +1,11 @@
 # Changelog
 
+## Next version
+
+Not on a real cartridge yet.
+
+- Games start sooner when the `SAVE` folder holds hundreds of files. With 1,054 saves, a start that took 18 seconds in the simulator takes 13. With one save it takes 8.
+
 ## 1.0
 
 The first release. The menu is the same as 0.10-dev, apart from the version number.
