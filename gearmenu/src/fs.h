@@ -51,6 +51,7 @@ u8 fs_info_load(void);          /* registro de informações do jogo escolhido e
 #define INFO_GENRE ((const char *)SECBUF + 3)
 #define INFO_DEV ((const char *)SECBUF + 19)
 #define INFO_PUB ((const char *)SECBUF + 43)
+#define INFO_NOSAVE (SECBUF[511] == 1)     /* the card tool is sure that this game has no saves */
 #define INFO_REGION ((const char *)SECBUF + 67)
 u8 fs_cheats(void);             /* nº de cheats do jogo escolhido (registro fica em SECBUF até a próxima leitura) */
 const char *fs_cheat_name(u8 i);

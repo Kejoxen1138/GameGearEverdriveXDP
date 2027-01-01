@@ -494,6 +494,19 @@ static u8 is_menu(const char *s) {
 }
 
 static char game_name[128];             /* jogo escolhido */
+#ifdef FULL
+static const char *other;               /* game_hash() takes this name instead, unless it is 0 */
+u8 fs_info_load(void);
+
+/* The card tool marks the games that surely have no saves. For those there is nothing to look for in SAVE, a slow search. */
+static u8 cant_save(const char *name) {
+    u8 r;
+    other = name;
+    r = fs_info_load() && INFO_NOSAVE;
+    other = 0;
+    return r;
+}
+#endif
 
 #ifdef FULL
 static u8 save_tabs(u32 c, u32 size) {
@@ -644,6 +657,9 @@ u8 fs_save_backup(void) {
     fram(FRAM_P1, 0x8000, (u16)prev, 127);
     prev[127] = 0;
     if (!prev[0]) return 1;
+#ifdef FULL
+    if (cant_save(prev)) return 2;
+#endif
     n = save_ext2(prev, next);                          /* daqui em diante `prev` serve de rascunho */
     if (!n) return 2;
     lba = 0;
@@ -670,7 +686,11 @@ u8 fs_save_backup(void) {
 
 #ifdef FULL
 u8 fs_save_backup(void) { return save_back(0); }
-u8 fs_save_next(void) { return save_back(1); }          /* the same, just before fs_prepare() */
+u8 fs_save_next(void) {                                 /* the same, just before fs_prepare() */
+    u8 no = cant_save(game_name), r = save_back(!no);
+    if (no) also_r = 2;
+    return r;
+}
 #endif
 
 /* registro do "jogo na flash" (FRAM pág. 1): cria vazio se a fita ainda não tiver um */
@@ -1022,8 +1042,12 @@ u8 fs_theme_load(u8 i, u8 *out) {                       /* copia o registro (44 
 static u32 game_hash(void) {                            /* djb2 of the file name in lower case, with its extension: a .gg and a .sms may share a name */
     u32 h = 5381;
     u8 c, l = 0, s;
-    while (game_name[l]) l++;
-    for (c = 0; c < l; c++) { s = game_name[c]; if (s >= 'A' && s <= 'Z') s += 32; h = ((h << 5) + h) + s; }
+    const char *g = game_name;
+#ifdef FULL
+    if (other) g = other;
+#endif
+    while (g[l]) l++;
+    for (c = 0; c < l; c++) { s = g[c]; if (s >= 'A' && s <= 'Z') s += 32; h = ((h << 5) + h) + s; }
     return h;
 }
 

@@ -322,6 +322,7 @@ static void launch(void) {
     drv_call(DRV_LOAD);                         /* apaga a flash de jogo (este menu) e não volta */
 }
 
+#ifndef FULL                                            /* the full menu has these in screens.c */
 static void item_cheat(u16 i) {
     const char *c = fs_cheat_name((u8)i);
     u8 n;
@@ -339,7 +340,7 @@ static void cheats_screen(void) {               /* liga/desliga os cheats do jog
         if (r != LIST_START) fs_cheat_mask ^= (u32)1 << r;
     }
 }
-
+#endif
 
 void game_screen(void) {                 /* para o jogo escolhido com fs_pick / fs_pick_slot / fs_pick_entry */
     static __at(0xC090) char yr[6];

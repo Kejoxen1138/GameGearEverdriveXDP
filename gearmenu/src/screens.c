@@ -3,6 +3,24 @@
 #include "menu.h"
 #ifdef FULL
 
+static void item_cheat(u16 i) {
+    const char *c = fs_cheat_name((u8)i);
+    u8 n;
+    for (n = 0; n < 20 && c[n]; n++) tmp[n] = c[n];
+    tmp[n] = 0;
+    if (fs_cheat_mask & ((u32)1 << i)) { aux[0] = '*'; aux[1] = 0; }
+}
+
+void cheats_screen(void) {               /* liga/desliga os cheats do jogo escolhido (ficam lembrados na fita) */
+    u16 sel = 0, r;
+    u8 n = fs_cheats();
+    for (;;) {
+        r = list_pick(T(S_CHEATS), S_CHTHINT, n, &sel, item_cheat);
+        if (r == LIST_BACK) return;
+        if (r != LIST_START) fs_cheat_mask ^= (u32)1 << r;
+    }
+}
+
 void photo_screen(void) {                /* tela de título e foto em jogo, grandes */
     u8 i = 0, k;
     for (;;) {

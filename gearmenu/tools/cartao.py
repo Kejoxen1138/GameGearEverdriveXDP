@@ -124,14 +124,14 @@ def meta(key, title, offline):
                 for c in re.findall(r'crc ([0-9A-Fa-f]{8})', m.group(1)): out.setdefault(int(c, 16), {})[kind] = v.group(1).strip()
     return out
 
-def info_record(m, nointro):
+def info_record(m, nointro, nosave=False):      # nosave: byte 511 = 1, the game surely has no saves
     asc = lambda t, n: ''.join(c if 32 <= ord(c) <= 126 else '?' for c in t)[:n - 1].encode().ljust(n, b'\0')
     year = int(m['releaseyear']) if m.get('releaseyear', '').isdigit() else 0
     users = int(m['maxusers']) if m.get('maxusers', '').isdigit() else 0
     region = re.search(r'\(([^)]*)\)', nointro)
     rec = struct.pack('<HB', year, min(users, 9)) + asc(m.get('genre', ''), 16) + asc(m.get('developer', ''), 24) \
         + asc(m.get('publisher', ''), 24) + asc(region.group(1) if region else '', 16)
-    return rec.ljust(512, b'\0')
+    return rec.ljust(511, b'\0') + bytes([nosave])
 
 # ---------------------------------------------------------------- cheats (Game Genie)
 def gg_decode(code):

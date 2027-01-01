@@ -308,5 +308,18 @@ class Card(unittest.TestCase):
         self.assertEqual((len(good), len(bad)), (1, 2))
 
 
+class Saves(unittest.TestCase):
+    def test_save_use(self):
+        pad = bytes(300)
+        for code, want in (('3e0832fcff', 'yes'), ('3e0032fcff', 'no'), ('af3200c032fcff', 'no'), ('21fcff3608', 'yes'), ('21fcff3600', 'no'), ('3a00c032fcff', 'unclear'),
+                           ('21000011fcff010400edb0', 'no'), ('21080022fcff', 'yes'), ('', 'no'), ('3afcff', 'no'), ('3afcffe6df32fcff', 'no'), ('3afcfff60832fcff', 'yes'),
+                           ('21fcff39', 'no'), ('11fcff19', 'no'), ('21fcffcbde', 'yes'), ('01fcff00', 'no'), ('01fcff02', 'unclear')):
+            self.assertEqual(card.save_use(pad + bytes.fromhex(code) + pad), want, code)
+        code = bytearray(0x8000); code[0x7FE6:0x7FEA] = b'\x34\x12\xCC\xED'; self.assertEqual(card.save_use(bytes(code)), 'unclear')      # Codemasters
+
+    def test_known_battery_games_always_get_a_file(self):
+        for n in ('Crystal Warriors (USA)', 'Sylvan Tale (Japan) [T-En]', 'Ys (J) [!]'): self.assertTrue(card.saves_something(bytes(99), n, None), n)
+        for n in ('Sonic Chaos (USA)', 'Toys (Europe)'): self.assertFalse(card.saves_something(bytes(99), n, None), n)
+
 if __name__ == '__main__':
     unittest.main()
