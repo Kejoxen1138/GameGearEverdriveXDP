@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2
+
+In development, emulators only.
+
+- Games start sooner: the last game's save and the new game's are found in one search of the `SAVE` folder.
+- The card tool adds an empty save file only for games that save, or may save. Before, it added one for most games, and a full `SAVE` folder slows the menu down.
+- Fixed: a game with an accent or another special letter in its file name did not find its save.
+
 ## 1.1
 
 The first public release.

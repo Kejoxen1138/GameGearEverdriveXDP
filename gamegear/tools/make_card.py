@@ -190,9 +190,54 @@ def add_pictures(games, pics, progress=print):
 
 
 # ---------------------------------------------------------------- the card
-def saves_something(rom):
-    """Whether the game may use save memory: it must address FFFCh for that. Errs on the side of yes."""
-    return re.search(rb'[\x01\x11\x21\x22\x32]\xFC\xFF', rom) is not None
+def save_use(rom):
+    """Does the game switch save memory on (a value with bit 3 in FFFCh)? 'yes', 'no', or 'unclear' when the value can't be read from the code."""
+    w = lambda p: int.from_bytes(rom[p:p + 2], 'little')
+    if len(rom) >= 0x8000 and w(0x7FE6) and (w(0x7FE6) + w(0x7FE8)) & 0xFFFF == 0: return 'unclear'    # Codemasters' own cartridges work another way
+    found = set()
+    for m in re.finditer(rb'\xFC\xFF', rom):
+        i = m.start(); op = rom[i - 1] if i else 0; before = rom[max(0, i - 16):i - 1]; after = rom[i + 2:i + 18]
+        def a():                                            # what is in A: LD A,n or XOR A, with only LD (nn),A in between
+            k = re.search(rb'(?:\x3E(.)|(\xAF)|\x3A\xFC\xFF\xE6.|\x3A\xFC\xFF\xF6(.))(?:\x32..)*$', before, re.S)
+            return None if not k else k[1][0] if k[1] else k[3][0] if k[3] else 0    # AND n can't set a bit
+        if op == 0x32: v = a()                              # LD (FFFC),A
+        elif op == 0x22 and before[-1:] not in (b'\xDD', b'\xFD'):                  # LD (FFFC),HL
+            v = before[-2] if len(before) >= 3 and before[-3] == 0x21 else None
+        elif op == 0x21 and after[:1] in (b'\x19', b'\x09', b'\x39'): continue       # LD HL,-4; ADD HL,..
+        elif op == 0x21 and re.match(rb'\x36', after): v = after[1]                 # LD HL,FFFC; LD (HL),n
+        elif op == 0x21 and after[:1] == b'\x77': v = a()
+        elif op == 0x21 and after[:2] == b'\xAF\x77': v = 0
+        elif op == 0x21 and after[:1] == b'\x3E' and after[2:3] == b'\x77': v = after[1]
+        elif op == 0x21 and after[:1] == b'\xCB': v = 8 if after[1] == 0xDE else 0   # SET 3,(HL), or another bit
+        elif op == 0x21: v = None if re.search(rb'[\x70-\x75\x77\x36]|\xED\xA0|\xED\xB0|\xCB\xDE', after) else 0
+        elif op == 0x11 and re.match(rb'.{0,3}\x19', after, re.S): continue          # LD DE,-4; ADD HL,DE
+        elif op == 0x11:                                    # LD HL,table; LD DE,FFFC; LD BC,4; LDIR
+            t = re.search(rb'\x21(..)(?:\x01..)?$', before, re.S); p = t and int.from_bytes(t[1], 'little')
+            if t and p < min(len(rom), 0x8000) and re.match(rb'(?:\x01..)?\xED[\xB0\xA0]', after, re.S): v = rom[p]
+            elif re.search(rb'\x12|\xED\xB0|\xED\xA0', after): v = None
+            else: continue
+        elif op == 0x01:
+            if b'\x02' not in after[:6]: continue           # LD BC,FFFC is an address only if LD (BC),A follows
+            v = a() if after[:1] == b'\x02' else None
+        elif op in (0x43, 0x53, 0x73) and before[-1:] == b'\xED': v = None
+        else: continue                                      # reads, or bytes that only look like the address
+        found.add('unclear' if v is None else 'yes' if v & 8 else 'no')
+    return 'yes' if 'yes' in found else 'unclear' if 'unclear' in found else 'no'
+
+
+# Games with a battery (or EEPROM) according to MAME's lists and two lists of save batteries; any version or translation counts.
+BATTERY = re.compile('|'.join((
+    'aerial assault', 'arliel', 'crystal warriors', 'daisenryaku', 'defenders of oasis', 'ernie els', 'eternal legend', 'godzilla', 'gojira', 'inu dai ?suki', 'neko dai ?suki',
+    'pro striker', 'kinetic connection', 'last bible', 'lunar', 'madou monogatari', 'popils', 'majors pro baseball', 'moldorian', 'nazo puyo 2', 'gg league',
+    'phantasy star', 'rayearth', 'royal stone', '4 in 1', 'shining force', 'sylvan tale', 'world series baseball', 'sonic drift', 'golden axe warrior', 'golfamania',
+    'haja no fuuin', 'miracle warriors', 'monopoly', 'penguin land', 'pigarus', '11-in-1', 'the terminator', 'the flash', 'desert speedtrap', 'ultima iv',
+    r'\bys\b', 'golvellius')), re.I)
+
+
+def saves_something(rom, *names):
+    """Whether the game gets a file for its saves. Most games can't save, and a SAVE folder with many files makes the menu slower; but a game
+    that saves and has no file loses its saves, so only a clear no counts."""
+    return save_use(rom) != 'no' or any(BATTERY.search(n or '') for n in names)
 
 
 class Note(str):
@@ -311,7 +356,7 @@ def scan(root, games_list, cheat_list, mine, progress=print):
         good, bad, hook = fit(cheats, rom) if cheats else ([], [], None)
         games.append({'file': rel, 'system': system, 'library': entry['system'] if entry else system, 'was': None, 'sha1': sha1, 'name': entry['name'] if entry else None, 'guess': guess,
                       'meta': entry['meta'] if entry else {}, 'pictures': entry['pictures'] if entry else {},
-                      'cheats': good, 'left_out': bad, 'hook': hook, 'listed': len(cheats), 'saves': saves_something(rom),
+                      'cheats': good, 'left_out': bad, 'hook': hook, 'listed': len(cheats), 'saves': saves_something(rom, path.stem, entry['name'] if entry else None),
                       'zip': (p, member) if member else None}); unpacked += bool(member)
         if not member: seen.add(place)
         elif re.fullmatch(r'\d+', path.stem): numbered[rel, sha1] = {sha1} | {hashlib.sha1(rom[:n]).hexdigest() for n in (k << 13 for k in range(1, 128)) if n < len(rom)}
