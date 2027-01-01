@@ -1,7 +1,9 @@
 # Starting GGEDXDP at power-on
 
-Status: our starter has only run in the simulator and is not part of a release. On the cartridge below, the check ran, Krikzz's v9 went in
-with **Update OS**, and Right+2 opened the spare v8 (2027-01-01).
+Status: works on one cartridge, the one described below. On 2027-01-01 Matt installed Krikzz's v9 and then our starter with **Update OS**, and
+confirmed the start at power-on, a save kept over a power cycle, and Right+2 opening the spare v8. The installed file was `gearmenu.mso`,
+SHA-256 `55c905a215abf09a08de9ef61017ea80aeb3071ee82bd87af617ef768ca0d20f`, loading the menu of release 1.0. No other cartridge has been
+tried. A starter with any other checksum is untested. Guide for users: `docs/START-AT-POWER-ON.md` in the top level of the repository.
 
 ## How the cartridge starts
 
