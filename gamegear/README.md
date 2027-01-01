@@ -27,11 +27,11 @@ This starts the menu in [Gearsystem with an EverDrive cartridge added](emulator/
 
 ## SG-1000 colours
 
-A Game Gear can run SG-1000 games, but it has no colours of its own for their graphics, so they stay black until something sets them. The menu does that before the game starts. In this mode the Game Gear has [64 colours to choose from](https://www.smspower.org/Development/Palette), so they are close to an SG-1000's, not exact. Master System games that use the same graphics, such as F-16 Fighting Falcon, get exactly what a Master System shows. Not checked on a real console yet.
+A Game Gear can run SG-1000 games, but it has no colours of its own for their graphics, so they stay black until something sets them. The menu does that before the game starts. In this mode the Game Gear has [64 colours to choose from](https://www.smspower.org/Development/Palette), so they are close to an SG-1000's, not exact. Master System games that use the same graphics, such as F-16 Fighting Falcon, get exactly what a Master System shows. On a real console, only one SG-1000 game has been checked.
 
 ## Cheats
 
-`cheats/cheats.json` has 8,603 different cheats: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. **Only one has been tried in play:** Invincibility in Galaga 2 (Europe) worked in the emulator. The rest are untested. The menu holds 32 per game, with up to 8 codes in each.
+`cheats/cheats.json` has 8,603 different cheats: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. **Almost none have been tried in play.** Invincibility in Galaga 2 (Europe) worked in the emulator and on a real cartridge. The rest are untested. The menu holds 32 per game, with up to 8 codes in each.
 
 - **Game Genie** codes change the ROM. One is used only if your ROM holds the byte that the code expects. A six-digit code has no expected byte, so it is used only in the first 16 KB of the release it was written for.
 - **Action Replay** codes hold a value in RAM. The card maker looks for unused space in the game, and the menu puts a small routine there that runs from the game's own per-frame interrupt. If there is no room in the first 16 KB, it can use the second 16 KB of a game that never seems to switch it; those names also end in ` ?`. Some games have no such space or no such interrupt; the report says so.

@@ -1,6 +1,6 @@
 # Install guide
 
-> **0.10-dev is a test version.** It has only run in emulators, never on a real cartridge. For the first time, use a spare SD card and follow [the first test](#first-test-on-a-cartridge).
+> This menu has been tested on **one cartridge**, a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). On any other, use a spare SD card for the first time and follow [the first test](#first-test-on-a-cartridge).
 
 GGEDXDP runs like a game. It does not replace the cartridge's own OS, so there is nothing to flash and nothing to undo in the cartridge.
 

@@ -1,10 +1,17 @@
 # Changelog
 
+## 1.0
+
+The first release. The menu is the same as 0.10-dev, apart from the version number.
+
+- 0.10-dev passed all 12 steps of the cartridge test on a Game Gear, with a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8): starting games, saves, a cheat, a 1 MB game, Master System and SG-1000 games, and going back to the cartridge's own menu. Other cartridges are untested.
+- The guides now say what was tested.
+
 ## Test versions
 
-None of these has run on a real cartridge.
+Of these, only 0.10-dev has run on a real cartridge.
 
-- 0.10-dev, emulators only:
+- 0.10-dev, emulators and one real cartridge:
   - New start screen: a blue blur shoots across and leaves GGED, then shoots back and leaves XDP. Each pass has a whoosh, and a light runs over the letters as the music starts. Any button ends it at any moment. With the menu's Music setting off, it is silent.
   - New menu music: *Dash Uppercut*, in place of *Brightwork Junction*.
   - A new README and install guide with screenshots. The PC Engine files that came with the starting copy are gone.

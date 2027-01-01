@@ -2,7 +2,7 @@
  som do menu, pulo por letra (2 + lado), favoritos além de 8 (com rolagem e migração da versão antiga),
  cheats lembrados por jogo, tema vindo do cartão e a tela Sobre com o logotipo.
 uso: test_ui.py GEARMENU.gg IMAGEM_PREPARADA"""
-import sys, os, struct
+import re, sys, os, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sim, mkfixture
 from test_save import Fat, NOINTRO
@@ -91,7 +91,7 @@ if __name__ == '__main__':
     tap('S'); fr(30); tap('U'); tap('1'); fr(30)          # Sobre é o último item do menu
     nt = (s.vdp.reg[2] & 0xE) << 10
     big = sum(1 for ty in range(3, 21) for tx in range(6, 26) if (s.vdp.vram[nt + ty * 64 + tx * 2] | (s.vdp.vram[nt + ty * 64 + tx * 2 + 1] & 1) << 8) >= 320)
-    check(9, 'Sobre com o logotipo', big > 60 and 'v0.' in scr(), big)
+    check(9, 'Sobre com o logotipo', big > 60 and re.search(r'v\d+\.\d', scr()), big)
     tap('2'); fr(30); tap('U'); tap('1'); fr(10); off = 'Som' not in scr() and s.sram is keep     # Music: one above About
     tap('2'); fr(40); n = len(s.psg); tap('D'); tap('U'); fr(20)
     after = [v for _, v in s.psg[n:]]

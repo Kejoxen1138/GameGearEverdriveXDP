@@ -11,7 +11,7 @@ This folder is [Gear Menu](https://github.com/hudsonbrendon/gearmenu) 0.5 by **H
 - Its own start screen, made by `tools/splash.py`: a blur that crosses twice and leaves the logo.
 - The intro was removed. The file is 64 KB instead of 128 KB, so the stock menu has less to load.
 
-**No version with these changes has run on a real cartridge.** `make` builds `build/ggedxdp.gg`. It runs like a game and does not replace the cartridge's OS. The 32 KB `gearmenu.mso` variant does replace it: do not install that one.
+It has been tested on one real cartridge, a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). `make` builds `build/ggedxdp.gg`. It runs like a game and does not replace the cartridge's OS. The 32 KB `gearmenu.mso` variant does replace it: do not install that one.
 
 Do not run `tools/cartao.py` on a card you care about: by default it moves other versions of your games off the card. Use the [card maker](../gamegear/README.md) instead. Cheat files made for 0.1-dev or by Gear Menu's own tool do not work with this version.
 

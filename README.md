@@ -10,7 +10,7 @@ By **Matt Pearson**. The menu is based on [Gear Menu](https://github.com/hudsonb
 | ![Game screen with cover and details](docs/screenshots/game.png) | ![Cheats, one switched on](docs/screenshots/cheats.png) |
 | ![Title screen picture](docs/screenshots/pictures.png) | ![Menu](docs/screenshots/menu.png) |
 
-> **Status: 0.10-dev, a test version.** All included emulator tests pass, but **no version has run on a real cartridge yet**, and there is no release. Use a spare SD card until you have seen it work on yours. You use it at your own risk.
+> **Status: 1.0.** Its last test version, 0.10-dev, passed all 12 steps of the [cartridge test](docs/INSTALL.md#first-test-on-a-cartridge) on **one cartridge**: a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). Other cartridges are untested, so use a spare SD card until you have seen it work on yours. You use it at your own risk.
 
 **It does not replace the cartridge's OS.** You open `ggedxdp.gg` from the cartridge's own menu, like a game. Switch the console off and on, and the cartridge's own menu is back.
 
@@ -37,7 +37,7 @@ The [install guide](docs/INSTALL.md) has every step, Mac and Linux, updating, go
 | **SD cards** | FAT32 |
 | **PC tools** | Windows, by double-click. Mac and Linux from the command line, without the emulator |
 
-If you try it on a cartridge, please open an issue with the **Cartridge info** screen from the menu, the version of the cartridge's own OS and what happened.
+If you try it on another cartridge, please open an issue with the **Cartridge info** screen from the menu, the version of the cartridge's own OS and what happened.
 
 ## Controls
 
@@ -63,7 +63,7 @@ The menu has Theme (12 colour sets), Language, Cartridge info, Recent, Favourite
 
 The list has **8,603 cheats**: 5,133 for Game Gear, 3,402 for Master System and 68 for SG-1000. The card maker recognises your games by their contents and picks the cheats that fit.
 
-- **Almost none have been tried in play.** Only Invincibility in Galaga 2 (Europe) has, in the emulator. If a game acts strangely, switch its cheats off first.
+- **Almost none have been tried in play.** Invincibility in Galaga 2 (Europe) works in the emulator and on a real cartridge. If a game acts strangely, switch its cheats off first.
 - A name that ends in ` ?` is less certain: it was made for another release, or had to go in a less certain place in the game.
 - The game file on the SD card is never changed. The menu applies cheats while it loads the game into the cartridge.
 - Up to 32 cheats per game. Add your own Game Genie and Action Replay codes in `my cheats.txt`.
@@ -76,7 +76,7 @@ The list has **8,603 cheats**: 5,133 for Game Gear, 3,402 for Master System and 
 - 22 favourites and 8 recent games.
 - The menu finds covers and cheats by file name. Make the card files again after you add or rename games.
 - The cartridge can't open `.zip` files. The card maker unpacks the games in them for you.
-- SG-1000 games use the closest colours that a Game Gear can show. These have not been checked on a real console.
+- SG-1000 games use the closest colours that a Game Gear can show. On a real console, only one game has been checked.
 - Settings, favourites and play counts are kept in a part of the save memory that Krikzz's OS v9 does not use. Whether every clone's OS leaves it alone is not known.
 
 ## Error messages

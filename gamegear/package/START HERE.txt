@@ -1,11 +1,12 @@
-GGEDXDP 0.10-dev - TEST VERSION
-==============================
+GGEDXDP 1.0
+===========
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
 Master System and SG-1000 games on your SD card.
 
-This version has only run in emulators, never on a real cartridge.
-You can do steps 1 to 5 without the cartridge. Leave step 6 for later.
+The menu has been tested on one cartridge: a clone whose board is marked V1.3,
+30.08.2014 (CPLD version 3, OS version 8). Other cartridges are untested.
+You can do steps 1 to 5 without the cartridge.
 
 
 BEFORE YOU START
@@ -70,15 +71,14 @@ TRY IT ON YOUR PC
    a checksum are in app\emulator. You can skip this step; the rest does not
    need it.
 
-   This is an imitation of the cartridge, made without a real one to compare
-   it with. It shows how the menu works and lets you try cheats, but it does
+   This is an imitation of the cartridge. It shows how the menu works and lets you try cheats, but it does
    not prove that everything works on a real cartridge.
 
 
 PUT THEM ON THE CARD
 --------------------
-Wait with this step until you have the cartridge at hand. For the first time,
-follow FIRST TEST ON THE CARTRIDGE and use a spare card with a few games.
+If your cartridge is not the one above, follow FIRST TEST ON THE CARTRIDGE the
+first time, and use a spare card with a few games.
 
 6. Double-click  2 Copy to SD card  and choose the same card.
    It shows what it will add and replace, and asks before it does anything.
@@ -95,8 +95,8 @@ follow FIRST TEST ON THE CARTRIDGE and use a spare card with a few games.
 
 ABOUT THE CHEATS
 ----------------
-Only one cheat has been tried in play so far: Invincibility in Galaga 2 worked
-in the emulator. The rest are untested. If a game acts strangely, turn its
+Almost no cheats have been tried in play. Invincibility in Galaga 2 worked in
+the emulator and on a real cartridge. The rest are untested. If a game acts strangely, turn its
 cheats off first. A name that ends in " ?" is more likely to be wrong: it was
 made for another release, or had to go in a less certain place in the game.
 
