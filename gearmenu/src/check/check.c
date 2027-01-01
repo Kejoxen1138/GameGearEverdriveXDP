@@ -10,6 +10,7 @@ u8 fs_sys_read(u8 page, u8 sec);
 u8 fs_dump_write(u16 n);
 
 void music_tick(void) {}
+u8 slen(const char *s) { u8 n = 0; while (s[n]) n++; return n; }
 
 static const u8 rule[4] = {0xE6, 0x28, 0xFE, 0x28};     /* and #Right+2 / cp #Right+2, in the cartridge's start program */
 static u8 head[8][4], ver[8], m, keys_ok, own, bad_read, bad_write;

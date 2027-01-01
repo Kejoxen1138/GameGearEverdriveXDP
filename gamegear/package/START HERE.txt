@@ -1,4 +1,4 @@
-GGEDXDP 1.0
+GGEDXDP 1.1
 ===========
 
 This makes covers, screenshots, game details and cheats for the Game Gear,
@@ -91,6 +91,10 @@ first time, and use a spare card with a few games.
    On the console, open ggedxdp.gg from the cartridge's own menu, like a game.
    It does not replace the software in the cartridge. Turn the power off and
    on to go back.
+
+   The folder "Optional - start at power-on" can make the cartridge start
+   GGEDXDP by itself. That does replace software in the cartridge and has a
+   real risk. Leave it alone unless you have read all of its guide.
 
 
 ABOUT THE CHEATS

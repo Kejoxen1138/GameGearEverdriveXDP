@@ -7,7 +7,7 @@ never start again.** You do this at your own risk. It has been tested on one car
 30.08.2014, with CPLD version 3 and OS version 8. Other cartridges may differ, also when they look the same. If any step below does not
 give the result it describes, stop there. GGEDXDP works without this.
 
-You need `ggcheck.gg`, `ggcheck.bin` and `ggstart.mso` from the GGEDXDP download, and two versions of Krikzz's own menu, `os-v8.mso` and
+You need `ggcheck.gg`, `ggcheck.bin` and `ggstart.mso` from the folder `Optional - start at power-on` in the GGEDXDP download, and two versions of Krikzz's own menu, `os-v8.mso` and
 `os-v9.mso`. Those two are not ours to share: get them from
 [Krikzz's site](https://krikzz.com/pub/support/master-everdrive/v1/os-bin/). Put all five files and `ggedxdp.gg` in the top level of the
 SD card, and keep a copy of your `SAVE` folder on the computer.

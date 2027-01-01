@@ -2,7 +2,7 @@
 
 > This menu has been tested on **one cartridge**, a clone whose board is marked V1.3, 30.08.2014 (CPLD version 3, OS version 8). On any other, use a spare SD card for the first time and follow [the first test](#first-test-on-a-cartridge).
 
-GGEDXDP runs like a game. It does not replace the cartridge's own OS, so there is nothing to flash and nothing to undo in the cartridge.
+GGEDXDP runs like a game. It does not replace the cartridge's own OS, so there is nothing to flash and nothing to undo in the cartridge. Only the optional [start at power-on](START-AT-POWER-ON.md) does, so leave that for later.
 
 ## Before you start
 
@@ -85,6 +85,8 @@ Please [open an issue](https://github.com/Kejoxen1138/GameGearEverdriveXDP/issue
 Run **1 Make my card** and **2 Copy to SD card** again after you add or rename games, because the menu finds covers and cheats by file name. For a new version of the menu, extract the new ZIP and do the same. Copy `my cheats.txt` over from the old folder if you added codes. Your settings and favourites are kept in the cartridge.
 
 ## Remove it
+
+If you installed the optional start at power-on, [put the original menu back](START-AT-POWER-ON.md#going-back) first.
 
 Delete `ggedxdp.gg` and the `GEARMENU` folder from the card. Keep `SAVE`, which holds your saves. The menu's settings, favourites and play counts stay in a part of the save memory that Krikzz's OS v9 does not use.
 
