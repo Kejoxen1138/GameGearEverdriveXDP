@@ -332,36 +332,42 @@ static u8 extents(u32 clus, u16 nsect, u8 *tab, u8 maxfrag) {
     return n;
 }
 
-/* procura no diretório `clus` um arquivo cujo nome longo seja `name` (sem diferenciar maiúsculas) */
+u8 slen(const char *s);                              /* main.c */
+/* Looks in the folder `clus` for a file whose long name is `name` (upper and lower case count as equal). Each piece of a long name
+   is compared where it lies and the first difference skips the rest of that file: a SAVE folder can hold over 1,000 files. */
 static u8 find_in(u32 clus, const char *name, u32 *fclus, u32 *fsize) {
-    static char acc[100];
     u16 ord;
-    u8 *e, have = 0, k, j, c, i;
+    u8 *e, st = 0, k, j, c, i, n = slen(name);          /* st: 0 no long name so far, 1 equal so far, 2 another name */
     dir_open(clus);
     for (ord = 0; ord < 0x2000; ord++) {
         e = dent(ord);
         if (!e || !e[0]) break;
-        if (e[0] == 0xE5) { have = 0; continue; }
+        if (e[0] == 0xE5) { st = 0; continue; }
         if (e[11] == 0x0F) {
             k = e[0] & 0x1F;
-            if (e[0] & 0x40) { have = 1; for (i = 0; i < 100; i++) acc[i] = 0; }
-            if (have && k && k <= 7)
-                for (j = 0; j < 13; j++) { c = e[lfn_off[j]]; acc[(k - 1) * 13 + j] = e[lfn_off[j] + 1] ? '?' : c; }
+            if (e[0] & 0x40) st = k == (u8)((n + 12) / 13) ? 1 : 2;     /* the last piece comes first */
+            if (st != 1) continue;
+            i = (u8)(k - 1) * 13;
+            for (j = 0; j < 13; j++, i++) {
+                c = e[lfn_off[j]]; if (e[lfn_off[j] + 1]) c = '?';
+                if (i >= n) { if (c) st = 2; break; }
+                if (up(name[i]) != up(c)) { st = 2; break; }
+            }
             continue;
         }
-        if (!have) {                                    /* só nome 8.3 */
-            i = 0;
-            for (j = 0; j < 8 && e[j] != ' '; j++) acc[i++] = e[j];
-            if (e[8] != ' ') { acc[i++] = '.'; for (j = 8; j < 11 && e[j] != ' '; j++) acc[i++] = e[j]; }
-            acc[i] = 0;
+        if (!st) {                                      /* só nome 8.3 */
+            i = 0; st = 1;
+            for (j = 0; j < 11; j++) {
+                if (j == 8 && e[8] != ' ' && name[i++] != '.') { st = 2; break; }
+                if (e[j] != ' ' && up(name[i++]) != up(e[j])) { st = 2; break; }
+            }
+            if (i != n) st = 2;
         }
-        acc[99] = 0;
-        for (i = 0; name[i] && up(name[i]) == up(acc[i]); i++) ;
-        if (!name[i] && (!acc[i] || (u8)acc[i] == 0xFF)) {
+        if (st == 1) {
             *fclus = ent_clus(e); *fsize = *(u32 *)(e + 28);
             return 1;
         }
-        have = 0;
+        st = 0;
     }
     return 0;
 }
