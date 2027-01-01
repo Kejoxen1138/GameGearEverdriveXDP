@@ -65,6 +65,11 @@ void fs_recent_push(void);
 u8 fs_fav_is(void);
 u8 fs_fav_toggle(void);
 u8 fs_save_backup(void);        /* FRAM -> SAVE/<jogo anterior>.srm (só os setores que mudaram); 0 = em dia */
+#ifdef FULL
+u8 fs_save_next(void);          /* the same, and finds the chosen game's save in the same pass; then fs_prepare() */
+#else
+#define fs_save_next fs_save_backup
+#endif
 #ifndef FULL
 u8 fs_pick_menu(void);
 u8 fs_save_waiting(void);
