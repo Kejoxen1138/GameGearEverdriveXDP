@@ -63,3 +63,17 @@ Info says 8 instead of 9) and proves the way back before anything of ours is ins
 `tools/test_boot.py` (power-on, saves, START held, missing file or card), `tools/test_check.py` (the check), `tools/test_os.py` (the small
 menu) and `tools/test_install.py` (the install by the original's own update routine; needs the original `.mso` files in `ref/`, from
 krikzz.com/pub/support/master-everdrive/v1/os-bin/). On 2027-01-01 the install from v8 and v9, and putting v9 back with v8, passed.
+
+## Time from power-on (simulator, 1,048 files in SAVE, without the time the flash needs to erase)
+
+| Step | Seconds |
+|---|---|
+| Start the card, find `ggedxdp.gg` | 1.2 |
+| Put the last save back: search the SAVE folder | 0 (no game played), 1.4 (file near the start), 5.4 (game without a file) |
+| Write 64 KB to the game area | 2.8 |
+| Read it back to check | 0.9 |
+| The menu's own start, until its first picture | 0.4 |
+
+Idea, not built into the starter: keep the menu in the last 64 KB of the game area (pages 60-63). Games up to 960 KB do not erase it, so the
+starter would only look for a newer `ggedxdp.gg` and jump there. A trial build of the menu with 60-63 in place of its page numbers 0-3 (in
+`crt0.s`, the lock in `drv.s`, `drvglue.s` and `splash.c`) started, loaded a 256 KB game, put the last save back and stayed intact.
