@@ -40,6 +40,7 @@ void name_line(u8 y, u8 attr);
 void game_screen(void);
 
 #ifdef FULL     /* screens.c */
+void cheats_screen(void);
 void photo_screen(void);
 void copies_screen(void);
 void colls_screen(void);

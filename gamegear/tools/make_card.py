@@ -401,16 +401,20 @@ def scan(root, games_list, cheat_list, mine, progress=print):
         if len({g['sha1'] for g in same}) > 1 and len({file_name(g).lower() for g in same}) > 1: shared.append(' and '.join(g['file'] for g in same))
     if shared: notes.append(note('Games that would share one saved game: %d groups. If you save in more than one of a group, rename one first.' % len(shared), shared))
     notes += ['my cheats.txt: no game called [%s] was found' % k for k in sorted(set(mine) - used)]
+    for g in games:                                     # a save with something in it counts for more than what the code looks like
+        try: g['saves'] = g['saves'] or any((root / 'SAVE' / (stem(g) + '.srm')).read_bytes())
+        except OSError: pass
     return games, notes
 
 
 def write_card(out, games, menu):
     out.mkdir(parents=True); gm = out / 'GEARMENU'
     covers, chts, infos, shots = {}, {}, {}, {}
+    may_save = {stem(g).lower() for g in games if g['saves']}      # the menu does not search for a save for the others
     for g in games:
         h = cartao.name_hash(g['file'].rsplit('/', 1)[-1])
         if g['cheats']: chts.setdefault(h, cheat_record(g['cheats'], g['hook']))
-        if g['meta']: infos.setdefault(h, cartao.info_record(g['meta'], g['name']))
+        infos.setdefault(h, cartao.info_record(g['meta'], g['name'] or '', nosave=stem(g).lower() not in may_save))
         if g.get('cover'): covers.setdefault(h, g['cover'])
         if g.get('shots'): shots.setdefault(h, g['shots'])
     cartao.write_packs(gm, covers, chts, infos, shots, cartao.colls_pack([(g['file'], g['meta']) for g in games]))
