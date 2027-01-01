@@ -19,22 +19,16 @@
         retn
 
         .org    0x0070
-        ;; The menu runs from the page it was started in: 60 when the starter kept it at the end of the game area
-        ;; (pages 60, 61 and 62 are then already in the slots), otherwise 0, the normal state of a game.
-init:   ld      hl, (0xfffd)
-        ld      de, #0x3d3c
+        ;; Slot 0 always shows page 0. The starter shows a kept copy's pages 61 and 62 in the slots 1 and 2; in any other start
+        ;; the menu takes pages 1 and 2, the normal state of a game.
+init:   ld      hl, (0xfffe)
+        ld      de, #0x3e3d
         xor     a
+        ld      (0xfffd), a
         sbc     hl, de
         jr      nz, 1$
-        ld      a, (0xffff)
-        sub     a, #0x3e
-        jr      nz, 1$
-        ld      a, e
-        .db     0x21                    ; ld hl, nn: skips the next two bytes
-1$:     xor     a
-        nop
-        ld      c, a
-        ld      (0xfffd), a
+        ld      a, #60
+1$:     ld      c, a
         inc     a
         ld      (0xfffe), a
         inc     a

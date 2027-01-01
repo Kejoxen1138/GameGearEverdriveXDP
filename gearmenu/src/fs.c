@@ -686,12 +686,18 @@ void fs_record_init(void) {
 }
 
 /* dispara o jogo que já está gravado na flash (só faz sentido quando o menu roda como sistema). Volta só se não houver. */
+#if !defined FULL && !defined CHECK
+static u8 front_is_menu(void);
+#endif
 u8 fs_resume(void) {
     static u8 r[3], n[1];
     if (demo) return 1;
     fram(FRAM_P1, 0x8200, (u16)r, 3);
     fram(FRAM_P1, 0x8000, (u16)n, 1);
     if (r[1] != 0x55 || r[2] != 0xAA || !n[0]) return 1;
+#if !defined FULL && !defined CHECK
+    if (front_is_menu()) return 1;
+#endif
     IO_FLAGS = r[0] & 0x48; set_colours(0);
     drv_call(DRV_GO);
     return 1;
@@ -781,6 +787,7 @@ u8 fs_pick_menu(void) {                                 /* chooses /ggedxdp.gg, 
 #define SLOT2 (*(volatile u8 *)0xFFFF)
 #define MARK_AT ((const u8 *)0xBFE0)
 void mark_write(void);                                  /* os/resident.s */
+u8 front_write(void);
 
 static void mark_put(u8 on) {
     u8 i;
@@ -809,6 +816,20 @@ u8 fs_kept_menu(void) {                                 /* 0 = the kept copy is 
     samples();                                          /* leaves page 63 in slot 2 */
     for (i = 0; i < sizeof mark; i++) if (MARK_AT[i] != mark[i]) return 1;
     return 0;
+}
+
+u8 fs_front(void) {                                     /* slot 0 can only show page 0, so the menu's first 16 KB go there. 0 = they are there */
+    cur_lba = 0xFFFFFFFF; d_si = 0xFFFF;
+    return front_write();
+}
+
+static u8 front_is_menu(void) {                         /* 1 = page 0 holds the menu's first part, not a game's */
+    const u8 *p;
+    u8 v;
+    SLOT2 = MENU_PAGE + 3;
+    for (v = 0; v < 4; v++) if (MARK_AT[v] != (u8)"GGR1"[v]) return 0;      /* no kept menu */
+    for (p = (const u8 *)0x8001; p < (const u8 *)0xC000; p += 61) { SLOT2 = 0; v = *p; SLOT2 = MENU_PAGE; if (v != *p) return 0; }
+    return 1;
 }
 
 void fs_keep_menu(void) {                               /* after fs_prepare(). The save memory is not touched. */

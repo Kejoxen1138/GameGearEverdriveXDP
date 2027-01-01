@@ -1,4 +1,4 @@
-"""The memory test (ggslots.gg) in the simulator: on a cartridge that shows any page in slot 0, and on ones that do so only in part.
+"""The memory test (ggslots.gg) in the simulator. YNY is what the console showed on 2027-01-01; the simulator was changed to match.
 usage: test_slots.py GGSLOTS.gg IMAGE [SCREENSHOT]"""
 import os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ if __name__ == '__main__':
         for _ in range(1500): s.frame()
         quiet = not s.fatal and not s.vdp_fast and not s.fcount and not s.sd.writes and before == [bytes(s.flash), bytes(s.sysflash)] + [bytes(x) for x in s.sram]
         return s, [r.strip() for r in s.text(base=0) if r.strip(' .')], quiet
-    for fixed, want in ((None, 'YYY  YYY'), ((0, 0x400), 'NYY  NYY'), ((0x400, 0x4000), 'YNY  YNY')):
+    for fixed, want in ((None, 'YNY  YNY'), ((0, 0x400), 'NNY  NNY'), ((0x400, 0x4000), 'YNY  YNY')):
         s, t, quiet = run(fixed); good = sum(x.endswith(want) for x in t) == 3 and quiet and 'You can switch off' in t[-1]
         print('slot 0 fixed at %s: %s %s' % (fixed, 'OK' if good else 'FAILED', '' if good else t)); ok &= good
         if fixed is None and len(sys.argv) > 3: s.shot(sys.argv[3], 3)

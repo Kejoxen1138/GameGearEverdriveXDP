@@ -44,7 +44,7 @@ __sfr __at 0x7F PSG_PORT;
 #define IO_NCHT   (*(u8 *)0xC024)
 #define IO_CHT    (*(u16 *)0xC025)
 
-#define IO_BASE   (*(u8 *)0xC029)   /* page the menu runs from: 0, or MENU_PAGE when the starter kept it there */
+#define IO_BASE   (*(u8 *)0xC029)   /* the menu's pages 1-3 are at IO_BASE + 1 to 3: 0, or MENU_PAGE when the starter kept them there */
 #define IO_TGT    (*(u8 *)0xC02A)   /* starter: first page to load to and to start from */
 #define MENU_PAGE 60                /* the last 64 KB of the 1 MB game area; only games over 960 KB need it */
 

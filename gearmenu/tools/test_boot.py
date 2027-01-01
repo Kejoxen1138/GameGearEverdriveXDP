@@ -27,9 +27,9 @@ if __name__ == '__main__':
     def started(limit=900, page=60):                 # a program in the game area was started from this page
         while s.frames < limit:
             fr(1)
-            if s.area[0] == 2 and not s.regs_on: return s.bank == [page, page + 1, page + 2]
+            if s.area[0] == 2 and not s.regs_on: return s.bank == [0, page + 1, page + 2]
         return False
-    def kept(): return bytes(s.flash[60 * 0x4000:-32]) == gg[:-32] and s.flash[-32:-28] == b'GGR1'
+    def kept(): return bytes(s.flash[:0x4000]) == gg[:0x4000] and bytes(s.flash[60 * 0x4000:-32]) == gg[:-32] and s.flash[-32:-28] == b'GGR1'
     def same(save): return bytes(s.sram[0]) == bytes(save[0]) and bytes(s.sram[1][:0x203]) == bytes(save[1][:0x203])     # the save and the last game's name
     def quick(): return started() and not s.erased and not s.programmed and kept() and clean()
     def patch(off, data):                            # change ggedxdp.gg on the card
@@ -47,7 +47,7 @@ if __name__ == '__main__':
     power_on(work, random_flash); fr(28); t = 'Starting...' in scr() and not s.sd.reads
     check('0. a picture comes before the card is read', t, scr()[:60])
     t = started(); n = s.frames
-    check('1. first power-on: the full menu goes to the end of the game area and starts', t and kept() and bytes(s.flash[:60 * 0x4000]) == random_flash[:60 * 0x4000] and clean(), 'after %d frames, not counting flash erase time' % n)
+    check('1. first power-on: the full menu goes to the end of the game area and starts', t and kept() and bytes(s.flash[0x4000:60 * 0x4000]) == random_flash[0x4000:60 * 0x4000] and clean(), 'after %d frames, not counting flash erase time' % n)
     s.skip_splash = True; fr(400); check('   and it works', 'Game Gear' in scr() and '1:OPEN' in scr() and not s.fatal, scr()[:60])
     flash = bytes(s.flash)
     power_on(work, flash); t = quick(); n = s.frames; check('   second power-on: starts at once, without writing anything', t, 'after %d frames' % n)
@@ -61,9 +61,17 @@ if __name__ == '__main__':
     while s.frames < 4000 and not t: fr(1); t = s.bank[0] == 0 and not s.regs_on and s.programmed
     game = bytes(s.flash[:0x4000])
     check('   and goes to the card when the next game starts', t and b''.join(Fat(work).sec(l) for l in where) == PATTERN and set(s.sd.writes) <= set(where) and s.flash[60 * 0x4000:] == flash[60 * 0x4000:] and clean(), game[:4].hex())
-    power_on(work, bytes(s.flash), s.sram); check('   after that game: starts at once again', quick())
+    power_on(work, bytes(s.flash), s.sram); t = started()
+    check('   after that game: only its first 16 KB are replaced by the menu\'s', t and kept() and sorted(s.erased) == [0, 0x2000] and s.programmed <= 0x4000 and clean(), 'after %d frames, not counting flash erase time' % s.frames)
+    power_on(work, bytes(s.flash), s.sram); check('   and then it starts at once again', quick())
+    for n in (0, 1, 0x1000, 0x3F80):                     # the power goes while those 16 KB are written
+        f = bytearray(flash); f[:0x4000] = gg[:n] + b'\xff' * (0x4000 - n); power_on(work, f, save); t = started()
+        check('   power lost there after %d bytes: written again' % n, t and s.programmed and kept() and same(save) and clean())
 
     power_on(work, flash, record(b'No such game.gg', PATTERN)); t = quick(); check('   a save with no file on the card does not stop it, and stays', t and bytes(s.sram[0]) == PATTERN)
+    power_on(work, flash, save, hold='S'); fr(90); s.buttons(''); fr(60); tap('1'); fr(150); tap('S'); fr(20)
+    fr(5); tap('D', 2); tap('1'); fr(60)
+    check('   START held, "Game in flash": none, as the menu took its place', 'No game in flash' in scr() and s.area[0] == 0 and clean(), scr()[-60:])
     for what, a, n in (('a game over 960 KB erased the copy', 60 * 0x4000, 0x10000), ('the erase was cut after one sector', 60 * 0x4000, 0x2000), ('a sector in the middle is gone', 62 * 0x4000, 0x2000), ('the mark is gone', 0xFFFE0, 32)):
         f = bytearray(flash); f[a:a + n] = b'\xff' * n; power_on(work, f, save); t = started()
         check('2. %s: written again' % what, t and s.programmed and kept() and same(save) and clean())

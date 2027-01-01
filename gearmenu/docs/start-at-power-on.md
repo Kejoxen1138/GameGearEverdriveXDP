@@ -75,21 +75,35 @@ krikzz.com/pub/support/master-everdrive/v1/os-bin/). On 2027-01-01 the install f
 | The menu's own start, until its first picture | 0.4 |
 
 Those are the times of the first starter. On the real console the whole took about 14 seconds on 2027-01-01, about 9 of them a blank
-white screen before the loading. The simulator's SD card answers at once, a real one doesn't. `ggslots.gg` (`make build/ggslots.gg`, read-only) measures the card on the console.
+white screen before the loading. `ggslots.gg` (`make build/ggslots.gg`, read-only) then measured the card on the console, with 1,061 files in
+SAVE, in frames (60 a second): start the card, already powered, 3; find `ggedxdp.gg` 13; search all of SAVE 353, or 5.9 seconds.
+
+## Slot 0 of this cartridge
+
+The same test compared what the slots show. In the game area only the first 1 KB of slot 0 follows FFFD; 0x0400-0x3FFF always shows page 0.
+smspower.org/Development/MasterEverdrive describes the same fault ("the other way around", it breaks Space Gun). Slot 1 follows FFFE
+correctly. In the system area slot 0 does show page 4 in full, since our starter runs there. The simulator now behaves like this.
 
 ## The kept menu (starter 1.2-dev, menu 1.2-dev; simulator only so far)
 
 The starter shows its logo before it touches the card. It keeps the menu in the last 64 KB of the game area, pages 60-63, which only
-games over 960 KB erase. When the copy there is the file on the card, it jumps to page 60 and writes nothing. In the simulator that is
-44 frames after power-on, against 271 when the copy has to be written first (without the time the flash needs to erase).
+games over 960 KB erase. Because of the fault above, the menu's first 16 KB must also be in page 0, where every game erases them. So:
 
-- `ggedxdp.gg` carries `GGR1` at 0x7FD0 when it can run from page 60. `crt0.s` sees 60, 61, 62 in the slots and sets `IO_BASE`; started any
-  other way, the menu runs from page 0. An older menu without that mark is loaded to page 0 as before, with the save put back first.
+| At power-on | Written | Frames until the menu starts (simulator, without erase time) |
+|---|---|---|
+| page 0 still has the menu's first part | nothing | 60 |
+| a game was loaded since | 16 KB, from page 60 to page 0 | 129 |
+| first time, new `ggedxdp.gg`, or a game over 960 KB | 64 KB from the card, then the 16 KB | 358 |
+
+- The menu starts with page 0 in slot 0 and pages 61 and 62 in the others. `crt0.s` sees 61 and 62 and sets `IO_BASE`; in any other start it
+  takes pages 1 and 2. `ggedxdp.gg` carries `GGR1` at 0x7FD0 when it can do this. An older menu is loaded to page 0 as before, with the save
+  put back first.
 - The last 32 bytes of page 63 hold the starter's own mark, written last and cleared first: `GGR1`, twelve bytes of the file's directory
   entry (cluster, date and time of change, size), its checksum from 0x7FFA, and a sum of one byte in 32 of the copy. Any difference means
-  "write it again", so an interrupted write or a large game that erased the copy, whole or in part, is noticed.
+  "write it again". Page 0 is compared with page 60 in full at every start, which also finds an interrupted write.
 - On this way the save memory is not touched at all. The last save stays there, with its record, and the full menu puts it on the card
   when the next game starts. Until then the card does not have the newest save.
-- START held, no card or no file: the small menu, as before.
+- START held, no card or no file: the small menu, as before. Its "Game in flash" says there is none once the menu's first part has
+  replaced the game's.
 
 `tools/test_boot.py` and `tools/test_big.py` cover this, with power lost at several points, a 1 MB game and the older starter.

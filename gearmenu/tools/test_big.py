@@ -22,7 +22,7 @@ if __name__ == '__main__':
     def launched(limit=900):
         while s.frames < limit:
             s.frame()
-            if s.area[0] == 2 and not s.regs_on: return s.bank[0]
+            if s.area[0] == 2 and not s.regs_on: return s.bank[1] - 1
     def fr(n):
         for _ in range(n): s.frame()
     def tap(k): s.buttons(k); fr(4); s.buttons(''); fr(14)
@@ -35,7 +35,7 @@ if __name__ == '__main__':
     while s.frames < limit and not (s.bank[0] == 0 and not s.regs_on): s.frame()
     check('a 1 MB game starts from the kept menu', t == 60 and bytes(s.flash) == bytes(big) and s.bank == [0, 1, 2] and not s.fatal, [r.strip() for r in s.text(base=0) if r.strip(' .')][:4])
     power_on(mso, bytes(s.flash), s.sram); t = launched()
-    check('  the next power-on writes the menu again', t == 60 and s.flash[0xF0000:-32] == gg[:-32] and s.flash[:0xF0000] == big[:0xF0000] and not s.fatal)
+    check('  the next power-on writes the menu again', t == 60 and s.flash[0xF0000:-32] == gg[:-32] and s.flash[0x4000:0xF0000] == big[0x4000:0xF0000] and s.flash[:0x4000] == gg[:0x4000] and not s.fatal)
     power_on(mso, bytes(s.flash), s.sram); check('  and then it starts at once', launched() == 60 and not s.programmed)
     if len(sys.argv) > 4:
         power_on(Path(sys.argv[4]).read_bytes(), b'\x76' * 0x100000); t = launched(); s.skip_splash = True; fr(400)

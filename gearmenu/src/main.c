@@ -596,6 +596,7 @@ static void boot_menu(void) {
         center(14, "Updating the menu...", A_DIM);
         fs_keep_menu();
     }
+    if (fs_front()) return;
     IO_TGT = MENU_PAGE; IO_FLAGS = 0;
     drv_call(DRV_GO);                         /* does not come back */
 }

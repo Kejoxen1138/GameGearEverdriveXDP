@@ -43,7 +43,7 @@ if __name__ == '__main__':
     def starts_ours():
         while s.area[0] == 0 and s.frames < 1500: fr(1)
         s.skip_splash = True; fr(400); t = ' '.join(s.text(base=0))
-        return 'GGEDXDP' in t and s.area[0] == 2 and s.bank[0] == 60 and bytes(s.flash[60 * 0x4000:-32]) == gg[:-32]
+        return 'GGEDXDP' in t and s.area[0] == 2 and s.bank[1] == 61 and bytes(s.flash[:0x4000]) == gg[:0x4000] and bytes(s.flash[60 * 0x4000:-32]) == gg[:-32]
     def spare_kept(): return bytes(s.sysflash[:0x10000]) == area[:0x10000] and not s.fatal
     SP, OWN = [2, 3], [4, 5]
 

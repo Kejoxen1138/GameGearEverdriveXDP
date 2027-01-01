@@ -33,7 +33,7 @@
         IO_CHT   = 0xc025       ; 2: tabela de correções, 7 bytes: setor (bit15 = em toda página), deslocamento, valor, comparar, usa comparar
         IO_PAL   = 0xc027       ; 2: 16 colours for the old graphics modes, in RAM
 
-        IO_BASE  = 0xc029       ; 1: page the full menu runs from: 0 or 60 (crt0.s)
+        IO_BASE  = 0xc029       ; 1: 0, or 60 when the full menu's pages 1-3 are 61-63 (crt0.s)
         IO_TGT   = 0xc02a       ; 1: starter only: first page to load to and to start from, 0 or 60
 
         V_BLK    = 0xc030       ; variáveis do driver
@@ -90,8 +90,9 @@ lock:   ld      a, #0x20
         ld      (CFG), a
         ld      a, #0x02
         ld      (MAPC), a
-        ld      a, (IO_BASE)
+        xor     a
         ld      (0xfffd), a
+        ld      a, (IO_BASE)
         inc     a
         ld      (0xfffe), a
         ld      a, (IO_BANK)
@@ -955,8 +956,8 @@ go:     ld      a, #0x02
         or      #0x20
         ld      b, a
         xor     a
-;OS;    ld      a, (IO_TGT)
         ld      (0xfffd), a
+;OS;    ld      a, (IO_TGT)
         inc     a
         ld      (0xfffe), a
         inc     a

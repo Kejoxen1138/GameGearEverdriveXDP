@@ -78,6 +78,7 @@ u8 fs_save_next(void);          /* the same, and finds the chosen game's save in
 u8 fs_pick_menu(void);
 u8 fs_kept_menu(void);
 void fs_keep_menu(void);
+u8 fs_front(void);
 u8 fs_save_waiting(void);
 #endif
 void fs_fram(u8 page, u16 src, u16 dst, u16 len);

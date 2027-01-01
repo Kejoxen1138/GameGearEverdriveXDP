@@ -40,8 +40,8 @@ appears, then GGEDXDP. Check that it also does so after switching off and on, an
 
 From then on, a new version of GGEDXDP only needs a new `ggedxdp.gg` on the card.
 
-- The starter keeps a copy of the menu in the cartridge, so most starts are quick. It takes longer the first time, after you put a new
-  `ggedxdp.gg` on the card, and after a game larger than 960 KB.
+- The starter keeps a copy of the menu in the cartridge. It is quickest when no game was loaded since the last start, and a little slower
+  after a game. It takes longest the first time, after you put a new `ggedxdp.gg` on the card, and after a game larger than 960 KB.
 - Your last save goes to the SD card when you start the next game, not at power-on. Until then it is only in the cartridge.
 - Hold START while switching on for a small built-in menu. It also opens when the card or `ggedxdp.gg` is missing.
 
