@@ -24,7 +24,7 @@ import cartao, gamegenie as gg, ramhook
 warnings.filterwarnings('ignore', module='PIL')          # about odd palettes in some pictures
 from build_lists import KINDS, SYSTEMS, split_name
 
-VERSION = '1.1'
+VERSION = '1.2'
 LISTS = HERE.parent / 'cheats'
 MENU_ROM = [REPO / 'ggedxdp.gg', REPO / 'gearmenu/build/ggedxdp.gg']
 URL = 'https://raw.githubusercontent.com/libretro-thumbnails/%s/master/%s/%s'
