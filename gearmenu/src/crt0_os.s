@@ -23,6 +23,9 @@
 start:  di
         im      1
         ld      sp, #0xdff0
+        in      a, (0xbf)               ; cold start: the video chip may be waiting for half a command
+        ld      a, #0xff
+        out     (0x06), a               ; sound on both sides, like the console's own default
         ld      hl, #0xc000
         ld      (hl), #0
         ld      de, #0xc001

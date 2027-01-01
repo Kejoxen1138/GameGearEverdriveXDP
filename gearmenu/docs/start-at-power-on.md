@@ -1,6 +1,7 @@
 # Starting GGEDXDP at power-on
 
-Status: simulator only. Nothing of this has run on a cartridge, and it is not part of a release.
+Status: our starter has only run in the simulator and is not part of a release. On the cartridge below, the check ran, Krikzz's v9 went in
+with **Update OS**, and Right+2 opened the spare v8 (2027-01-01).
 
 ## How the cartridge starts
 
