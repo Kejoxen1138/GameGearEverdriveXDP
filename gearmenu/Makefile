@@ -120,6 +120,10 @@ test-install: build/gearmenu.mso build/inst.img
 	$(PY) tools/test_install.py ref/os-v8.mso build/gearmenu.mso build/inst.img
 	$(PY) tools/test_install.py ref/os-v8.mso ref/os-v9.mso build/inst.img OS-V9.MSO
 
+# with ref/system-area.bin, the ggcheck.bin that a real cartridge saved
+test-rescue: build/gearmenu.mso build/gearmenu.gg
+	$(PY) tools/test_rescue.py ref/system-area.bin build/gearmenu.mso build/ggedxdp.gg ref/os-v8.mso ref/os-v9.mso build/rescue
+
 # atualização automática do cartão no macOS: ao plugar, guarda os saves com histórico, roda o cartao.py e ejeta
 card-auto-on: build/gearmenu.gg
 	$(PY) tools/cartao_auto.py on $(BACKUP)
@@ -195,6 +199,6 @@ build/check.img: build/ggcheck.gg build/ggcheck.bin tools/mkfixture.py tools/fat
 	$(PY) tools/mkfixture.py build/fix/check build/ggcheck.gg build/ggcheck.bin
 	$(PY) tools/fatimg.py build/fix/check $@
 
-.PHONY: check all card card-auto-on card-auto-off test test-install hello mso clean
+.PHONY: test-rescue check all card card-auto-on card-auto-off test test-install hello mso clean
 clean:
 	rm -rf build

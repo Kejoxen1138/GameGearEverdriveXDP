@@ -2,7 +2,11 @@
    compartilham. */
 #ifndef MENU_H
 #define MENU_H
+#ifdef OSMODE
+#define VERSION "1.1-dev"         /* the starter that is installed in the cartridge */
+#else
 #define VERSION "1.0"
+#endif
 #include "vdp.h"
 #include "fs.h"
 #include "ui.h"

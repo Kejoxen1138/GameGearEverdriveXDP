@@ -35,6 +35,15 @@ that has no file on the card. In that last case starting anything would erase th
 - The way back is the spare menu: hold Right and 2 while switching on, choose an original `.mso` file, **Update OS**.
 - If a cartridge has no working spare menu, there is no way back without soldering. Do not install on it.
 
+## The first cartridge that was checked
+
+Board V1.3, 30.08.2014, CPLD 3, on 2027-01-01. Its own menu is byte for byte Krikzz's `os-v8.mso`. The spare menu is the same v8, apart
+from 52 bytes in an unused part with Krikzz's name, address and the date. The start program tests Right and 2 (`and 28h`, `cp 28h` on port
+DCh) and then starts pages 2-3. `make test-rescue` installs, loses power at several points and recovers with that cartridge's own code.
+
+With v8 in both places the two menus look the same on screen. Installing Krikzz's v9 first makes the spare one recognisable (Device
+Info says 8 instead of 9) and proves the way back before anything of ours is installed.
+
 ## Before the first install
 
 1. Right+2 at power-on opens a menu.
